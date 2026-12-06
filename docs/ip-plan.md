@@ -21,14 +21,16 @@
 |---|---|---|---|---|---|---|---|
 | FW01 | tất cả | WAN: DHCP · .254 mỗi zone | OPNsense | 2 | 2 GB | 20 GB | 1 |
 | DC01 | CORP | 10.10.10.10 | Windows Server 2022 Eval | 2 | 3 GB | 60 GB | 1 |
-| WS01 | CORP | 10.10.10.21 | Windows 11 Enterprise Eval | 2 | 4 GB | 64 GB | 1 |
+| WS01 *(VM có sẵn `WIN11-ENDPT01`)* | CORP | 10.10.10.21 | Windows 11 Enterprise Eval | 2 | 4 GB | 64 GB | 1 |
 | WS02 | CORP | 10.10.10.22 | Windows 11 (tùy chọn) | 2 | 3 GB | 64 GB | 4+ |
 | WEB01 | DMZ | 10.10.20.10 | Ubuntu Server 24.04 | 1 | 1 GB | 20 GB | 2 |
-| SIEM01 | SOC | 10.10.30.10 | Ubuntu Server 24.04 | 4 | 8 GB | 80 GB | 2 |
+| SIEM01 *(VM có sẵn `SOC-WAZUH01`)* | SOC | 10.10.30.10 | Wazuh 4.14.8 OVA (Amazon Linux 2023) | 4 | 8 GB | 50 GB | 1 |
 | SOAR01 | SOC | 10.10.30.20 | Ubuntu Server 24.04 | 2 | 4 GB | 40 GB | 6 |
 | KALI01 | ATTACK | 10.10.40.10 | Kali Linux | 2 | 2 GB | 40 GB | 4 |
 
 DHCP của OPNsense (cho máy mới/test): `.100–.200` trong mỗi zone.
+
+**VM có sẵn trước khi bắt đầu lab** (đang ở VMnet1 `192.168.216.0/24`): `SOC-WAZUH01` (.128) và `WIN11-ENDPT01` (.129). Cả hai sẽ được chuyển sang IP plan này ở [Phase 1 – Bước 6](phase-01-network-ad.md#bước-6--đưa-2-vm-có-sẵn-vào-mạng-mới). Không dùng tên host SIEM01/WS01 trong VM — tên trong cột Hostname chỉ là vai trò; tên máy thật giữ nguyên `wazuh-server` và `WIN11-ENDPT01`.
 
 ## Profile chạy (32 GB RAM)
 | Profile | VM bật | RAM ước tính |

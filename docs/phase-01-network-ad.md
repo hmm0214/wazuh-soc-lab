@@ -119,28 +119,71 @@ Script tạo cây OU `Corp`, ~50 user theo 6 phòng ban, group theo phòng ban, 
 
 Snapshot: **DC01 – populated**.
 
-## Bước 4 — WS01 (Windows 11 Enterprise)
+## Bước 4 — WS01 (dùng VM có sẵn `WIN11-ENDPT01`)
 
-### 4.1 Tạo VM
-- Guest OS Windows 11 x64 → VMware sẽ yêu cầu **mã hóa VM** để có TPM ảo → chọn *Encrypt only the files needed to support a TPM*, đặt mật khẩu (ghi lại!).
-- 2 vCPU, 4 GB, 64 GB, NIC = **VMnet10**.
-- Lúc setup, chọn **Sign-in options → Domain join instead** để tạo local account (ví dụ `localadmin`).
-- Cài VMware Tools.
+VM này đã cài sẵn Windows 11 (có TPM ảo, VM được mã hóa một phần — mật khẩu mã hóa VMware đặt lúc tạo VM vẫn cần khi mở/sửa VM). Giữ nguyên tên máy `WIN11-ENDPT01` (13 ký tự, hợp lệ cho domain).
+
+### 4.1 Chuẩn bị
+1. **Snapshot trước khi sửa:** `WIN11-ENDPT01 – before soclab migration`.
+2. VM Settings (tắt máy trước):
+   - Memory **8 GB → 4 GB**, CPU **4 → 2** (để đủ RAM chạy cả lab)
+   - Network Adapter: **Host-only (VMnet1) → Custom: VMnet10**
 
 ### 4.2 IP & join domain
+Trong Windows (PowerShell Admin). Card đang nhận DHCP từ VMnet1, đổi sang IP tĩnh:
 ```powershell
+Get-NetAdapter                                   # xem tên card, thường là "Ethernet0"
+Remove-NetIPAddress -InterfaceAlias "Ethernet0" -Confirm:$false -ErrorAction SilentlyContinue
 New-NetIPAddress -InterfaceAlias "Ethernet0" -IPAddress 10.10.10.21 -PrefixLength 24 -DefaultGateway 10.10.10.254
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet0" -ServerAddresses 10.10.10.10
-Rename-Computer -NewName WS01 -Restart
-# sau reboot:
 Add-Computer -DomainName soclab.internal -Credential SOCLAB\Administrator -OUPath "OU=Workstations,OU=Corp,DC=soclab,DC=internal" -Restart
 ```
+> Nếu máy này đã cài Wazuh agent, agent đang trỏ tới IP cũ `192.168.216.128` → sẽ mất kết nối, sửa ở Bước 6.
 Đăng nhập bằng một user domain bất kỳ lấy từ `lab-credentials.csv` (dạng `SOCLAB\ten.ho`).
 
 Snapshot: **WS01 – domain joined**.
 
 ## Bước 5 — GPO cơ bản (chuẩn bị cho Phase 2)
 Trên DC01 mở **Group Policy Management**, tạo GPO `SOC - Audit Policy` link vào OU `Corp` (chi tiết các setting sẽ làm ở Phase 2). Bây giờ chỉ cần biết cách tạo/link GPO và chạy `gpupdate /force` trên WS01, `gpresult /r` để kiểm tra.
+
+## Bước 6 — Đưa 2 VM có sẵn vào mạng mới
+
+### 6.1 SIEM01 = `SOC-WAZUH01` (Wazuh 4.14.8 OVA)
+VM này đang có 2 card: VMnet1 (host-only, `192.168.216.128`) và NAT. Trong lab mới chỉ cần **1 card ở VMnet30**, ra Internet qua firewall.
+
+1. Snapshot: `SOC-WAZUH01 – before soclab migration` (snapshot cũ `M1-Wazuh-Core-Ready` vẫn giữ).
+2. VM Settings: Network Adapter 1 → **Custom: VMnet30**; Network Adapter 2 (NAT) → **Remove**.
+3. Bật VM, đăng nhập console (OVA mặc định `wazuh-user` / `wazuh`, nếu chưa đổi). OVA chạy **Amazon Linux 2023**, mạng do **systemd-networkd** quản lý. Đặt IP tĩnh:
+   ```bash
+   networkctl list                     # xem tên card, thường là eth0 (hoặc ens33/ens160)
+   IF=eth0                             # sửa cho đúng tên ở trên
+   sudo tee /etc/systemd/network/10-static.network >/dev/null <<EOF
+   [Match]
+   Name=$IF
+
+   [Network]
+   Address=10.10.30.10/24
+   Gateway=10.10.30.254
+   DNS=10.10.10.10
+   DNS=1.1.1.1
+   EOF
+   sudo systemctl restart systemd-networkd
+   ip -4 a show $IF; ping -c2 1.1.1.1
+   ```
+   File `10-…` đứng trước file DHCP mặc định nên được ưu tiên. Nếu `networkctl` báo không tồn tại thì máy dùng NetworkManager → dùng `nmcli` (báo tôi).
+4. Mở dashboard từ Windows: `https://10.10.30.10`.
+
+### 6.2 Trỏ agent trên WIN11-ENDPT01 về IP mới
+PowerShell Admin trên WIN11-ENDPT01:
+```powershell
+$conf = 'C:\Program Files (x86)\ossec-agent\ossec.conf'
+(Get-Content $conf) -replace '<address>192\.168\.216\.128</address>', '<address>10.10.30.10</address>' | Set-Content $conf
+Restart-Service WazuhSvc
+Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'Connected to the server' | Select-Object -Last 1
+```
+Trên dashboard Wazuh, agent phải trở lại **Active**.
+
+Snapshot cả hai: `... – soclab phase1 done`.
 
 ---
 
@@ -154,6 +197,7 @@ Trên DC01 mở **Group Policy Management**, tạo GPO `SOC - Audit Policy` link
 | Firewall chặn đúng | Từ WS01: `Test-NetConnection 10.10.40.254 -Port 443` | thất bại (CORP → ATTACK bị chặn) |
 | Host vào GUI | Trình duyệt Windows: `https://10.10.30.254` | trang login OPNsense |
 | Log firewall | OPNsense → Firewall → Log Files → Live View | thấy dòng block từ CORP → ATTACK |
+| Wazuh ở IP mới | Trình duyệt Windows: `https://10.10.30.10` | dashboard, agent WIN11-ENDPT01 **Active** |
 
 ## 📦 Deliverable cho repo
 - [ ] Ảnh chụp: Virtual Network Editor, OPNsense interfaces + rules, ADUC với cây OU

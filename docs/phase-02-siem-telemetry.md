@@ -4,11 +4,10 @@
 
 
 ## Checklist
-### SIEM01
-- [ ] VM Ubuntu Server 24.04, 4 vCPU / 8 GB / 80 GB, NIC VMnet30, IP `10.10.30.10`, gw `.254`
-- [ ] Cài Wazuh all-in-one (script `wazuh-install.sh -a`), lưu mật khẩu admin vào `.env`
-- [ ] Mở dashboard từ Windows: `https://10.10.30.10`
-- [ ] Snapshot **SIEM01 – clean install**
+### SIEM01 (VM có sẵn `SOC-WAZUH01`, đã chuyển sang `10.10.30.10` ở Phase 1)
+- [ ] Đổi mật khẩu mặc định của OVA (user hệ điều hành + user `admin` của dashboard), lưu vào `.env`
+- [ ] Kiểm tra dung lượng đĩa (`df -h`) — indexer cần chỗ; mở rộng disk nếu < 20 GB trống
+- [ ] Cấu hình giữ log (index lifecycle) ~30 ngày để không đầy đĩa
 
 ### Agent
 - [ ] Wazuh agent trên DC01, WS01 (MSI, qua GPO hoặc thủ công), WEB01 (deb)
