@@ -8,13 +8,15 @@
 | Gateway mọi subnet | `.254` (OPNsense). Không dùng `.1` vì VMware gán `.1` cho card ảo của máy host |
 
 ## Mạng ảo VMware
+VMware trên Windows chỉ hỗ trợ VMnet0–19, nên số VMnet (10–13) khác với octet thứ 3 của subnet (10/20/30/40). Tạo tự động: [scripts/setup-vmnets.ps1](../scripts/setup-vmnets.ps1).
+
 | VMnet | Zone | Subnet | Loại | Host adapter | DHCP VMware |
 |---|---|---|---|---|---|
 | VMnet8 | WAN | (NAT mặc định) | NAT | có | có |
 | VMnet10 | CORP | 10.10.10.0/24 | Host-only | **tắt** | **tắt** |
-| VMnet20 | DMZ | 10.10.20.0/24 | Host-only | **tắt** | **tắt** |
-| VMnet30 | SOC | 10.10.30.0/24 | Host-only | **bật** (host = 10.10.30.1, để mở Wazuh dashboard từ Windows) | **tắt** |
-| VMnet40 | ATTACK | 10.10.40.0/24 | Host-only | **tắt** | **tắt** |
+| VMnet11 | DMZ | 10.10.20.0/24 | Host-only | **tắt** | **tắt** |
+| VMnet12 | SOC | 10.10.30.0/24 | Host-only | **bật** (host = 10.10.30.1, để mở Wazuh dashboard từ Windows) | **tắt** |
+| VMnet13 | ATTACK | 10.10.40.0/24 | Host-only | **tắt** | **tắt** |
 
 ## Máy ảo
 | Hostname | Zone | IP | OS | vCPU | RAM | Disk | Phase |

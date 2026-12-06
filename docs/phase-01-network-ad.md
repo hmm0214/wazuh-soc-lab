@@ -7,6 +7,9 @@
 
 ## Bước 1 — Tạo mạng ảo trong VMware
 
+> ✅ **Đã làm tự động** bằng [scripts/setup-vmnets.ps1](../scripts/setup-vmnets.ps1) (chạy với quyền admin). Các bước GUI dưới đây để tham khảo / dựng lại bằng tay.
+> ⚠️ VMware Workstation trên Windows chỉ có **VMnet0–VMnet19** → dùng VMnet10–13, số VMnet không cần trùng với octet thứ 3 của subnet.
+
 1. Mở VMware Workstation → **Edit → Virtual Network Editor** → bấm **Change Settings** (cần quyền admin/UAC).
 2. **Add Network…** → chọn `VMnet10` → OK. Cấu hình:
    - Chọn **Host-only**
@@ -14,10 +17,10 @@
    - **Bỏ tick** *Use local DHCP service*
    - Subnet IP `10.10.10.0`, Subnet mask `255.255.255.0`
 3. Lặp lại cho:
-   - `VMnet20` → `10.10.20.0` (bỏ host adapter, bỏ DHCP)
-   - `VMnet30` → `10.10.30.0` — **giữ tick** host adapter (để máy host mở được web OPNsense/Wazuh), bỏ DHCP
-   - `VMnet40` → `10.10.40.0` (bỏ host adapter, bỏ DHCP)
-4. Apply. Kiểm tra trên Windows: `ipconfig` phải thấy *VMware Network Adapter VMnet30* với IP `10.10.30.1`.
+   - `VMnet11` → `10.10.20.0` (bỏ host adapter, bỏ DHCP)
+   - `VMnet12` → `10.10.30.0` — **giữ tick** host adapter (để máy host mở được web OPNsense/Wazuh), bỏ DHCP
+   - `VMnet13` → `10.10.40.0` (bỏ host adapter, bỏ DHCP)
+4. Apply. Kiểm tra trên Windows: `ipconfig` phải thấy *VMware Network Adapter VMnet12* với IP `10.10.30.1`.
 
 ## Bước 2 — FW01 (OPNsense)
 
@@ -28,12 +31,12 @@
 | Card | Network | Trong OPNsense | Vai trò |
 |---|---|---|---|
 | 1 | NAT (VMnet8) | em0 | WAN |
-| 2 | VMnet30 | em1 | LAN → đổi tên **SOC** |
+| 2 | VMnet12 | em1 | LAN → đổi tên **SOC** |
 | 3 | VMnet10 | em2 | OPT1 → **CORP** |
-| 4 | VMnet20 | em3 | OPT2 → **DMZ** |
-| 5 | VMnet40 | em4 | OPT3 → **ATTACK** |
+| 4 | VMnet11 | em3 | OPT2 → **DMZ** |
+| 5 | VMnet13 | em4 | OPT3 → **ATTACK** |
 
-> Lý do chọn SOC làm "LAN": OPNsense chỉ cho vào web GUI từ LAN lúc đầu, và chỉ VMnet30 có host adapter → mở được GUI ngay từ máy host.
+> Lý do chọn SOC làm "LAN": OPNsense chỉ cho vào web GUI từ LAN lúc đầu, và chỉ VMnet12 có host adapter → mở được GUI ngay từ máy host.
 
 ### 2.2 Cài đặt
 1. Boot ISO → đăng nhập `installer` / `opnsense` → Install (UFS) → đặt mật khẩu root → Reboot, gỡ ISO.
@@ -149,10 +152,10 @@ Trên DC01 mở **Group Policy Management**, tạo GPO `SOC - Audit Policy` link
 ## Bước 6 — Đưa 2 VM có sẵn vào mạng mới
 
 ### 6.1 SIEM01 = `SOC-WAZUH01` (Wazuh 4.14.8 OVA)
-VM này đang có 2 card: VMnet1 (host-only, `192.168.216.128`) và NAT. Trong lab mới chỉ cần **1 card ở VMnet30**, ra Internet qua firewall.
+VM này đang có 2 card: VMnet1 (host-only, `192.168.216.128`) và NAT. Trong lab mới chỉ cần **1 card ở VMnet12**, ra Internet qua firewall.
 
 1. Snapshot: `SOC-WAZUH01 – before soclab migration` (snapshot cũ `M1-Wazuh-Core-Ready` vẫn giữ).
-2. VM Settings: Network Adapter 1 → **Custom: VMnet30**; Network Adapter 2 (NAT) → **Remove**.
+2. VM Settings: Network Adapter 1 → **Custom: VMnet12**; Network Adapter 2 (NAT) → **Remove**.
 3. Bật VM, đăng nhập console (OVA mặc định `wazuh-user` / `wazuh`, nếu chưa đổi). OVA chạy **Amazon Linux 2023**, mạng do **systemd-networkd** quản lý. Đặt IP tĩnh:
    ```bash
    networkctl list                     # xem tên card, thường là eth0 (hoặc ens33/ens160)
@@ -207,6 +210,6 @@ Snapshot cả hai: `... – soclab phase1 done`.
 
 ## Khi gặp lỗi thường gặp
 - **WS01 không join được domain** → 90% là DNS: WS01 phải dùng DNS `10.10.10.10`, không phải `1.1.1.1`.
-- **Không vào được GUI OPNsense** → kiểm tra card 2 của FW01 đúng VMnet30 và host adapter VMnet30 có IP `10.10.30.1`.
+- **Không vào được GUI OPNsense** → kiểm tra card 2 của FW01 đúng VMnet12 và host adapter VMnet12 có IP `10.10.30.1`.
 - **Máy trong CORP không ra Internet** → thiếu rule Pass (Invert RFC1918) trên CORP, hoặc WAN đang bật *Block private networks*.
 - **Bản Evaluation báo hết hạn** → revert snapshot hoặc `slmgr /rearm`.
