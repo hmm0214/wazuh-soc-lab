@@ -58,8 +58,8 @@ Full addressing: [docs/ip-plan.md](docs/ip-plan.md)
 
 | # | Phase | Deliverable | Status |
 |---|---|---|---|
-| 0 | Foundations & planning | Network diagram, IP plan | ⬜ |
-| 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, user population script | ⬜ |
+| 0 | Foundations & planning | Network diagram, IP plan | 🟡 |
+| 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, user population script | 🟡 firewall + DC01 done, endpoint/SIEM migration pending |
 | 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh deployment, logging baseline | ⬜ |
 | 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata → Wazuh | ⬜ |
 | 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | Attack → log → alert matrix | ⬜ |
@@ -69,6 +69,20 @@ Full addressing: [docs/ip-plan.md](docs/ip-plan.md)
 | 8 | Threat hunting & DFIR | Hunting reports, memory forensics | ⬜ |
 | 9 | Purple-team capstone | Full incident report + IR playbook | ⬜ |
 | 10 | Write-ups | Blog posts, polished repo | ⬜ |
+
+## Automation (infrastructure as code)
+
+The lab is rebuilt from scripts rather than by clicking through installers:
+
+| Script | What it does |
+|---|---|
+| [scripts/setup-vmnets.ps1](scripts/setup-vmnets.ps1) | Creates the four isolated VMware networks (VMnet10–13) |
+| [scripts/opnsense-build-config.py](scripts/opnsense-build-config.py) | Turns a stock OPNsense `config.xml` into the segmented lab firewall (zones, aliases, rule matrix) |
+| [scripts/opnsense-config.py](scripts/opnsense-config.py) | Downloads / restores OPNsense configuration through the web GUI |
+| [scripts/build-dc01-iso.py](scripts/build-dc01-iso.py) + [configs/dc01/](configs/dc01/) | Zero-touch Windows Server 2022 install: unattended setup, VMware Tools, static IP, AD forest promotion |
+| [configs/dc01/post-promotion.ps1](configs/dc01/post-promotion.ps1) | NTP for the PDC emulator, DNS forwarders, AD population, GPO skeleton |
+| [scripts/ad-populate.ps1](scripts/ad-populate.ps1) | 50+ users across 6 departments plus 5 deliberate, ATT&CK-mapped weaknesses |
+| [scripts/test-firewall-from-corp.ps1](scripts/test-firewall-from-corp.ps1) | Verifies the firewall matrix from the CORP zone |
 
 ## Repository layout
 

@@ -3,6 +3,20 @@
 **Mục tiêu:** dựng một "công ty giả" gồm firewall chia 4 zone, domain `soclab.internal` với DC01 và WS01.
 **Tham chiếu:** [ip-plan.md](ip-plan.md)
 
+## 📍 Trạng thái (2026-12-07)
+| Hạng mục | Trạng thái | Cách đã làm |
+|---|---|---|
+| Bước 1 — VMnet10–13 | ✅ | `scripts/setup-vmnets.ps1` |
+| Bước 2 — FW01 OPNsense 26.7 | ✅ 4 zone, 4 alias, 8 luật, snapshot `FW01 - zones+rules` | Cài qua console, cấu hình bằng `scripts/opnsense-build-config.py` + `scripts/opnsense-config.py restore` |
+| Bước 3 — DC01 + domain `soclab.internal` | ✅ NTP, DNS forwarder, snapshot `DC01 - promoted + populated` | Cài không cần thao tác: `scripts/build-dc01-iso.py` (autounattend + `configs/dc01/stage1.ps1`), rồi `configs/dc01/post-promotion.ps1` |
+| Bước 3.4 — 54 user + 5 điểm yếu | ✅ | `scripts/ad-populate.ps1` (mật khẩu: `scripts/lab-credentials.csv`, không commit) |
+| Bước 5 — GPO `SOC - Audit Policy` | ✅ đã tạo + link OU Corp (nội dung ở Phase 2) | |
+| Kiểm tra firewall từ CORP | ✅ 4/4 PASS | `scripts/test-firewall-from-corp.ps1` |
+| Bước 4 — WIN11-ENDPT01 → WS01 | ⏳ cần mật khẩu mã hóa VM + mật khẩu Windows, và RAM trống | |
+| Bước 6 — SOC-WAZUH01 → 10.10.30.10 | ⏳ card đã chuyển sang VMnet12, cần mật khẩu console Wazuh để đặt IP tĩnh | |
+
+Mật khẩu root OPNsense và Administrator DC01 nằm trong `.env` ở gốc repo (không commit).
+
 ---
 
 ## Bước 1 — Tạo mạng ảo trong VMware

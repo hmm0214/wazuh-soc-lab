@@ -21,8 +21,10 @@ VMware trên Windows chỉ hỗ trợ VMnet0–19, nên số VMnet (10–13) kh�
 ## Máy ảo
 | Hostname | Zone | IP | OS | vCPU | RAM | Disk | Phase |
 |---|---|---|---|---|---|---|---|
-| FW01 | tất cả | WAN: DHCP · .254 mỗi zone | OPNsense | 2 | 2 GB | 20 GB | 1 |
-| DC01 | CORP | 10.10.10.10 | Windows Server 2022 Eval | 2 | 3 GB | 60 GB | 1 |
+| FW01 | tất cả | WAN: DHCP · .254 mỗi zone | OPNsense 26.7 | 2 | 2 GB | 20 GB | 1 |
+| DC01 | CORP | 10.10.10.10 | Windows Server 2022 Std Eval (Desktop) | 2 | 3 GB | 60 GB | 1 |
+
+MAC cố định của FW01 (để nhận đúng card trong OPNsense): `00:50:56:3A:00:01` WAN · `:00:30` SOC · `:00:10` CORP · `:00:20` DMZ · `:00:40` ATTACK. DC01: `00:50:56:3A:10:10`.
 | WS01 *(VM có sẵn `WIN11-ENDPT01`)* | CORP | 10.10.10.21 | Windows 11 Enterprise Eval | 2 | 4 GB | 64 GB | 1 |
 | WS02 | CORP | 10.10.10.22 | Windows 11 (tùy chọn) | 2 | 3 GB | 64 GB | 4+ |
 | WEB01 | DMZ | 10.10.20.10 | Ubuntu Server 24.04 | 1 | 1 GB | 20 GB | 2 |
