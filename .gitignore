@@ -1,0 +1,28 @@
+# Secrets — never commit
+.env
+*.env
+lab-credentials.csv
+*credentials*.csv
+*.pem
+*.key
+*.ppk
+aws-credentials*
+*apikey*
+
+# VM / large artifacts
+*.vmdk
+*.vmem
+*.vmsn
+*.iso
+*.ova
+*.raw
+*.dmp
+*.mem
+memdumps/
+pcaps/*.pcap
+pcaps/*.pcapng
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/

@@ -1,0 +1,50 @@
+# IP plan & quy ước đặt tên
+
+## Domain
+| Mục | Giá trị |
+|---|---|
+| AD DNS name | `soclab.internal` (`.internal` là TLD dành riêng cho mạng nội bộ — không dùng `.local` vì xung đột mDNS) |
+| NetBIOS | `SOCLAB` |
+| Gateway mọi subnet | `.254` (OPNsense). Không dùng `.1` vì VMware gán `.1` cho card ảo của máy host |
+
+## Mạng ảo VMware
+| VMnet | Zone | Subnet | Loại | Host adapter | DHCP VMware |
+|---|---|---|---|---|---|
+| VMnet8 | WAN | (NAT mặc định) | NAT | có | có |
+| VMnet10 | CORP | 10.10.10.0/24 | Host-only | **tắt** | **tắt** |
+| VMnet20 | DMZ | 10.10.20.0/24 | Host-only | **tắt** | **tắt** |
+| VMnet30 | SOC | 10.10.30.0/24 | Host-only | **bật** (host = 10.10.30.1, để mở Wazuh dashboard từ Windows) | **tắt** |
+| VMnet40 | ATTACK | 10.10.40.0/24 | Host-only | **tắt** | **tắt** |
+
+## Máy ảo
+| Hostname | Zone | IP | OS | vCPU | RAM | Disk | Phase |
+|---|---|---|---|---|---|---|---|
+| FW01 | tất cả | WAN: DHCP · .254 mỗi zone | OPNsense | 2 | 2 GB | 20 GB | 1 |
+| DC01 | CORP | 10.10.10.10 | Windows Server 2022 Eval | 2 | 3 GB | 60 GB | 1 |
+| WS01 | CORP | 10.10.10.21 | Windows 11 Enterprise Eval | 2 | 4 GB | 64 GB | 1 |
+| WS02 | CORP | 10.10.10.22 | Windows 11 (tùy chọn) | 2 | 3 GB | 64 GB | 4+ |
+| WEB01 | DMZ | 10.10.20.10 | Ubuntu Server 24.04 | 1 | 1 GB | 20 GB | 2 |
+| SIEM01 | SOC | 10.10.30.10 | Ubuntu Server 24.04 | 4 | 8 GB | 80 GB | 2 |
+| SOAR01 | SOC | 10.10.30.20 | Ubuntu Server 24.04 | 2 | 4 GB | 40 GB | 6 |
+| KALI01 | ATTACK | 10.10.40.10 | Kali Linux | 2 | 2 GB | 40 GB | 4 |
+
+DHCP của OPNsense (cho máy mới/test): `.100–.200` trong mỗi zone.
+
+## Profile chạy (32 GB RAM)
+| Profile | VM bật | RAM ước tính |
+|---|---|---|
+| Core | FW01, SIEM01, DC01, WS01 | ~17 GB |
+| Attack | Core + WEB01 + KALI01 | ~20 GB |
+| Full SOC | Attack + SOAR01 | ~24 GB |
+
+Nếu máy chậm: giảm SIEM01 xuống 6 GB, WS01 xuống 3 GB.
+
+## Ma trận firewall (OPNsense)
+| Từ \ Đến | CORP | DMZ | SOC | ATTACK | Internet |
+|---|---|---|---|---|---|
+| CORP | — | HTTP/HTTPS | Wazuh 1514/1515 | ❌ | ✅ |
+| DMZ | ❌ | — | Wazuh 1514/1515 | ❌ | ✅ (update) |
+| SOC | ✅ (quản trị, IR) | ✅ | — | ❌ | ✅ |
+| ATTACK | ✅ *(cố ý cho phép để mô phỏng tấn công)* | ✅ | ❌ | — | ✅ |
+
+Ghi chú: ATTACK → CORP được mở để giả lập attacker đã vào được mạng nội bộ. Khi không tấn công, tắt KALI01.
