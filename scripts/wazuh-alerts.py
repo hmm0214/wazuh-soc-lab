@@ -69,7 +69,13 @@ def main() -> None:
     p.add_argument("--field", action="append")
     p.add_argument("--json", action="store_true", help="print the full first alert")
     p.add_argument("--size", type=int, default=20)
+    p.add_argument("--summary", action="store_true",
+                   help="count alerts per agent + rule instead of listing them (fetches up to 1000)")
+    p.add_argument("--skip-rule", action="append", default=[],
+                   help="rule id to leave out of the summary, e.g. our own SSH logins (repeatable)")
     a = p.parse_args()
+    if a.summary:
+        a.size = max(a.size, 1000)
     b = wps.Box()
     user, pw = b.e["WAZUH_DASHBOARD_USER"], b.e["WAZUH_DASHBOARD_PASSWORD"]
     body = json.dumps(build_query(a))
@@ -81,6 +87,18 @@ def main() -> None:
         raise SystemExit(json.dumps(res["error"], indent=1)[:800])
     hits = res["hits"]["hits"]
     print(f"{res['hits']['total']['value']} alerts (showing {len(hits)})")
+    if a.summary:
+        from collections import Counter
+        cnt = Counter()
+        for h in hits:
+            s = h["_source"]
+            r = s.get("rule", {})
+            if r.get("id") in a.skip_rule:
+                continue
+            cnt[(s.get("agent", {}).get("name", "?"), r.get("id"), r.get("level"), r.get("description", ""))] += 1
+        for (agent, rid, lvl, desc), n in sorted(cnt.items(), key=lambda kv: (-(kv[0][2] or 0), kv[0][0])):
+            print(f"{n:5}x  {agent:13} {rid:>6} L{lvl:<3} {desc[:110]}")
+        return
     for h in hits:
         print(short(h["_source"]))
     if a.json and hits:
