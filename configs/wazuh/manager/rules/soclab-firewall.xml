@@ -1,0 +1,30 @@
+<!--
+  Phase 3: firewall (OPNsense filterlog) alerts specific to this lab's zones.
+  Stock rule 87701 (single block) is no_log: one blocked packet never becomes an alert,
+  only 18 blocks in 45 s from one source do (87702, port-scan style).
+  But some single blocks matter here: by design, DMZ has no reason to open anything in
+  CORP or SOC. One try = a web server that may be compromised and probing inward.
+  IDs 100310-100319.
+-->
+<group name="firewall,soclab,">
+
+  <rule id="100310" level="8">
+    <if_sid>87701</if_sid>
+    <srcip>10.10.20.0/24</srcip>
+    <dstip>10.10.10.0/24</dstip>
+    <description>Firewall blocked DMZ -> CORP: $(srcip) -> $(dstip):$(dstport) (possible lateral movement from a compromised DMZ host)</description>
+    <mitre>
+      <id>T1021</id>
+    </mitre>
+    <group>firewall_block,</group>
+  </rule>
+
+  <rule id="100311" level="8">
+    <if_sid>87701</if_sid>
+    <srcip>10.10.20.0/24</srcip>
+    <dstip>10.10.30.0/24</dstip>
+    <description>Firewall blocked DMZ -> SOC: $(srcip) -> $(dstip):$(dstport) (DMZ host probing the security zone)</description>
+    <group>firewall_block,</group>
+  </rule>
+
+</group>
