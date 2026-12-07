@@ -44,3 +44,8 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - **False positive mức 15** (rule 92213) do PowerShell tự tạo `__PSScriptPolicyTest_*.ps1`. Điều tra bằng JSON đầy đủ của alert → kết luận benign.
   - `-EncodedCommand` không có alert riêng → **detection gap** cho Phase 5.
   - Đĩa SIEM01: cơ sở dữ liệu CVE (`/var/ossec/queue/vd`) ~9 GB trên đĩa 25 GB, chứ không phải index alert (chỉ vài MB). Luôn đo trước khi đoán.
+- **WEB01 (DMZ):**
+  - Ubuntu autoinstall vẫn hỏi *"Continue with autoinstall?"* nếu không thêm `autoinstall` vào kernel command line. Gõ `yes` một lần là xong.
+  - Lúc đang cài, cổng SSH 22 đã mở (SSH của môi trường cài đặt) nên tưởng xong rồi. Phải chờ tới khi **đăng nhập được bằng tài khoản thật**.
+  - Juice Shop trả 200 cho mọi đường dẫn (single-page app) → rule "nhiều lỗi 404/400" của Wazuh không bắt được scanner. Detection phụ thuộc vào hành vi của chính ứng dụng.
+  - Sau reboot, giờ lệch +7h khoảng 1 phút (VMware RTC = giờ địa phương, Linux coi là UTC) cho tới khi NTP sửa. Lần thứ hai gặp lỗi kiểu này (FW01 cũng vậy) → giờ hệ thống phải là thứ kiểm tra đầu tiên.

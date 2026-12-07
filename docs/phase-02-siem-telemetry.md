@@ -3,7 +3,7 @@
 **Mục tiêu:** mọi máy gửi log về Wazuh; log Windows đủ chi tiết để phát hiện tấn công.
 **Tham chiếu:** [logging-baseline.md](logging-baseline.md) (event ID nào nói lên điều gì)
 
-## 📍 Trạng thái (2026-12-07)
+## 📍 Trạng thái (2026-12-07) — ✅ Phase 2 xong
 | Hạng mục | Trạng thái | Cách đã làm |
 |---|---|---|
 | 0 — Kênh quản trị laptop → CORP (WinRM) | ✅ | route `10.10.0.0/16 → 10.10.30.254`, GPO `SOC - Remote Management`, [`scripts/labps.py`](../scripts/labps.py) |
@@ -13,8 +13,7 @@
 | 4 — Wazuh agent + group + mật khẩu đăng ký | ✅ DC01 (001), WS01 (002) Active | [`scripts/deploy-wazuh-agent.py`](../scripts/deploy-wazuh-agent.py), [`configs/wazuh/shared/`](../configs/wazuh/shared/) |
 | 5 — Giữ log 14 ngày (ISM) | ✅ | [`configs/wazuh/ism-retention.json`](../configs/wazuh/ism-retention.json), [`scripts/wazuh-ism.py`](../scripts/wazuh-ism.py) |
 | 6 — Kiểm chứng | ✅ brute force L10, 4688 + command line, Sysmon, 4104 | xem cuối trang |
-| 7 — WEB01 (Linux, DMZ) + auditd | ⏳ chưa dựng VM | |
-| 8 — Dashboard tự làm | ⏳ | |
+| 7 — WEB01 (Ubuntu 24.04, DMZ) + Juice Shop + auditd + agent | ✅ WEB01 (003) Active | [`scripts/build-web01-seed.py`](../scripts/build-web01-seed.py), [`scripts/setup-web01.py`](../scripts/setup-web01.py), [`configs/web01/`](../configs/web01/) |
 
 ---
 
@@ -114,6 +113,27 @@ Script cài agent tải đúng **4.14.8-1** (agent không được mới hơn ma
 
 Kiểm tra trên manager: `python scripts/wazuh-ssh.py "sudo /var/ossec/bin/agent_control -l"` → DC01, WS01 **Active**.
 
+## Bước 6 — WEB01: web server trong DMZ
+
+Mô phỏng máy chủ web công khai, thứ attacker thấy đầu tiên.
+
+| Thành phần | Chi tiết |
+|---|---|
+| VM | `WEB01`: Ubuntu 24.04.5, 2 vCPU / 2 GB / 25 GB, VMnet11 (DMZ), `10.10.20.10`, DNS 1.1.1.1 (DMZ không được hỏi DC01, đúng nguyên tắc phân vùng) |
+| Cài đặt | **Autoinstall** không cần thao tác: [`configs/web01/user-data`](../configs/web01/user-data) đóng thành seed ISO nhãn `CIDATA` bằng [`scripts/build-web01-seed.py`](../scripts/build-web01-seed.py). Ubuntu hỏi *"Continue with autoinstall? (yes/no)"* một lần (vì không sửa kernel command line) |
+| Ứng dụng | **OWASP Juice Shop** (Docker, chỉ lắng nghe `127.0.0.1:3000`) sau **nginx** reverse proxy cổng 80 → có `access.log` cho Wazuh |
+| Telemetry | **auditd** với ruleset Neo23x0 (207 rule), `auth.log`, nginx access/error log, docker-listener |
+| Agent | Wazuh 4.14.8, group `linux` + `linux-dmz`, giữ phiên bản bằng `apt-mark hold` (agent không được mới hơn manager) |
+
+```
+python scripts/build-web01-seed.py C:/Users/Admin/Downloads/soclab-iso/soclab-web01-seed.iso   # trước khi cài
+python scripts/setup-web01.py                                                                  # sau khi cài
+python scripts/labssh.py web01 "sudo docker ps"                                               # quản trị
+```
+Juice Shop: mở `http://10.10.20.10` từ laptop.
+
+> 🕒 **Giờ hệ thống**: VMware đưa giờ địa phương của laptop vào RTC, Linux hiểu là UTC → sau mỗi lần boot WEB01 lệch +7 giờ cho tới khi NTP sửa (~1 phút). Log trong khoảng đó có timestamp sai: điều tra sẽ đặt sự kiện sai chỗ trên timeline. Sửa triệt để: thêm `rtc.diffFromUTC = 0` vào `WEB01.vmx` (khi VM tắt).
+
 ## Bước 5 — Giữ log 14 ngày
 
 Chính sách ISM `soclab-retention` xóa index `wazuh-alerts-*`, `wazuh-archives-*`, `wazuh-monitoring-*`, `wazuh-statistics-*` cũ hơn 14 ngày: `python scripts/wazuh-ism.py`.
@@ -141,18 +161,25 @@ Hoặc dùng dashboard: `https://10.10.30.10` → *Threat Hunting* / *Discover*.
 | Process + command line | chạy `whoami /priv`, `notepad.exe` | ✅ 4688 (rule 67027) có đủ command line |
 | PowerShell mã hóa | `powershell -EncodedCommand ...` | ⚠️ có 4688 + 4104 nhưng **không có alert riêng** → **lỗ hổng phát hiện**, làm ở Phase 5 |
 | Sysmon | process/file event | ✅ EID 1, 11 về Wazuh (rule 92xxx) |
+| **SQL injection** (từ laptop vào Juice Shop) | `?q=')) UNION SELECT id,email,password...--` | ✅ rule **31103 (L7)**; `' OR '1'='1` → **31164** |
+| XSS / LFI | `?q=<script>alert(document.cookie)</script>`, `?page=../../../../etc/passwd` | ✅ rule **31106 "A web attack returned code 200 (success)" (L6)**: tấn công *có thể đã thành công*, ưu tiên điều tra |
+| Path traversal mã hóa | `/ftp/..%2f..%2f..%2fetc%2fpasswd` | ⚠️ chỉ 31101 "400 error" (L5) → gap |
+| Quét bằng scanner | 10 request `User-Agent: Nikto` | ⚠️ không alert (Juice Shop trả 200 cho mọi đường dẫn nên rule "nhiều lỗi 400" không bắt) → gap |
+| Tạo user trên Linux | `useradd soclabtest` | ✅ rule **5902 "New user added" (L8)** + 5901 |
+| Đọc `/etc/shadow` (auditd) | `cat /etc/shadow` | ⚠️ có trong audit.log nhưng không alert: key của rule Neo23x0 không có trong danh sách key Wazuh nhận diện → gap |
 
 ### Hai phát hiện "như thật" để mang vào Phase 5
 1. **False positive mức 15**: rule **92213 "Executable file dropped in folder commonly used by malware"** bắn mỗi khi PowerShell khởi động. Nguyên nhân: PowerShell tự tạo file thử `%TEMP%\__PSScriptPolicyTest_*.ps1` để kiểm tra chính sách thực thi. Analyst đóng là *benign*; detection engineer viết rule loại trừ đúng tên file này (không loại trừ cả thư mục Temp!).
 2. **Detection gap**: `-EncodedCommand` chỉ ra alert mức 3 chung chung. Cần rule riêng (ATT&CK **T1027 / T1059.001**).
 
-Bonus: Wazuh tự chấm **CIS Benchmark** cho WS01: **28%**. Đây là đầu vào cho bài "hardening" sau này.
+3. **Gap trên WEB01**: traversal mã hóa, scanner User-Agent, auditd key (`/etc/shadow`, `susp_*`).
+
+Bonus: Wazuh tự chấm **CIS Benchmark** cho WS01 (28%) và WEB01 (CIS Ubuntu 24.04). Đây là đầu vào cho bài "hardening" sau này.
 
 ## 📦 Deliverable
 - [x] Script/config cho mọi bước (đường dẫn ở bảng trạng thái)
 - [x] [logging-baseline.md](logging-baseline.md): bảng event ID quan trọng
-- [ ] Ảnh dashboard (Threat Hunting với alert 60204; agent list)
-- [ ] WEB01 + auditd (khi dựng VM DMZ)
+- [x] WEB01 + Juice Shop + auditd + agent
 
 ## Khi gặp lỗi thường gặp
 - **Agent "Never connected"/"Pending"**: chờ 1–2 phút; kiểm tra FW cho CORP → `10.10.30.10:1514/1515`; xem `C:\Program Files (x86)\ossec-agent\ossec.log`.

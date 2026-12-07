@@ -1,0 +1,33 @@
+#cloud-config
+# Ubuntu 24.04 autoinstall for WEB01 (DMZ web server).
+# __PASSWORD_HASH__ is replaced by scripts/build-web01-seed.py from .env (WEB01_PASSWORD).
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: us}
+  timezone: Asia/Ho_Chi_Minh
+  identity:
+    hostname: web01
+    username: labadmin
+    realname: Lab Admin
+    password: "__PASSWORD_HASH__"
+  ssh:
+    install-server: true
+    allow-pw: true
+  network:
+    version: 2
+    ethernets:
+      dmz:
+        match: {macaddress: "00:50:56:3a:20:10"}
+        set-name: dmz0
+        addresses: [10.10.20.10/24]
+        routes: [{to: default, via: 10.10.20.254}]
+        # DMZ may not query DC01 (firewall): public DNS only
+        nameservers: {addresses: [1.1.1.1, 8.8.8.8]}
+  storage:
+    layout: {name: direct}
+  packages: [open-vm-tools, auditd, audispd-plugins, nginx, docker.io, curl, jq]
+  late-commands:
+    - curtin in-target -- usermod -aG docker labadmin
+    - curtin in-target -- systemctl enable docker auditd nginx
+  shutdown: reboot

@@ -48,6 +48,11 @@ def short(src: dict) -> str:
         if ev.get(k):
             v = ev[k] if len(ev[k]) < 90 else ev[k][:87] + "..."
             bits.append(f"{k}={v}")
+    d = src.get("data", {})
+    for k in ("srcip", "srcuser", "dstuser", "id", "url"):
+        if d.get(k) and isinstance(d[k], str):
+            v = d[k] if len(d[k]) < 110 else d[k][:107] + "..."
+            bits.append(f"{k}={v}")
     r = src.get("rule", {})
     return (f"{src.get('timestamp', '')[:19]}  {src.get('agent', {}).get('name', ''):<12} "
             f"{r.get('id', ''):>6} L{r.get('level', '')}  {r.get('description', '')}\n      " + "  ".join(bits))

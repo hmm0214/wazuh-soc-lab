@@ -63,6 +63,18 @@ Rule Wazuh đã thấy: 92021 (PowerShell xóa file), 92213 (file thực thi th�
 | TaskScheduler/Operational | 106 / 140 / 141 / 200 | Task đăng ký / sửa / xóa / chạy |
 | System | 7045 | Service mới được cài (PsExec để lại `PSEXESVC`) |
 
+## Linux / web (WEB01)
+
+| Nguồn | Sự kiện | Wazuh rule (đã thấy) | Tấn công liên quan |
+|---|---|---|---|
+| nginx access.log | Request chứa SQL (`UNION SELECT`, `' OR '1'='1`) | 31103 (L7), 31164 (L6) | SQL injection, T1190 |
+| nginx access.log | Request tấn công nhưng server trả **200** | 31106 (L6) | Tấn công web *có thể đã thành công* |
+| nginx access.log | Lỗi 400 / nhiều lỗi 4xx từ một IP | 31101 (L5) | Quét, fuzzing, T1595 |
+| auth.log | `useradd` / `groupadd` | 5902, 5901 (L8) | Tạo tài khoản backdoor, T1136.001 |
+| auth.log | SSH đăng nhập sai nhiều lần | (sẽ thấy ở Phase 4) | Brute force SSH, T1110 |
+| audit.log (auditd) | `execve`, đọc file nhạy cảm, sửa `/etc/` | cần rule riêng (Phase 5) | Thực thi, đánh cắp credential |
+| Docker | container start/stop/exec | docker-listener | Container escape, chạy công cụ trong container |
+
 ## Cách dùng bảng này
 1. Gặp alert → tra EID ở đây để biết *nó nghĩa là gì* và *nên hỏi gì tiếp*.
 2. Phase 4 (tấn công): mỗi kỹ thuật → đoán trước EID nào sẽ xuất hiện → kiểm tra trên Wazuh.
