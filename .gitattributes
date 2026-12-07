@@ -2,3 +2,4 @@
 *.sh                    text eol=lf
 configs/web01/*         text eol=lf
 configs/wazuh/**        text eol=lf
+configs/kali01/* text eol=lf
