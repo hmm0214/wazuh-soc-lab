@@ -52,6 +52,7 @@ def run(c, pw: str, cmd: str, stdin_extra: bytes = b"") -> int:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     host, args = sys.argv[1], sys.argv[2:]
     c, pw = connect(host)
     if args[0] == "--put":
