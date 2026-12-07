@@ -31,3 +31,16 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - OOBE Windows 11 vẫn hỏi quốc gia/bàn phím nếu unattend thiếu `Microsoft-Windows-International-Core` trong pass `oobeSystem`.
   - `stage1.log` dừng ở dòng "== Network" nên tưởng script chết giữa chừng. Chạy lại thì báo "WS01 đã có trong domain": thực ra script đã chạy hết (join cần DNS 10.10.10.10, tức bước mạng đã xong), chỉ có transcript bị cụt khi máy reboot. Rút kinh nghiệm: **kiểm tra trạng thái thật** (`PartOfDomain`, `Test-ComputerSecureChannel`, `nltest /dsgetdc`) thay vì chỉ tin log. Phòng xa: đã chuyển cài VMware Tools xuống cuối stage1 (bộ cài có thể tự reboot).
   - Bản Eval mới cài báo "License is expired" cho tới khi ra Internet và chạy `slmgr /ato` → được 90 ngày.
+
+### 2026-12-07 — Phase 2: SIEM + telemetry
+- **Đã làm:** kênh WinRM từ laptop vào CORP (route + GPO), GPO audit 21 subcategory + 4688 command line + PowerShell 4103/4104, Sysmon 15.22 (sysmon-modular), Wazuh agent cho DC01/WS01 với group + mật khẩu đăng ký, giữ log 14 ngày. Kiểm chứng: brute force → rule 60204 (L10).
+- **Lỗi gặp & cách xử lý:**
+  - VM Wazuh đang **suspend** → đổi RAM xong không resume được ("memory size mismatch"). Phải resume ở RAM cũ, shutdown sạch rồi mới đổi.
+  - **Double-hop**: WinRM laptop → DC01 → WS01 bị *Access denied* (NTLM không chuyển tiếp danh tính). Truyền credential tường minh ở bước thứ hai.
+  - DC01 nhận mạng **Public** vì khởi động trước khi FW01/AD sẵn sàng → `AlwaysExpectDomainController=1` + restart card mạng.
+  - GPO lần đầu **không được link** vì lỗi ưu tiên toán tử: `-not $a -contains $b` ≠ `$b -notin $a`. Trong PowerShell, `,` cũng được tính trước `+` khi truyền tham số cho constructor.
+  - Sysmon in banner ra stderr → PowerShell (`ErrorAction Stop` + `2>&1`) coi là lỗi → cài dở. Gọi qua `cmd /c` và xét `$LASTEXITCODE`.
+  - GPO mới tạo: dịch vụ WinRM để *delayed start* nên ~2 phút sau boot mới mở cổng. Kiểm tra quá sớm sẽ tưởng GPO hỏng.
+  - **False positive mức 15** (rule 92213) do PowerShell tự tạo `__PSScriptPolicyTest_*.ps1`. Điều tra bằng JSON đầy đủ của alert → kết luận benign.
+  - `-EncodedCommand` không có alert riêng → **detection gap** cho Phase 5.
+  - Đĩa SIEM01: cơ sở dữ liệu CVE (`/var/ossec/queue/vd`) ~9 GB trên đĩa 25 GB, chứ không phải index alert (chỉ vài MB). Luôn đo trước khi đoán.

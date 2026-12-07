@@ -60,7 +60,7 @@ Full addressing: [docs/ip-plan.md](docs/ip-plan.md)
 |---|---|---|---|
 | 0 | Foundations & planning | Network diagram, IP plan | 🟡 |
 | 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, unattended DC01/WS01 builds | ✅ |
-| 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh deployment, logging baseline | ⬜ |
+| 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh agents, audit GPO, Sysmon, [logging baseline](docs/logging-baseline.md) | 🟡 Windows done; WEB01 pending |
 | 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata → Wazuh | ⬜ |
 | 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | Attack → log → alert matrix | ⬜ |
 | 5 | [Detection engineering](docs/phase-05-detection-engineering.md) | Custom Wazuh/Sigma rules, ATT&CK coverage | ⬜ |
