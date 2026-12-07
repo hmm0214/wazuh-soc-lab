@@ -4,6 +4,7 @@ usage: python opn.py download OUT.xml
        python opn.py restore IN.xml
        python opn.py form PAGE         (print form fields of a page, for debugging)
        python opn.py halt now          (clean power-off of FW01)
+       python opn.py api PATH [JSON]   (GET /api/PATH, or POST JSON; JSON may be @file)
 """
 import os
 import re
@@ -44,18 +45,40 @@ def session() -> requests.Session:
     return s
 
 
+def api_token(s: requests.Session) -> str:
+    page = s.get(f"{BASE}/ui/core/dashboard").text
+    return re.search(r'"X-CSRFToken", "([^"]+)"', page).group(1)
+
+
+def api(s: requests.Session, path: str, body=None):
+    """GET /api/PATH, or POST BODY (dict) as JSON. Returns parsed JSON or text."""
+    url = f"{BASE}/api/{path.lstrip('/')}"
+    if body is None:
+        r = s.get(url)
+    else:
+        r = s.post(url, json=body, headers={"X-CSRFToken": api_token(s)})
+    try:
+        return r.json()
+    except ValueError:
+        return r.text
+
+
 def main() -> None:
     cmd, arg = sys.argv[1], sys.argv[2]
     s = session()
-    if cmd == "form":
+    if cmd == "api":
+        import json
+        body = None
+        if len(sys.argv) > 3:
+            raw = sys.argv[3]
+            body = json.load(open(raw[1:], encoding="utf-8")) if raw.startswith("@") else json.loads(raw)
+        print(json.dumps(api(s, arg, body), indent=1, ensure_ascii=False))
+    elif cmd == "form":
         html = s.get(f"{BASE}/{arg}").text
         for tag in re.findall(r"<(?:input|select|button|textarea)[^>]*>", html):
             print(tag[:200])
     elif cmd == "halt":  # clean power-off (arg is ignored, e.g. "now")
-        page = s.get(f"{BASE}/ui/core/dashboard").text
-        token = re.search(r'"X-CSRFToken", "([^"]+)"', page).group(1)
-        r = s.post(f"{BASE}/api/core/system/halt", json={}, headers={"X-CSRFToken": token})
-        print(r.status_code, r.text[:200])
+        print(api(s, "core/system/halt", {}))
     elif cmd == "download":
         page = s.get(f"{BASE}/diag_backup.php").text
         r = s.post(f"{BASE}/diag_backup.php", data={"download": "Download configuration", **csrf(page)})

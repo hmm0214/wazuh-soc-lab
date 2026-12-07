@@ -1,0 +1,30 @@
+<!--
+  Phase 3: re-level Suricata alerts by their own severity.
+  The stock rule 86601 gives every Suricata alert level 3, so a real exploit would sit
+  among low-value noise. ET rules set alert.severity: 1 = high, 2 = medium, 3 = low.
+  IDs 100300-100399 are reserved for Phase 3 in this lab.
+-->
+<group name="ids,suricata,soclab,">
+
+  <rule id="100300" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity">^1$</field>
+    <description>Suricata (high): $(alert.signature) [$(src_ip) -> $(dest_ip):$(dest_port)]</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100301" level="7">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity">^2$</field>
+    <description>Suricata (medium): $(alert.signature) [$(src_ip) -> $(dest_ip):$(dest_port)]</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="100302" level="4">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity">^3$</field>
+    <description>Suricata (low): $(alert.signature) [$(src_ip) -> $(dest_ip):$(dest_port)]</description>
+    <options>no_full_log</options>
+  </rule>
+
+</group>

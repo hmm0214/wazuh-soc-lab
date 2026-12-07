@@ -1,0 +1,11 @@
+<!--
+  Phase 3: Suricata EVE JSON alerts arriving from FW01 (OPNsense) by syslog:
+    <174>Dec  8 03:35:42 fw01.soclab.internal suricata[37173]: {"timestamp":...,"event_type":"alert",...}
+  The stock "json" decoder only matches logs that start with "{". This one keys on the
+  syslog program name instead. It is also named "json" so the stock Suricata rules
+  (0475-suricata_rules.xml, 86600-86604, decoded_as json) apply unchanged.
+-->
+<decoder name="json">
+  <program_name>^suricata$</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

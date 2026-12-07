@@ -1,0 +1,8 @@
+  <!-- Phase 3: syslog from FW01 (Suricata EVE JSON alerts). Only FW01 may send. -->
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>tcp</protocol>
+    <allowed-ips>10.10.30.254</allowed-ips>
+    <local_ip>10.10.30.10</local_ip>
+  </remote>

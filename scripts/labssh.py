@@ -3,7 +3,7 @@
 usage: python labssh.py HOST "command"          HOST = web01 | siem01
        python labssh.py HOST -f script.sh       (runs the script with sudo bash)
        python labssh.py HOST --put LOCAL REMOTE
-Commands starting with 'sudo ' get the password on stdin (sudo -S).
+Commands starting with 'sudo ' get the password on stdin (sudo -S), only if sudo needs one.
 """
 import io
 import os
@@ -37,7 +37,12 @@ def connect(host: str):
 def run(c, pw: str, cmd: str, stdin_extra: bytes = b"") -> int:
     sudo = cmd.startswith("sudo ")
     if sudo:
-        cmd = "sudo -S -p '' " + cmd[5:]
+        # Send the password only if sudo will actually read it. With NOPASSWD (SIEM01) or a
+        # cached ticket, sudo ignores stdin and the next program (e.g. "bash -s") would
+        # read the password as input, and even echo it in an error message.
+        _, o0, _ = c.exec_command("sudo -n true")
+        sudo = o0.channel.recv_exit_status() != 0
+        cmd = ("sudo -k -S -p '' " if sudo else "sudo ") + cmd[5:]
     i, o, e = c.exec_command(cmd)
     if sudo:
         i.write(pw + "\n")
