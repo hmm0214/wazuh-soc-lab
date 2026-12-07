@@ -22,3 +22,12 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - Sau khi nâng cấp DC, Administrator cục bộ thành Administrator domain (SID khác) → không ghi đè được file cũ do tài khoản cục bộ tạo.
   - Card mạng của Wazuh OVA chuyển sang VMnet12 nhưng không phát gói nào (không DHCP, không trả lời IP cũ) → cấu hình mạng bên trong gắn với card cũ; cần đăng nhập console để sửa.
 - **Ảnh chụp:** (thêm sau: OPNsense interfaces/rules, ADUC cây OU)
+
+### 2026-12-07 — Phase 1: WS01 dựng lại
+- **Đã làm:** bỏ VM `WIN11-ENDPT01` (VMware mã hóa vì có vTPM, quên mật khẩu → không mở được, xóa luôn). Dựng `WS01` mới tự động: Windows 11 Enterprise Eval, join `soclab.internal`, kích hoạt, test firewall 5/5 PASS. Cài lại Wazuh từ OVA thành `SIEM01-Wazuh` ở 10.10.30.10.
+- **Lỗi gặp & cách xử lý:**
+  - VM Windows 11 có **vTPM thì VMware bắt buộc mã hóa VM**. Quên mật khẩu mã hóa là mất VM. Lab dùng khóa `LabConfig` (BypassTPMCheck/BypassSecureBootCheck) để cài Win11 không cần vTPM. Mật khẩu mới nào cũng ghi ngay vào `.env`.
+  - VMware chỉ boot được đĩa **NVMe khi dùng firmware UEFI**. VM dùng BIOS/MBR thì để đĩa SATA.
+  - OOBE Windows 11 vẫn hỏi quốc gia/bàn phím nếu unattend thiếu `Microsoft-Windows-International-Core` trong pass `oobeSystem`.
+  - `stage1.log` dừng ở dòng "== Network" nên tưởng script chết giữa chừng. Chạy lại thì báo "WS01 đã có trong domain": thực ra script đã chạy hết (join cần DNS 10.10.10.10, tức bước mạng đã xong), chỉ có transcript bị cụt khi máy reboot. Rút kinh nghiệm: **kiểm tra trạng thái thật** (`PartOfDomain`, `Test-ComputerSecureChannel`, `nltest /dsgetdc`) thay vì chỉ tin log. Phòng xa: đã chuyển cài VMware Tools xuống cuối stage1 (bộ cài có thể tự reboot).
+  - Bản Eval mới cài báo "License is expired" cho tới khi ra Internet và chạy `slmgr /ato` → được 90 ngày.

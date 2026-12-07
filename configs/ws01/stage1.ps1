@@ -1,15 +1,14 @@
 # WS01 stage 1 — runs once at first logon (from the config ISO).
-# Installs VMware Tools, sets the static IP, waits for DC01 and joins
-# soclab.internal (OU Corp\Workstations), then reboots.
+# Sets the static IP, waits for DC01, joins soclab.internal (OU Corp\Workstations),
+# then installs VMware Tools LAST and reboots (the Tools installer may reboot the VM
+# by itself, so nothing important comes after it). Check the result with
+# PartOfDomain / Test-ComputerSecureChannel: the transcript can be cut off by the reboot.
 # __DOMAIN_ADMIN_PASSWORD__ is replaced at ISO build time from .env (never committed).
 # This script is NOT copied to disk, so the password stays on the config ISO only.
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force C:\soclab | Out-Null
 Start-Transcript -Path C:\soclab\stage1.log -Append
 $src = Split-Path -Parent $MyInvocation.MyCommand.Path
-
-Write-Host '== VMware Tools'
-Start-Process "$src\vmtools-setup.exe" -ArgumentList '/S /v"/qn REBOOT=R ADDLOCAL=ALL"' -Wait
 
 Write-Host '== Network'
 $nic = Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1
@@ -50,5 +49,7 @@ for ($i = 1; $i -le 10; $i++) {
         Start-Sleep 30
     }
 }
+Write-Host '== VMware Tools (may reboot by itself)'
 Stop-Transcript
+Start-Process "$src\vmtools-setup.exe" -ArgumentList '/S /v"/qn REBOOT=R ADDLOCAL=ALL"' -Wait
 Restart-Computer -Force
