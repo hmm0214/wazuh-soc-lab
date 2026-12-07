@@ -10,7 +10,7 @@
 | 2 — Alert Suricata → Wazuh (syslog) | ✅ rule 100300–100302 (L10/L7/L4) | [`configs/wazuh/manager/`](../configs/wazuh/manager/), [`scripts/wazuh-manager-config.py`](../scripts/wazuh-manager-config.py) |
 | 3 — Log firewall → Wazuh | ✅ rule 100310/100311 (DMZ → CORP/SOC bị chặn, L8) | như trên |
 | 4 — Kiểm chứng không cần Kali | ✅ sqlmap, Nikto, path traversal, DMZ dò CORP | xem cuối trang |
-| 5 — Kiểm chứng bằng Kali (nmap, hydra) | ⏭ Phase 4 (cần dựng KALI01) | |
+| 5 — Kiểm chứng bằng Kali (nmap, hydra) | ✅ KALI01 (10.10.40.10) → WEB01 | xem "Kiểm chứng bằng Kali" |
 | 6 — EICAR qua HTTP (Suricata + Defender) | ⏭ khi chạy đủ bộ máy (cần DC01 + WS01) | |
 | 7 — Zeek, Wireshark | Tùy chọn | |
 
@@ -130,10 +130,24 @@ Trên dashboard: **Threat Hunting → Events**, lọc `rule.groups: suricata` ho
 4. **Không thấy traffic cùng vùng:** WS01 → DC01 (Kerberoasting, spraying ở Phase 4) không đi qua FW01, nên Suricata không thấy. Chỉ dựa vào log Windows.
 5. **HOME_NET sai = IDS im lặng mà không báo lỗi gì.** Luôn kiểm chứng bằng tấn công thật sau mỗi lần đổi cấu hình.
 
+### Kiểm chứng bằng Kali (2026-12-08, KALI01 → WEB01)
+
+| Phép thử (từ KALI01) | Suricata (mạng) | WEB01 agent (máy) |
+|---|---|---|
+| `sudo nmap -sS -T4 --top-ports 200 10.10.20.10` | ✅ `ET SCAN Suspicious inbound to MSSQL/Oracle/PostgreSQL/mySQL port` → 100301 L7 (8 alert) | ❌ |
+| `nmap -sV -sC -p80 10.10.20.10` | ✅ `ET SCAN Nmap Scripting Engine User-Agent Detected` → 100300 L10 (**29 alert cho 1 lần quét**) | ❌ (chỉ log truy cập nginx) |
+| `hydra -L users -P pw -t 4 ssh://10.10.20.10` (60 lần thử) | ✅ `ET SCAN Potential SSH Scan` L7, `ET SCAN LibSSH Based Frequent SSH Connections Likely BruteForce Attack` L10 | ✅ 5710 ×57 (user không tồn tại), 5760, 5503, **5763 L10** (brute force), 5551 L10, 2502 L10 |
+
+**Điều rút ra thêm:**
+6. **Quét SYN (`-sS`) chỉ để lại dấu ở mạng.** Máy không ghi gì vì kết nối không bao giờ hoàn tất. Chỉ IDS và firewall thấy được giai đoạn trinh sát.
+7. **Brute force SSH: cả hai bên cùng thấy**, mỗi bên một góc. Mạng thấy *nhiều kết nối từ một nguồn*; máy thấy *tên user nào bị thử* và *có lần nào thành công không*. Analyst cần cả hai để kết luận.
+8. **Alert fatigue (quá tải alert):** một lần quét `-sC` sinh **29 alert L10** giống hệt nhau. Phase 5 cần gom nhóm (một alert cho mỗi nguồn trong N phút).
+
 ## 📦 Deliverable
 - [x] Suricata + log firewall chạy, alert về Wazuh có level hợp lý
 - [x] Bảng so sánh mạng / máy (ở trên)
-- [ ] Phần còn lại sau khi có KALI01 (Phase 4): `nmap -sS` → ET SCAN, hydra SSH → Suricata + auth.log, EICAR
+- [x] Kali: `nmap -sS` → ET SCAN, hydra SSH → Suricata + auth.log
+- [ ] EICAR qua HTTP (cần DC01 + WS01 chạy)
 
 ## Khi gặp lỗi thường gặp
 | Triệu chứng | Nguyên nhân hay gặp | Kiểm tra |
