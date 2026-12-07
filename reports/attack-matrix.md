@@ -16,13 +16,15 @@ Attacker: KALI01 `10.10.40.10` (ATTACK zone, "assume breach": ATTACK → CORP is
 | 8 | 2026-12-07 21:27 | DCSync | T1003.006 | **Assumed breach**: `it.helpdesk` password placed on Kali by the operator (as if phished). `impacket-secretsdump -just-dc-user krbtgt / Administrator` | DC01 Security **4662** ×6 by `it.helpdesk` with properties `{1131f6aa-…}` DS-Replication-Get-Changes and `{1131f6ad-…}` **Get-Changes-All** (Directory Service Access audit is on; 4662 is not filtered by the agent) | ❌ **Gap** — no rule | **krbtgt and Administrator NT hashes obtained** (= whole domain compromised, golden ticket possible). A user account (not a DC machine account) asking for replication is the signature to detect |
 | 9 | 2026-12-07 21:29–21:34 | Remote execution on DC01 + backdoor Domain Admin `svc_update` | T1047 → T1021.002 + T1569.002, T1136.002, T1098 | `impacket-wmiexec` (hung: DC01 firewall does not open WMI dynamic RPC to ATTACK) → `netexec smb --exec-method smbexec -x "net user svc_update ... /add /domain"` and `net group "Domain Admins" svc_update /add` | DC01: System **7045** ×3 (services with random names running `%COMSPEC% /Q /c echo ...`), Defender **1116/1117** `VirTool:Win32/SuspRemoteCmdCommand.I` (blocked), Security 5140 (C$ access) in the thousands | ⚠️ **61138 L5** "New Windows Service Created" arrived **late** (1 after 3 min, all 6 after ~6 min); ❌ **Defender 1116/1117 never reached Wazuh** (the Defender channel *is* collected → events were **dropped**); ~1,000 × 67017 (share accessed). Agent again **204 L12 flooded**; a leftover hung `wmiexec` kept the flood going. Final agent state after the run: `msg_count=187941`, `msg_sent=93012` → **~95,000 events dropped** | **Blocked by Defender**: `svc_update` was **not** created. Two defences worked (host firewall, Defender), but the SIEM **missed the most important events** because the agent buffer (500 EPS, queue 5000) overflowed. Ops fix needed: bigger buffer/EPS, keep high-value channels (Defender, System 7045) from being drowned |
 
-## Summary so far (2026-12-07, steps 1–9)
+| 10 | 2026-12-08 22:06 | Lateral movement KALI01 → WS01 with the Domain Admin | T1021.002 + T1569.002, T1047, T1053.005 | `netexec smb 10.10.10.21 -u it.helpdesk --exec-method {wmiexec,atexec,smbexec,mmcexec} -x "whoami /user & hostname"` | WS01: 4624/4672 (NTLM, it.helpdesk), System **7045** `CMUtwsloji` → Security **4688** `cmd.exe` ← **`services.exe`** with `echo ... ^> \WS01\C$\...`; `mmc.exe -Embedding` ← svchost (DCOM MMC20 activation) | ⚠️ **61138 L5** "New Windows Service Created" **5 s after** (buffer fix works) — but only L5; 92652 L6 NTLM remote logon ×9. False positive in the same window: **92207 L12** "Executable dropped in Users\Public" = Edge update creating `Microsoft Edge.lnk` | **smbexec worked** (command ran as SYSTEM; only output retrieval failed). wmiexec/mmcexec: DCOM dynamic ports blocked by WS01 firewall (but `mmc.exe -Embedding` still started). atexec: `SCHED_E_MALFORMEDXML` on Win11 26100. Defender did not react to a harmless `whoami` |
+
+## Summary so far (steps 1–10)
 
 | | Count | Rows |
 |---|---|---|
-| Techniques run | 9 | 1–9 |
+| Techniques run | 10 | 1–10 |
 | Alerted well (L10+ or clear L5–L7) | 3 | 1 (recon), 4 (spraying), 7 (guessing) |
-| Partial / noisy / false positive | 2 | 5 (enumeration), 9 (remote exec) |
+| Partial / noisy / false positive | 3 | 5 (enumeration), 9 (remote exec on DC01), 10 (lateral to WS01: L5 only) |
 | **Gaps** (log exists, no alert) | 4 | 2, 3 (AS-REP), 6 (Kerberoasting), 8 (DCSync) |
 
 **Phase 5 backlog from this run:**
@@ -31,6 +33,8 @@ Attacker: KALI01 `10.10.40.10` (ATTACK zone, "assume breach": ATTACK → CORP is
 3. 4662 with replication GUIDs `1131f6aa`/`1131f6ad` by a non-DC account → DCSync (T1003.006).
 4. Correlation: many 4625 for different users from one IP, then 4624 from the same IP → spraying that succeeded.
 5. Defender 1116/1117 and 7045 with `%COMSPEC%` / random service names must be high-severity and must not be lost.
-6. **Agent buffer:** raise `queue_size`/`events_per_second` on DCs, alert on 203/204 as an incident (possible log-flood evasion).
+6. **Agent buffer:** ✅ fixed 2026-12-08 — Windows agent capped at ~50 EPS whatever `events_per_second` says; `client_buffer disabled=yes` → ~280 EPS, no drops (`configs/wazuh/shared/windows/agent.conf`). Still alert on 203/204 as an incident (possible log-flood evasion).
+9. `cmd.exe` child of `services.exe` writing to `\host\C$\` (smbexec/PsExec pattern) → high severity; raise 61138 when the service binary is `%COMSPEC%` / random name.
+10. Edge update false positive for 92207 (`Microsoft Edge.lnk` in `Users\Public\Desktop`).
 7. Tune noise from our own admin activity (92151, 92201 from WinRM sessions) and the Suricata GoldenPac false positive on port 88.
 8. Domain hardening findings for the report: `LockoutThreshold = 0`, password in Description, DA with guessable-pattern password policy, SPN account with weak password, account without pre-auth.
