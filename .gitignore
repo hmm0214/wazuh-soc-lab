@@ -26,3 +26,7 @@ pcaps/*.pcapng
 Thumbs.db
 .DS_Store
 .vscode/
+
+# Python bytecode
+__pycache__/
+*.pyc
