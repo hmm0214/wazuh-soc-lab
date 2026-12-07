@@ -75,6 +75,16 @@ Rule Wazuh đã thấy: 92021 (PowerShell xóa file), 92213 (file thực thi th�
 | audit.log (auditd) | `execve`, đọc file nhạy cảm, sửa `/etc/` | cần rule riêng (Phase 5) | Thực thi, đánh cắp credential |
 | Docker | container start/stop/exec | docker-listener | Container escape, chạy công cụ trong container |
 
+## Network (FW01 → Wazuh, Phase 3)
+
+| Nguồn | Sự kiện | Wazuh rule | Ghi chú |
+|---|---|---|---|
+| Suricata (EVE JSON qua syslog) | Alert ET, severity 1 / 2 / 3 | **100300 L10** / **100301 L7** / 100302 L4 (gốc 86601 L3) | Đã thấy: `ET SCAN Sqlmap`, `ET SCAN Nikto ... in Progress` (≥ 5 request/60 s), `ET WEB_SERVER /etc/passwd Detected in URI` |
+| OPNsense filterlog | `pass` | 87700 L0 (không lưu) | |
+| OPNsense filterlog | `block` một lần | 87701 (`no_log`) | Chỉ ghi `/var/ossec/logs/firewall/firewall.log` |
+| OPNsense filterlog | ≥ 18 block / 45 s cùng nguồn | 87702 L10 | Quét cổng |
+| OPNsense filterlog | block **DMZ → CORP** / **DMZ → SOC** | **100310 L8** / **100311 L8** | Rule theo kiến trúc mạng: DMZ không bao giờ cần vào trong |
+
 ## Cách dùng bảng này
 1. Gặp alert → tra EID ở đây để biết *nó nghĩa là gì* và *nên hỏi gì tiếp*.
 2. Phase 4 (tấn công): mỗi kỹ thuật → đoán trước EID nào sẽ xuất hiện → kiểm tra trên Wazuh.

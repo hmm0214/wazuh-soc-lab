@@ -49,3 +49,16 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - Lúc đang cài, cổng SSH 22 đã mở (SSH của môi trường cài đặt) nên tưởng xong rồi. Phải chờ tới khi **đăng nhập được bằng tài khoản thật**.
   - Juice Shop trả 200 cho mọi đường dẫn (single-page app) → rule "nhiều lỗi 404/400" của Wazuh không bắt được scanner. Detection phụ thuộc vào hành vi của chính ứng dụng.
   - Sau reboot, giờ lệch +7h khoảng 1 phút (VMware RTC = giờ địa phương, Linux coi là UTC) cho tới khi NTP sửa. Lần thứ hai gặp lỗi kiểu này (FW01 cũng vậy) → giờ hệ thống phải là thứ kiểm tra đầu tiên.
+
+### 2026-12-08 — Phase 3: Suricata + log firewall về Wazuh
+- **Đã làm:** Suricata 8.0.6 (IDS) trên FW01 cho CORP/DMZ/ATTACK với 13 ruleset ET Open; alert EVE JSON và log firewall (`filterlog`) gửi về Wazuh bằng syslog TCP 514; decoder + rule riêng. Kiểm chứng: sqlmap, Nikto, path traversal, WEB01 dò CORP/SOC.
+- **Lỗi gặp & cách xử lý:**
+  - Suricata chạy, rule đã nạp, nhưng **không có alert nào**: HOME_NET để `10.0.0.0/8` nên laptop cũng là "người nhà", rule `$EXTERNAL_NET -> $HOME_NET` không khớp. IDS sai cấu hình thì **im lặng chứ không báo lỗi**.
+  - `testmynids.org` (trang test IDS kinh điển) giờ là tên miền rao bán. Phép thử phụ thuộc vào trang bên ngoài có thể hỏng bất cứ lúc nào.
+  - Nikto 1 request không có alert, 8 request thì có: rule có **threshold** (≥ 5 trong 60 s).
+  - Wazuh nhận syslog (tcpdump thấy) nhưng *No decoder matched*: decoder `json` gốc chỉ khớp log bắt đầu bằng `{`, còn log qua syslog có header phía trước. Viết decoder theo `program_name`.
+  - Mọi alert Suricata đều level 3 (rule gốc 86601) → chấm lại theo severity của ET.
+  - Log chặn của firewall có về nhưng không thành alert: rule 87701 có `no_log`. Đọc rule gốc trước khi kết luận "hỏng".
+  - Restart Wazuh manager → FW01 mất kết nối syslog khoảng 60 s; syslog-ng đệm lại và gửi bù. Kiểm tra ngay sau restart sẽ tưởng mất log.
+  - `labssh.py` gửi mật khẩu sudo vào stdin, nhưng SIEM01 là **NOPASSWD** nên sudo không đọc → `bash -s` đọc mật khẩu như một lệnh và **in nó ra lỗi**. Sửa: hỏi `sudo -n true` trước, chỉ gửi mật khẩu khi cần. Rút kinh nghiệm: không bao giờ đưa secret qua stdin mà không chắc ai sẽ đọc nó.
+  - File `__pycache__/*.pyc` đã lỡ được commit từ trước → thêm vào `.gitignore`.
