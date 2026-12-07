@@ -12,8 +12,8 @@
 | Bước 3.4 — 54 user + 5 điểm yếu | ✅ | `scripts/ad-populate.ps1` (mật khẩu: `scripts/lab-credentials.csv`, không commit) |
 | Bước 5 — GPO `SOC - Audit Policy` | ✅ đã tạo + link OU Corp (nội dung ở Phase 2) | |
 | Kiểm tra firewall từ CORP | ✅ 4/4 PASS | `scripts/test-firewall-from-corp.ps1` |
-| Bước 4 — WIN11-ENDPT01 → WS01 | ⏳ cần mật khẩu mã hóa VM + mật khẩu Windows, và RAM trống | |
-| Bước 6 — SOC-WAZUH01 → 10.10.30.10 | ⏳ card đã chuyển sang VMnet12, cần mật khẩu console Wazuh để đặt IP tĩnh | |
+| Bước 4 — WS01 | ⏳ WIN11-ENDPT01 bị bỏ (VM mã hóa, quên mật khẩu) → dựng WS01 mới không vTPM/không mã hóa | |
+| Bước 6 — Wazuh → 10.10.30.10 | ✅ cài lại OVA thành VM `SIEM01-Wazuh` (VMnet12, MAC tĩnh `00:50:56:3A:30:10`), snapshot `SIEM01 - static IP + new passwords` | Mật khẩu OS + dashboard trong `.env` |
 
 Mật khẩu root OPNsense và Administrator DC01 nằm trong `.env` ở gốc repo (không commit).
 
