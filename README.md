@@ -59,7 +59,7 @@ Full addressing: [docs/ip-plan.md](docs/ip-plan.md)
 | # | Phase | Deliverable | Status |
 |---|---|---|---|
 | 0 | Foundations & planning | Network diagram, IP plan | 🟡 |
-| 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, unattended DC01/WS01 builds | 🟡 FW01, DC01, WS01, Wazuh up; final checks pending |
+| 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, unattended DC01/WS01 builds | ✅ |
 | 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh deployment, logging baseline | ⬜ |
 | 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata → Wazuh | ⬜ |
 | 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | Attack → log → alert matrix | ⬜ |

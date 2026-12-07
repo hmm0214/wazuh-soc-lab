@@ -205,22 +205,23 @@ Snapshot cả hai: `... – soclab phase1 done`.
 ---
 
 ## ✅ Kiểm chứng Phase 1
-| Kiểm tra | Lệnh / cách | Kết quả mong đợi |
-|---|---|---|
-| WS01 ra Internet | `Test-NetConnection 1.1.1.1 -Port 443` | `TcpTestSucceeded : True` |
-| WS01 phân giải domain | `nslookup soclab.internal` | trả về `10.10.10.10` |
-| Đăng nhập domain | Login `SOCLAB\<user>` trên WS01 | thành công |
-| User đã tạo | Trên DC01: `(Get-ADUser -Filter *).Count` | ≥ 50 |
-| Firewall chặn đúng | Từ WS01: `Test-NetConnection 10.10.40.254 -Port 443` | thất bại (CORP → ATTACK bị chặn) |
-| Host vào GUI | Trình duyệt Windows: `https://10.10.30.254` | trang login OPNsense |
-| Log firewall | OPNsense → Firewall → Log Files → Live View | thấy dòng block từ CORP → ATTACK |
-| Wazuh ở IP mới | Trình duyệt Windows: `https://10.10.30.10` | dashboard, agent WIN11-ENDPT01 **Active** |
+| Kiểm tra | Lệnh / cách | Kết quả mong đợi | Kết quả 2026-12-07 |
+|---|---|---|---|
+| WS01 ra Internet | `Test-NetConnection 1.1.1.1 -Port 443` | `TcpTestSucceeded : True` | ✅ |
+| WS01 phân giải domain | `nslookup soclab.internal` | trả về `10.10.10.10` | ✅ |
+| Đăng nhập domain | Login `SOCLAB\<user>` trên WS01 | thành công | ✅ `SOCLAB\khanh.ngo` ([ảnh](img/phase1-ws01-domain-user.png)) |
+| WS01 đúng OU | `([adsisearcher]'(cn=WS01)').FindOne().Path` | `OU=Workstations,OU=Corp` | ✅ ([ảnh](img/phase1-ws01-ou.png)) |
+| User đã tạo | Trên DC01: `(Get-ADUser -Filter *).Count` | ≥ 50 | ✅ 54 user |
+| Firewall chặn đúng | Từ WS01: `Test-NetConnection 10.10.40.254 -Port 443` | thất bại (CORP → ATTACK bị chặn) | ✅ 5/5 PASS ([ảnh](img/phase1-ws01-firewall-test.png)) |
+| Host vào GUI | Trình duyệt Windows: `https://10.10.30.254` | trang login OPNsense | ✅ |
+| Log firewall | OPNsense → Firewall → Log Files → Live View | thấy dòng block từ CORP → ATTACK | ⏭ xem lại ở Phase 3 (log firewall → Wazuh) |
+| Wazuh ở IP mới | Trình duyệt Windows: `https://10.10.30.10` | dashboard mở được | ⏭ kiểm tra ở đầu Phase 2 (cài agent mới cho DC01/WS01) |
 
 ## 📦 Deliverable cho repo
-- [ ] Ảnh chụp: Virtual Network Editor, OPNsense interfaces + rules, ADUC với cây OU
-- [ ] `configs/opnsense/config-phase1.xml` (đã làm sạch)
-- [ ] Lab journal: những lỗi đã gặp và cách sửa
-- [ ] Cập nhật bảng Roadmap trong README: Phase 1 ✅
+- [x] Ảnh chụp WS01 (`docs/img/phase1-*.png`). Còn thiếu (tùy chọn): OPNsense interfaces + rules, ADUC cây OU
+- [x] `configs/opnsense/config-phase1.xml` (đã làm sạch bằng `scripts/opnsense-sanitize.py`)
+- [x] Lab journal: những lỗi đã gặp và cách sửa
+- [x] Cập nhật bảng Roadmap trong README: Phase 1 ✅
 
 ## Khi gặp lỗi thường gặp
 - **WS01 không join được domain** → 90% là DNS: WS01 phải dùng DNS `10.10.10.10`, không phải `1.1.1.1`.
