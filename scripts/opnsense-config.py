@@ -3,6 +3,7 @@
 usage: python opn.py download OUT.xml
        python opn.py restore IN.xml
        python opn.py form PAGE         (print form fields of a page, for debugging)
+       python opn.py halt now          (clean power-off of FW01)
 """
 import os
 import re
@@ -50,6 +51,11 @@ def main() -> None:
         html = s.get(f"{BASE}/{arg}").text
         for tag in re.findall(r"<(?:input|select|button|textarea)[^>]*>", html):
             print(tag[:200])
+    elif cmd == "halt":  # clean power-off (arg is ignored, e.g. "now")
+        page = s.get(f"{BASE}/ui/core/dashboard").text
+        token = re.search(r'"X-CSRFToken", "([^"]+)"', page).group(1)
+        r = s.post(f"{BASE}/api/core/system/halt", json={}, headers={"X-CSRFToken": token})
+        print(r.status_code, r.text[:200])
     elif cmd == "download":
         page = s.get(f"{BASE}/diag_backup.php").text
         r = s.post(f"{BASE}/diag_backup.php", data={"download": "Download configuration", **csrf(page)})
