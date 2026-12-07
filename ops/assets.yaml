@@ -1,0 +1,91 @@
+# Tài sản trong phạm vi giám sát của khách hàng SOCLAB.
+# Cập nhật tay. scripts/soc-inventory.py (inventory) sẽ đọc file này và so với trạng thái thật
+# (Wazuh API + indexer) để tìm agent thiếu và nguồn log im lặng.
+#
+# criticality: critical | high | medium | low
+# owner: đầu mối phía khách hàng (giả lập); soc_pic: người phụ trách phía SOC
+# expected_logs: nguồn log dự kiến; max_silence_min: im lặng quá số phút này = nghi mất log
+#   (máy lab hay tắt, nên chỉ xét khi máy đang chạy)
+
+customer: SOCLAB
+updated: 2026-12-08
+
+assets:
+  - name: FW01
+    ip: [10.10.10.254, 10.10.20.254, 10.10.30.254, 10.10.40.254]
+    zone: all (gateway)
+    os: OPNsense 26.7 (FreeBSD)
+    role: Firewall + Suricata IDS
+    criticality: critical
+    owner: SOCLAB IT - Network
+    soc_pic: SOC Ops
+    collection: syslog TCP 514 -> SIEM01 (không cài agent)
+    expected_logs:
+      - {source: suricata (EVE JSON alert), wazuh_match: "rule.groups:suricata", max_silence_min: null}   # chỉ có khi có tấn công
+      - {source: filterlog, wazuh_match: "decoder.name:pf", max_silence_min: null}
+    uptime_targets: ["https://10.10.30.254 (web GUI)"]
+    backup: config.xml qua scripts/opnsense-config.py; bản sạch trong configs/opnsense/
+
+  - name: DC01
+    ip: 10.10.10.10
+    zone: CORP
+    os: Windows Server 2022
+    role: Domain controller, DNS (soclab.internal)
+    criticality: critical
+    owner: SOCLAB IT - Infrastructure
+    soc_pic: SOC Ops
+    collection: Wazuh agent 001, groups windows + windows-dc
+    expected_logs:
+      - {source: Security, max_silence_min: 15}
+      - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
+      - {source: Microsoft-Windows-PowerShell/Operational, max_silence_min: null}
+      - {source: Directory Service, max_silence_min: null}
+      - {source: DNS Server, max_silence_min: null}
+      - {source: Microsoft-Windows-Windows Defender/Operational, max_silence_min: null}
+    uptime_targets: ["dns 10.10.10.10 soclab.internal", "tcp 10.10.10.10:389"]
+
+  - name: WS01
+    ip: 10.10.10.21
+    zone: CORP
+    os: Windows 11 Enterprise (Eval, hết hạn 2027-03-07)
+    role: Máy trạm nhân viên
+    criticality: medium
+    owner: SOCLAB IT - Helpdesk
+    soc_pic: SOC Ops
+    collection: Wazuh agent 002, groups windows + windows-ws
+    expected_logs:
+      - {source: Security, max_silence_min: 15}
+      - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
+      - {source: Microsoft-Windows-PowerShell/Operational, max_silence_min: null}
+      - {source: Microsoft-Windows-Windows Defender/Operational, max_silence_min: null}
+
+  - name: WEB01
+    ip: 10.10.20.10
+    zone: DMZ
+    os: Ubuntu 24.04.5
+    role: Web public (OWASP Juice Shop sau nginx)
+    criticality: high
+    owner: SOCLAB Web team
+    soc_pic: SOC Ops
+    collection: Wazuh agent 003, groups linux + linux-dmz
+    expected_logs:
+      - {source: /var/log/nginx/access.log, max_silence_min: null}
+      - {source: /var/log/audit/audit.log, max_silence_min: 15}
+      - {source: auth / journald, max_silence_min: 60}
+    uptime_targets: ["http://10.10.20.10 (keyword: Juice Shop)"]
+
+  - name: SIEM01
+    ip: 10.10.30.10
+    zone: SOC
+    os: Amazon Linux 2023 (Wazuh 4.14.8 OVA)
+    role: SIEM (manager + indexer + dashboard), hạ tầng của MSSP
+    criticality: critical
+    owner: SOC Ops (nội bộ)
+    soc_pic: SOC Ops
+    collection: tự giám sát (wazuh-manager local logs) + health check (health check)
+    uptime_targets: ["https://10.10.30.10 (dashboard, cảnh báo chứng chỉ)", "tcp 10.10.30.10:1514", "tcp 10.10.30.10:1515", "tcp 10.10.30.10:514"]
+    backup: chưa có (backup/khôi phục). VM không có snapshot từ khi mở rộng đĩa 2026-12-07.
+
+out_of_scope:
+  - {name: KALI01, ip: 10.10.40.10, zone: ATTACK, reason: "Máy tấn công của red team, không giám sát theo hợp đồng"}
+  - {name: laptop, ip: 10.10.30.1, zone: SOC, reason: "Máy quản trị của đội SOC"}
