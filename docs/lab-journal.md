@@ -62,3 +62,14 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - Restart Wazuh manager → FW01 mất kết nối syslog khoảng 60 s; syslog-ng đệm lại và gửi bù. Kiểm tra ngay sau restart sẽ tưởng mất log.
   - `labssh.py` gửi mật khẩu sudo vào stdin, nhưng SIEM01 là **NOPASSWD** nên sudo không đọc → `bash -s` đọc mật khẩu như một lệnh và **in nó ra lỗi**. Sửa: hỏi `sudo -n true` trước, chỉ gửi mật khẩu khi cần. Rút kinh nghiệm: không bao giờ đưa secret qua stdin mà không chắc ai sẽ đọc nó.
   - File `__pycache__/*.pyc` đã lỡ được commit từ trước → thêm vào `.gitignore`.
+
+### 2026-12-08 — Phase 4: chuỗi tấn công AD + agent Wazuh làm rơi log
+- **Đã làm:** dựng KALI01 (Kali 2026.3 VMware image, ISO KALISETUP + một lệnh qua VNC). Chạy 9 kỹ thuật từ Kali vào DC01: recon, kiểm tra user qua Kerberos, AS-REP roasting, password spraying, liệt kê AD + BloodHound, Kerberoasting, đoán mật khẩu Domain Admin, DCSync (assumed breach), thực thi từ xa + backdoor. Kết quả: [reports/attack-matrix.md](../reports/attack-matrix.md).
+- **Lỗi gặp & cách xử lý:**
+  - **Agent DC01 làm rơi ~95.000 sự kiện**, gồm cả Defender 1116/1117 (Defender đã chặn backdoor nhưng SIEM không biết). Đo được: agent Windows chỉ gửi **~50–65 sự kiện/giây** dù `events_per_second` = 500 hay 1000, CPU agent ~2%, manager rảnh (queue 0%). Nghi do agent ngủ `1000/EPS` ms giữa mỗi sự kiện mà Windows ngủ tối thiểu ~15,6 ms. `events_per_second=0` không hợp lệ (lỗi 1235, agent từ chối **cả** shared config). Giải pháp: `client_buffer disabled=yes` → **~280 sự kiện/giây, không rơi**. Rút kinh nghiệm: **đo throughput thật của pipeline log**, đừng tin con số trong file cấu hình; alert 203/204 là sự cố, không phải cảnh báo vặt.
+  - Kẻ tấn công **cố tình gây nhiễu** (brute force, polling C$) có thể làm SIEM mù đúng lúc làm đòn thật.
+  - `hashcat` không chạy trong VM không có OpenCL → dùng John (CPU). Kerberoast `svc_sql` crack trong 31 s với rockyou + best64; AS-REP `svc_backup` không crack được.
+  - `bash -s` (script qua stdin) + công cụ đọc stdin (john, hashcat, netexec) = phần còn lại của script bị "ăn" → luôn `</dev/null`.
+  - `impacket-wmiexec` treo vô hạn (firewall DC01 không mở cổng WMI động cho ATTACK) và **tiếp tục chạy ngầm** gây nhiễu log. `pkill -f wmiexec.py` tự diệt luôn shell chạy nó → dùng mẫu `[w]miexec`. Luôn bọc công cụ tấn công trong `timeout`.
+  - Git Bash đổi `/home/kali/...` thành đường dẫn Windows khi truyền làm tham số → `MSYS_NO_PATHCONV=1`.
+  - Python ghi `'\1'` trong heredoc ra ký tự điều khiển `\x01` → kiểm tra bằng `cat -A`.
