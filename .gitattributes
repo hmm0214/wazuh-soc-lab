@@ -1,0 +1,4 @@
+# Files that run or are read on Linux hosts must keep LF line endings
+*.sh                    text eol=lf
+configs/web01/*         text eol=lf
+configs/wazuh/**        text eol=lf
