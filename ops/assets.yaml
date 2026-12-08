@@ -4,6 +4,7 @@
 #
 # criticality: critical | high | medium | low
 # owner: đầu mối phía khách hàng (giả lập); soc_pic: người phụ trách phía SOC
+# maintenance: nếu có, tài sản đang bảo trì có kế hoạch (health check báo 🟡, không mở sự cố)
 # expected_logs: nguồn log dự kiến; max_silence_min: im lặng quá số phút này = nghi mất log
 #   (máy lab hay tắt, nên chỉ xét khi máy đang chạy)
 
@@ -34,7 +35,7 @@ assets:
     criticality: critical
     owner: SOCLAB IT - Infrastructure
     soc_pic: SOC Ops
-    collection: Wazuh agent 001, groups windows + windows-dc
+    collection: Wazuh agent 001, groups windows + windows-dc (client_buffer tắt, CHG-20261208-06)
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -52,7 +53,7 @@ assets:
     criticality: medium
     owner: SOCLAB IT - Helpdesk
     soc_pic: SOC Ops
-    collection: Wazuh agent 002, groups windows + windows-ws
+    collection: Wazuh agent 002, groups windows + windows-ws (client_buffer tắt, CHG-20261208-06)
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -68,6 +69,7 @@ assets:
     owner: SOCLAB Web team
     soc_pic: SOC Ops
     collection: Wazuh agent 003, groups linux + linux-dmz
+    maintenance: {since: 2026-12-08, reason: "VM suspend để có RAM cho WS01 (Phase 4)", change: CHG-20261208-08}
     expected_logs:
       - {source: /var/log/nginx/access.log, max_silence_min: null}
       - {source: /var/log/audit/audit.log, max_silence_min: 15}

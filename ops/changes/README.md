@@ -7,9 +7,15 @@
 | [CHG-20261208-03](CHG-20261208-03.md) | 2026-12-08 | Wazuh: syslog, decoder Suricata, level theo severity | SIEM01 | Verified | Ghi bù |
 | [CHG-20261208-04](CHG-20261208-04.md) | 2026-12-08 | Rule 100310/100311 (DMZ → CORP/SOC bị chặn) | SIEM01 | Verified | Ghi bù |
 | [CHG-20261208-05](CHG-20261208-05.md) | 2026-12-08 | Luật FW: laptop → KALI01:22 | FW01 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn |
+| [CHG-20261208-06](CHG-20261208-06.md) | 2026-12-08 | Tắt buffer agent Wazuh Windows | DC01, WS01 | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
+| [CHG-20261208-07](CHG-20261208-07.md) | 2026-12-08 | KALI01 boot không GUI | KALI01 | Verified | Ghi bù |
+| [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Implemented | Ghi bù. Đóng khi WEB01 resume |
+| [CHG-20261208-09](CHG-20261208-09.md) | 2026-12-08 | Snapshot DC01, WS01 trước Phase 4 | DC01, WS01 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
 - [ ] Xuất `configs/opnsense/config-phase4.xml` (đã che mật khẩu) sau CHG-05.
 - [ ] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05).
+- [ ] Resume WEB01, đóng CHG-08.
+- [ ] Quyết định giữ/xóa snapshot DC01, WS01 sau Phase 4 (CHG-09).
 - [ ] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (nếu chưa có).
