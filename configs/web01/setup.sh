@@ -16,6 +16,15 @@ apt-get update -qq
 apt-get install -y -qq gnupg python3-docker >/dev/null
 
 echo "== Juice Shop"
+# systemd-networkd must not touch Docker's links: after a VM suspend/resume it dropped
+# docker0's 172.17.0.1, nginx -> 127.0.0.1:3000 hung and the site timed out (2026-12-08).
+printf '[Match]
+Name=docker0 veth* br-*
+
+[Link]
+Unmanaged=yes
+' > /etc/systemd/network/05-docker-unmanaged.network
+networkctl reload
 if ! docker ps -a --format '{{.Names}}' | grep -qx juice-shop; then
   docker run -d --name juice-shop --restart unless-stopped -p 127.0.0.1:3000:3000 bkimminich/juice-shop >/dev/null
 fi
