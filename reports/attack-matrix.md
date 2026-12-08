@@ -37,4 +37,5 @@ Attacker: KALI01 `10.10.40.10` (ATTACK zone, "assume breach": ATTACK → CORP is
 9. `cmd.exe` child of `services.exe` writing to `\host\C$\` (smbexec/PsExec pattern) → high severity; raise 61138 when the service binary is `%COMSPEC%` / random name.
 10. Edge update false positive for 92207 (`Microsoft Edge.lnk` in `Users\Public\Desktop`).
 7. Tune noise from our own admin activity (92151, 92201 from WinRM sessions) and the Suricata GoldenPac false positive on port 88.
+11. EICAR over HTTP was not seen by Suricata (no generic ET Open signature): add a custom content rule or file extraction + hash lookup. Rule 62123 description shows an empty threat name (`threat Name` field has a space): child rule with `threat Name` + `path`.
 8. Domain hardening findings for the report: `LockoutThreshold = 0`, password in Description, DA with guessable-pattern password policy, SPN account with weak password, account without pre-auth.

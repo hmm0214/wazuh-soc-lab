@@ -11,7 +11,7 @@
 | 3 — Log firewall → Wazuh | ✅ rule 100310/100311 (DMZ → CORP/SOC bị chặn, L8) | như trên |
 | 4 — Kiểm chứng không cần Kali | ✅ sqlmap, Nikto, path traversal, DMZ dò CORP | xem cuối trang |
 | 5 — Kiểm chứng bằng Kali (nmap, hydra) | ✅ KALI01 (10.10.40.10) → WEB01 | xem "Kiểm chứng bằng Kali" |
-| 6 — EICAR qua HTTP (Suricata + Defender) | ⏭ khi chạy đủ bộ máy (cần DC01 + WS01) | |
+| 6 — EICAR qua HTTP (Suricata + Defender) | ✅ Defender → Wazuh 62123 L12; Suricata **không** có chữ ký | [`configs/web01/eicar-test.sh`](../configs/web01/eicar-test.sh), xem "EICAR" |
 | 7 — Zeek, Wireshark | Tùy chọn | |
 
 ---
@@ -143,11 +143,32 @@ Trên dashboard: **Threat Hunting → Events**, lọc `rule.groups: suricata` ho
 7. **Brute force SSH: cả hai bên cùng thấy**, mỗi bên một góc. Mạng thấy *nhiều kết nối từ một nguồn*; máy thấy *tên user nào bị thử* và *có lần nào thành công không*. Analyst cần cả hai để kết luận.
 8. **Alert fatigue (quá tải alert):** một lần quét `-sC` sinh **29 alert L10** giống hệt nhau. Phase 5 cần gom nhóm (một alert cho mỗi nguồn trong N phút).
 
+### EICAR qua HTTP (2026-12-08, WEB01 → WS01)
+
+**EICAR** là một chuỗi 68 byte vô hại mà mọi phần mềm diệt virus đồng ý coi là "virus thử nghiệm". Dùng để kiểm tra cả đường đi: AV có phát hiện không → log có về SIEM không → IDS mạng có thấy file đi qua không.
+
+Cách làm:
+1. WEB01 phục vụ file tạm thời: `python scripts/labssh.py web01 -f configs/web01/eicar-test.sh` (script ghép chuỗi EICAR từ hai nửa, để file trong repo không bị Defender trên laptop xóa).
+2. WS01 tải về qua HTTP (CORP → DMZ, đi qua FW01 nên Suricata nhìn thấy):
+   `Invoke-WebRequest http://10.10.20.10/eicar-test/eicar.com -OutFile C:\Users\Public\Downloads\eicar.com`
+3. Gỡ file khỏi WEB01: chạy lại script với `MODE=off`.
+
+| Lớp | Kết quả |
+|---|---|
+| Suricata (FW01) | ❌ **Không alert.** ET Open không còn chữ ký EICAR chung (chữ ký cũ nằm trong `emerging-deleted.rules`; chỉ còn vài chữ ký EICAR rất hẹp như "Symantec MIME overflow", "X-Powered-By Kaspersky") |
+| Defender (WS01) | ✅ 1116 `Virus:DOS/EICAR_Test_File` (Severe), 1117 Quarantine. Phát hiện **16 s sau khi tải** (lúc file được đọc/quét), không phải ngay lúc ghi |
+| Wazuh | ✅ **62123 L12** (1 s sau 1116), 62124 L3 (1117), và **92207 L12** "Executable file dropped in Users\Public" (Sysmon) |
+
+**Điều rút ra:**
+9. **IDS mạng chỉ bắt được cái nó có chữ ký.** File độc tải qua HTTP rõ ràng vẫn lọt nếu ruleset không có mẫu. Muốn thấy ở mạng: thêm rule tùy biến (`content:"EICAR-STANDARD-ANTIVIRUS-TEST-FILE"`), hoặc trích file + tra hash (Suricata file-extraction, Zeek). Ghi vào backlog Phase 5.
+10. **Mô tả rule mặc định có thể sai.** 62123 hiện "potentially unwanted software ()": tên mối đe dọa để trống, vì Windows đặt tên trường có dấu cách (`threat Name`). Analyst phải mở chi tiết alert. Phase 5: rule con hiện `threat Name` và `path`.
+11. **Hai alert độc lập cho cùng một sự kiện** (Defender + Sysmon file-create) giúp tin cậy hơn: nếu Defender bị tắt, Sysmon vẫn thấy file thực thi rơi vào thư mục lạ.
+
 ## 📦 Deliverable
 - [x] Suricata + log firewall chạy, alert về Wazuh có level hợp lý
 - [x] Bảng so sánh mạng / máy (ở trên)
 - [x] Kali: `nmap -sS` → ET SCAN, hydra SSH → Suricata + auth.log
-- [ ] EICAR qua HTTP (cần DC01 + WS01 chạy)
+- [x] EICAR qua HTTP: Defender bắt, Suricata không (2026-12-08)
 
 ## Khi gặp lỗi thường gặp
 | Triệu chứng | Nguyên nhân hay gặp | Kiểm tra |
