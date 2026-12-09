@@ -15,6 +15,7 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 | **Network detection** | Suricata 8 in IDS mode on 3 zones, 13 ET Open rulesets, alerts shipped over syslog/TCP with a custom Wazuh decoder and severity-mapped rules |
 | **Adversary emulation** | 10 ATT&CK techniques from a Kali attacker: recon, user enumeration, AS-REP roasting, password spraying, BloodHound, Kerberoasting, DCSync, remote execution, lateral movement |
 | **Detection results** | 3 techniques detected well, 3 partially, **4 detection gaps** (log present, no alert), documented in an [attack → log → alert matrix](reports/attack-matrix.md) |
+| **Detection engineering** | Wrote and tested detections that close the gaps (AS-REP roasting, Kerberoasting, DCSync, spraying-that-succeeded, service execution): [8 Wazuh rules](configs/wazuh/manager/rules/soclab-ad-attacks.xml) + [Sigma](detections/sigma/) + generated Splunk queries, an [18-case test harness](scripts/wazuh-ruletest.py), re-run against live attack traffic |
 | **Operations finding** | Found that the Windows SIEM agent **silently dropped ~95,000 events** (including the antivirus detections) during an attack; root-caused, fixed (≈50 → ≈280 events/s), and wrote it up as an incident ([case study](reports/case-study-agent-log-loss.md)) |
 | **Automation** | 30+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 9 scripted attack scenarios |
 | **Process** | [Change records](ops/changes/), [incident records](ops/incidents/) with timeline, MTTD/MTTR and root cause, health-check and reporting templates |
@@ -22,7 +23,7 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 ## Highlights
 
 **1. AD attack chain vs. default detections** · [reports/attack-matrix.md](reports/attack-matrix.md)
-Ran a full chain from an unauthenticated foothold to domain compromise (DCSync of `krbtgt`). Default Wazuh rules caught the noisy steps (scanning, spraying, brute force) but none of the quiet credential attacks: AS-REP roasting, Kerberoasting and DCSync left the right events (4768 `PreAuthType=0`, 4769 `0x17`, 4662 replication GUIDs) with no alert. Each gap is tracked in the matrix as a detection backlog item.
+Ran a full chain from an unauthenticated foothold to domain compromise (DCSync of `krbtgt`). Default Wazuh rules caught the noisy steps (scanning, spraying, brute force) but none of the quiet credential attacks: AS-REP roasting, Kerberoasting and DCSync left the right events (4768 `PreAuthType=0`, 4769 `0x17`, 4662 replication GUIDs) with no alert. Each gap is now closed by a custom rule, tested with an event-injection harness and re-run against live attack traffic ([detections/](detections/)). One finding from this work: a stock level-0 rule silently shadowed every 4769, which is why Kerberoasting produced no alert at all.
 
 <p align="center"><img src="docs/img/attack-chain.svg" alt="AD attack chain: 3 techniques detected, 3 partial, 4 gaps" width="100%"></p>
 
@@ -83,6 +84,8 @@ docs/       Build guides per phase (Vietnamese), IP plan, logging baseline, lab 
 configs/    Sysmon, Wazuh (decoders, rules, agent groups), OPNsense, GPO, unattended installs
 scripts/    Build, deployment and API automation; attack-scenarios/
 reports/    Attack matrix and case studies (English)
+detections/ Custom Wazuh rules, Sigma rules, generated Splunk queries, per-rule docs
+tests/      Event-injection test cases for the detection rules
 ops/        Change records, incident records, templates, asset inventory
 ```
 

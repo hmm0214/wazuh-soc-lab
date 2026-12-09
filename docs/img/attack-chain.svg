@@ -107,5 +107,5 @@
 <text x="834" y="407" font-size="11.5" fill="#334155">61138 L5 in 5 s</text>
 <text x="834" y="425" font-size="11.5" fill="#334155">after agent fix</text>
 <path d="M906,247 V267 H114 V287" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#a)"/>
-<text x="32" y="472" font-size="11.5" fill="#64748b">Gap = the right Windows event was logged, but no default rule raised an alert. Each gap is a Phase 5 detection-engineering item.</text>
+<text x="32" y="472" font-size="11.5" fill="#64748b">Gap = the right Windows event was logged, but no default rule raised an alert. Each gap is now closed by a custom rule (see detections/).</text>
 </svg>
