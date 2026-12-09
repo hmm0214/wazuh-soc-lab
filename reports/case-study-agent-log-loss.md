@@ -54,7 +54,7 @@ The final configuration is in version control with the measurements in a comment
 - With no client-side throttling, a flooded host can push a large burst into the manager. The manager absorbed this one easily, but analysis-engine drops (`events_dropped`) now need monitoring.
 - **Log flooding to blind the SIEM is a real attacker technique.** The pressure has moved from the agent to the manager. It has not gone away.
 
-## Lessons
+## Takeaways
 1. **"No alert" only means "no attack" if the logs actually arrived.** Pipeline health alerts are security alerts.
 2. **Detection without notification is not detection.** The SIEM knew within a second; people found out 12 minutes later.
 3. **Measure, don't trust the config value.** The setting said 500 EPS; the system did ~60.
