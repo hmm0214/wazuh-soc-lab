@@ -61,10 +61,10 @@ Full addressing: [docs/ip-plan.md](docs/ip-plan.md)
 | 0 | Foundations & planning | Network diagram, IP plan | 🟡 |
 | 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | OPNsense + AD domain, unattended DC01/WS01 builds | ✅ |
 | 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh agents, audit GPO, Sysmon, [logging baseline](docs/logging-baseline.md) | ✅ |
-| 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata IDS + firewall log → Wazuh, custom decoder and zone-aware rules | 🟡 (Kali tests in Phase 4) |
+| 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata IDS + firewall log → Wazuh, custom decoder and zone-aware rules, Kali + EICAR validation | ✅ |
 | OPS | SOC operations (runs alongside 4–9) | Agent/log-source inventory, health checks, log-loss alerting, uptime monitoring, change management, backup/restore drills, SOPs, game days, monthly ops report | ⬜ |
-| 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | Attack → log → alert matrix | ⬜ |
-| 5 | [Detection engineering](docs/phase-05-detection-engineering.md) | Custom Wazuh/Sigma rules, ATT&CK coverage | ⬜ |
+| 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | 10-step AD attack chain from KALI01, [attack → log → alert matrix](reports/attack-matrix.md), agent log-loss fix | ✅ (Atomic Red Team optional, paused) |
+| 5 | [Detection engineering](docs/phase-05-detection-engineering.md) | Custom Wazuh/Sigma rules, ATT&CK coverage (backlog of 11 items from Phase 4) | ⏭ next |
 | 6 | SOAR & case management | Automated enrichment workflow | ⬜ |
 | 7 | Cloud security | CloudTrail detections, honeypot report, KQL | ⬜ |
 | 8 | Threat hunting & DFIR | Hunting reports, memory forensics | ⬜ |
