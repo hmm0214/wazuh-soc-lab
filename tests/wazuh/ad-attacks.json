@@ -1,31 +1,29 @@
 {
- "description": "wazuh-logtest cases for configs/wazuh/manager/rules/soclab-ad-attacks.xml. Each case runs in its own logtest session; expect/not_expect apply to the last event.",
+ "description": "wazuh-logtest cases for configs/wazuh/manager/rules/soclab-ad-attacks.xml. Events are written as the Windows event (System + EventData, original field names, single backslashes); scripts/wazuh-logtest.py wraps each one in the XML format the Wazuh agent sends. Each case runs in its own logtest session; expect/not_expect apply to the last event.",
  "cases": [
   {
    "name": "AS-REP roasting: TGT without pre-auth",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4768",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "preAuthType": "0",
-       "ticketEncryptionType": "0x17",
-       "targetUserName": "svc_backup",
-       "targetDomainName": "SOCLAB",
-       "serviceName": "krbtgt",
-       "ticketOptions": "0x50800010",
-       "status": "0x0",
-       "ipAddress": "::ffff:10.10.40.10",
-       "ipPort": "45122"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4768",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "PreAuthType": "0",
+      "TicketEncryptionType": "0x17",
+      "TargetUserName": "svc_backup",
+      "TargetDomainName": "SOCLAB",
+      "ServiceName": "krbtgt",
+      "TicketOptions": "0x50800010",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "45122"
      }
     }
    ],
@@ -35,27 +33,25 @@
    "name": "Normal TGT with pre-auth",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4768",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "preAuthType": "2",
-       "ticketEncryptionType": "0x12",
-       "targetUserName": "svc_backup",
-       "targetDomainName": "SOCLAB",
-       "serviceName": "krbtgt",
-       "ticketOptions": "0x50800010",
-       "status": "0x0",
-       "ipAddress": "::ffff:10.10.40.10",
-       "ipPort": "45122"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4768",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "PreAuthType": "2",
+      "TicketEncryptionType": "0x12",
+      "TargetUserName": "svc_backup",
+      "TargetDomainName": "SOCLAB",
+      "ServiceName": "krbtgt",
+      "TicketOptions": "0x50800010",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "45122"
      }
     }
    ],
@@ -65,26 +61,24 @@
    "name": "Kerberoasting: RC4 ticket for user service account",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4769",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "serviceName": "svc_sql",
-       "ticketEncryptionType": "0x17",
-       "targetUserName": "temp.contractor@SOCLAB.INTERNAL",
-       "targetDomainName": "SOCLAB.INTERNAL",
-       "ticketOptions": "0x40810000",
-       "status": "0x0",
-       "ipAddress": "::ffff:10.10.40.10",
-       "ipPort": "51234"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4769",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "svc_sql",
+      "TicketEncryptionType": "0x17",
+      "TargetUserName": "temp.contractor@SOCLAB.INTERNAL",
+      "TargetDomainName": "SOCLAB.INTERNAL",
+      "TicketOptions": "0x40810000",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "51234"
      }
     }
    ],
@@ -94,26 +88,24 @@
    "name": "Normal AES service ticket",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4769",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "serviceName": "svc_sql",
-       "ticketEncryptionType": "0x12",
-       "targetUserName": "temp.contractor@SOCLAB.INTERNAL",
-       "targetDomainName": "SOCLAB.INTERNAL",
-       "ticketOptions": "0x40810000",
-       "status": "0x0",
-       "ipAddress": "::ffff:10.10.40.10",
-       "ipPort": "51234"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4769",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "svc_sql",
+      "TicketEncryptionType": "0x12",
+      "TargetUserName": "temp.contractor@SOCLAB.INTERNAL",
+      "TargetDomainName": "SOCLAB.INTERNAL",
+      "TicketOptions": "0x40810000",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "51234"
      }
     }
    ],
@@ -123,26 +115,24 @@
    "name": "RC4 ticket for a machine account",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4769",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "serviceName": "WS01$",
-       "ticketEncryptionType": "0x17",
-       "targetUserName": "temp.contractor@SOCLAB.INTERNAL",
-       "targetDomainName": "SOCLAB.INTERNAL",
-       "ticketOptions": "0x40810000",
-       "status": "0x0",
-       "ipAddress": "::ffff:10.10.40.10",
-       "ipPort": "51234"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4769",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "WS01$",
+      "TicketEncryptionType": "0x17",
+      "TargetUserName": "temp.contractor@SOCLAB.INTERNAL",
+      "TargetDomainName": "SOCLAB.INTERNAL",
+      "TicketOptions": "0x40810000",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "51234"
      }
     }
    ],
@@ -152,27 +142,25 @@
    "name": "DCSync: replication by a user account",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4662",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserName": "it.helpdesk",
-       "subjectDomainName": "SOCLAB",
-       "subjectLogonId": "0x8a1f2",
-       "objectServer": "DS",
-       "objectType": "%{19195a5b-6da0-11d0-afd3-00c04fd930c9}",
-       "objectName": "%{4c4f3c7e-1f7a-4d5b-9b55-0e1a2c3d4e5f}",
-       "operationType": "Object Access",
-       "accessMask": "0x100",
-       "properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t{19195a5b-6da0-11d0-afd3-00c04fd930c9}"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4662",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserName": "it.helpdesk",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8a1f2",
+      "ObjectServer": "DS",
+      "ObjectType": "%{19195a5b-6da0-11d0-afd3-00c04fd930c9}",
+      "ObjectName": "%{4c4f3c7e-1f7a-4d5b-9b55-0e1a2c3d4e5f}",
+      "OperationType": "Object Access",
+      "AccessMask": "0x100",
+      "Properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t{19195a5b-6da0-11d0-afd3-00c04fd930c9}"
      }
     }
    ],
@@ -182,27 +170,25 @@
    "name": "Normal replication by a DC machine account",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4662",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserName": "DC01$",
-       "subjectDomainName": "SOCLAB",
-       "subjectLogonId": "0x8a1f2",
-       "objectServer": "DS",
-       "objectType": "%{19195a5b-6da0-11d0-afd3-00c04fd930c9}",
-       "objectName": "%{4c4f3c7e-1f7a-4d5b-9b55-0e1a2c3d4e5f}",
-       "operationType": "Object Access",
-       "accessMask": "0x100",
-       "properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t{19195a5b-6da0-11d0-afd3-00c04fd930c9}"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4662",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserName": "DC01$",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8a1f2",
+      "ObjectServer": "DS",
+      "ObjectType": "%{19195a5b-6da0-11d0-afd3-00c04fd930c9}",
+      "ObjectName": "%{4c4f3c7e-1f7a-4d5b-9b55-0e1a2c3d4e5f}",
+      "OperationType": "Object Access",
+      "AccessMask": "0x100",
+      "Properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t{19195a5b-6da0-11d0-afd3-00c04fd930c9}"
      }
     }
    ],
@@ -212,288 +198,266 @@
    "name": "Spraying that succeeded: failures then success from the same IP",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "an.nguyen",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "an.nguyen",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "binh.tran",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "binh.tran",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "chi.le",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "chi.le",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "dung.pham",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "dung.pham",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "giang.vo",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "giang.vo",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "hoa.dang",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "hoa.dang",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "khanh.ngo",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "khanh.ngo",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "linh.bui",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "linh.bui",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "minh.do",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "minh.do",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "nam.ho",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "nam.ho",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4624",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "temp.contractor",
-       "targetDomainName": "SOCLAB",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0",
-       "targetLogonId": "0x9c2d1"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4624",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "temp.contractor",
+      "TargetDomainName": "SOCLAB",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0",
+      "TargetLogonId": "0x9c2d1"
      }
     }
    ],
@@ -503,288 +467,266 @@
    "name": "Success from another IP after a spray",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "an.nguyen",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "an.nguyen",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "binh.tran",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "binh.tran",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "chi.le",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "chi.le",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "dung.pham",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "dung.pham",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "giang.vo",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "giang.vo",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "hoa.dang",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "hoa.dang",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "khanh.ngo",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "khanh.ngo",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "linh.bui",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "linh.bui",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "minh.do",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "minh.do",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4625",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_FAILURE",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "nam.ho",
-       "targetDomainName": "SOCLAB",
-       "status": "0xc000006d",
-       "subStatus": "0xc000006a",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.40.10",
-       "ipPort": "0"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4625",
+      "Level": "0",
+      "Keywords": "0x8010000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "nam.ho",
+      "TargetDomainName": "SOCLAB",
+      "Status": "0xc000006d",
+      "SubStatus": "0xc000006a",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.10",
+      "IpPort": "0"
      }
     },
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4624",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "subjectUserSid": "S-1-0-0",
-       "targetUserName": "khanh.ngo",
-       "targetDomainName": "SOCLAB",
-       "logonType": "3",
-       "logonProcessName": "NtLmSsp ",
-       "authenticationPackageName": "NTLM",
-       "workstationName": "KALI01",
-       "ipAddress": "10.10.10.21",
-       "ipPort": "0",
-       "targetLogonId": "0x9c2d1"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4624",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-0-0",
+      "TargetUserName": "khanh.ngo",
+      "TargetDomainName": "SOCLAB",
+      "LogonType": "3",
+      "LogonProcessName": "NtLmSsp ",
+      "AuthenticationPackageName": "NTLM",
+      "WorkstationName": "KALI01",
+      "IpAddress": "192.0.2.21",
+      "IpPort": "0",
+      "TargetLogonId": "0x9c2d1"
      }
     }
    ],
@@ -794,22 +736,21 @@
    "name": "smbexec: service with %COMSPEC% payload",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Service Control Manager",
-       "eventID": "7045",
-       "channel": "System",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T21:29:00.000000000Z"
-      },
-      "eventdata": {
-       "serviceName": "BTOBTO",
-       "imagePath": "%COMSPEC% /Q /c echo cd  ^> \\\\\\\\127.0.0.1\\\\C$\\\\__output 2^>^&1 > %TEMP%\\\\execute.bat & %COMSPEC% /Q /c %TEMP%\\\\execute.bat & del %TEMP%\\\\execute.bat",
-       "serviceType": "user mode service",
-       "startType": "demand start",
-       "accountName": "LocalSystem"
-      }
+     "System": {
+      "Provider": "Service Control Manager",
+      "EventID": "7045",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T21:29:00.000000000Z",
+      "Channel": "System",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "BTOBTO",
+      "ImagePath": "%COMSPEC% /Q /c echo cd  ^> \\\\127.0.0.1\\C$\\__output 2^>^&1 > %TEMP%\\execute.bat & %COMSPEC% /Q /c %TEMP%\\execute.bat & del %TEMP%\\execute.bat",
+      "ServiceType": "user mode service",
+      "StartType": "demand start",
+      "AccountName": "LocalSystem"
      }
     }
    ],
@@ -819,22 +760,21 @@
    "name": "Normal service install",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Service Control Manager",
-       "eventID": "7045",
-       "channel": "System",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T21:29:00.000000000Z"
-      },
-      "eventdata": {
-       "serviceName": "VMTools",
-       "imagePath": "\"C:\\\\Program Files\\\\VMware\\\\VMware Tools\\\\vmtoolsd.exe\"",
-       "serviceType": "user mode service",
-       "startType": "auto start",
-       "accountName": "LocalSystem"
-      }
+     "System": {
+      "Provider": "Service Control Manager",
+      "EventID": "7045",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T21:29:00.000000000Z",
+      "Channel": "System",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "VMTools",
+      "ImagePath": "\"C:\\Program Files\\VMware\\VMware Tools\\vmtoolsd.exe\"",
+      "ServiceType": "user mode service",
+      "StartType": "auto start",
+      "AccountName": "LocalSystem"
      }
     }
    ],
@@ -844,23 +784,22 @@
    "name": "cmd.exe started by services.exe",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Sysmon",
-       "eventID": "1",
-       "channel": "Microsoft-Windows-Sysmon/Operational",
-       "computer": "WS01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T22:06:00.000000000Z"
-      },
-      "eventdata": {
-       "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
-       "commandLine": "C:\\\\Windows\\\\system32\\\\cmd.exe /Q /c echo whoami /user & hostname ^> \\\\\\\\WS01\\\\C$\\\\__output",
-       "parentImage": "C:\\\\Windows\\\\System32\\\\services.exe",
-       "parentCommandLine": "C:\\\\Windows\\\\system32\\\\services.exe",
-       "user": "NT AUTHORITY\\\\SYSTEM",
-       "integrityLevel": "System"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T22:06:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\cmd.exe",
+      "CommandLine": "C:\\Windows\\system32\\cmd.exe /Q /c echo whoami /user & hostname ^> \\\\WS01\\C$\\__output",
+      "ParentImage": "C:\\Windows\\System32\\services.exe",
+      "ParentCommandLine": "C:\\Windows\\system32\\services.exe",
+      "User": "NT AUTHORITY\\SYSTEM",
+      "IntegrityLevel": "System"
      }
     }
    ],
@@ -870,23 +809,22 @@
    "name": "cmd.exe started by explorer.exe",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Sysmon",
-       "eventID": "1",
-       "channel": "Microsoft-Windows-Sysmon/Operational",
-       "computer": "WS01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T22:06:00.000000000Z"
-      },
-      "eventdata": {
-       "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
-       "commandLine": "\"C:\\\\Windows\\\\system32\\\\cmd.exe\"",
-       "parentImage": "C:\\\\Windows\\\\explorer.exe",
-       "parentCommandLine": "C:\\\\Windows\\\\Explorer.EXE",
-       "user": "SOCLAB\\\\khanh.ngo",
-       "integrityLevel": "Medium"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T22:06:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\cmd.exe",
+      "CommandLine": "\"C:\\Windows\\system32\\cmd.exe\"",
+      "ParentImage": "C:\\Windows\\explorer.exe",
+      "ParentCommandLine": "C:\\Windows\\Explorer.EXE",
+      "User": "SOCLAB\\khanh.ngo",
+      "IntegrityLevel": "Medium"
      }
     }
    ],
@@ -896,24 +834,22 @@
    "name": "Member added to Domain Admins",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4728",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "targetUserName": "Domain Admins",
-       "subjectUserName": "it.helpdesk",
-       "subjectDomainName": "SOCLAB",
-       "targetDomainName": "SOCLAB",
-       "memberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
-       "memberSid": "S-1-5-21-1-2-3-1150"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4728",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "TargetUserName": "Domain Admins",
+      "SubjectUserName": "it.helpdesk",
+      "SubjectDomainName": "SOCLAB",
+      "TargetDomainName": "SOCLAB",
+      "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
+      "MemberSid": "S-1-5-21-1-2-3-1150"
      }
     }
    ],
@@ -923,24 +859,22 @@
    "name": "Member added to local Administrators",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4732",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "targetUserName": "Administrators",
-       "subjectUserName": "it.helpdesk",
-       "subjectDomainName": "SOCLAB",
-       "targetDomainName": "SOCLAB",
-       "memberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
-       "memberSid": "S-1-5-21-1-2-3-1150"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4732",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "TargetUserName": "Administrators",
+      "SubjectUserName": "it.helpdesk",
+      "SubjectDomainName": "SOCLAB",
+      "TargetDomainName": "SOCLAB",
+      "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
+      "MemberSid": "S-1-5-21-1-2-3-1150"
      }
     }
    ],
@@ -950,24 +884,22 @@
    "name": "Member added to a department group",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Security-Auditing",
-       "providerGuid": "{54849625-5478-4994-a5ba-3e3b0328c30d}",
-       "eventID": "4728",
-       "channel": "Security",
-       "computer": "DC01.soclab.internal",
-       "severityValue": "AUDIT_SUCCESS",
-       "systemTime": "2026-12-07T21:20:00.000000000Z"
-      },
-      "eventdata": {
-       "targetUserName": "GG_HR",
-       "subjectUserName": "it.helpdesk",
-       "subjectDomainName": "SOCLAB",
-       "targetDomainName": "SOCLAB",
-       "memberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
-       "memberSid": "S-1-5-21-1-2-3-1150"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4728",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "TargetUserName": "GG_HR",
+      "SubjectUserName": "it.helpdesk",
+      "SubjectDomainName": "SOCLAB",
+      "TargetDomainName": "SOCLAB",
+      "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
+      "MemberSid": "S-1-5-21-1-2-3-1150"
      }
     }
    ],
@@ -977,19 +909,18 @@
    "name": "Edge update recreates its public shortcut",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Sysmon",
-       "eventID": "11",
-       "channel": "Microsoft-Windows-Sysmon/Operational",
-       "computer": "WS01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T22:06:00.000000000Z"
-      },
-      "eventdata": {
-       "image": "C:\\\\Program Files (x86)\\\\Microsoft\\\\Edge\\\\Application\\\\143.0.3650.66\\\\Installer\\\\setup.exe",
-       "targetFilename": "C:\\\\Users\\\\Public\\\\Desktop\\\\Microsoft Edge.lnk"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "11",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T22:06:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\143.0.3650.66\\Installer\\setup.exe",
+      "TargetFilename": "C:\\Users\\Public\\Desktop\\Microsoft Edge.lnk"
      }
     }
    ],
@@ -999,19 +930,18 @@
    "name": "Shortcut dropped in Users\\Public by PowerShell",
    "events": [
     {
-     "win": {
-      "system": {
-       "providerName": "Microsoft-Windows-Sysmon",
-       "eventID": "11",
-       "channel": "Microsoft-Windows-Sysmon/Operational",
-       "computer": "WS01.soclab.internal",
-       "severityValue": "INFORMATION",
-       "systemTime": "2026-12-07T22:06:00.000000000Z"
-      },
-      "eventdata": {
-       "image": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
-       "targetFilename": "C:\\\\Users\\\\Public\\\\Desktop\\\\Microsoft Edge.lnk"
-      }
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "11",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T22:06:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TargetFilename": "C:\\Users\\Public\\Desktop\\Microsoft Edge.lnk"
      }
     }
    ],

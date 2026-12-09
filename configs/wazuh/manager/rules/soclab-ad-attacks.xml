@@ -5,6 +5,7 @@
   Parents come from the stock ruleset (v4.14.0):
     60103  Security channel, audit success (level 0)
     60106  Windows Logon Success (4624, 4769)
+    92651  Successful remote logon (level 0, takes 4624/4769 with an IPv4 source from 60106)
     61138  New Windows Service Created (7045)
     61603  Sysmon event 1, process creation
     60141 / 60144 / 60151  member added to global / local / universal group
@@ -34,9 +35,11 @@
   <!-- Kerberoasting: a service ticket encrypted with RC4 (0x17/0x18) for a user service
        account. In this domain normal tickets are AES (0x12); attack tools ask for RC4
        because it cracks much faster. Machine accounts (ending in $) and krbtgt are not
-       roastable targets and are excluded. -->
+       roastable targets and are excluded.
+       Parent 92651 too: that stock level-0 rule takes every 4769/4624 with an IPv4 source
+       before 60106 can alert, which is why Kerberoasting was completely silent in Phase 4. -->
   <rule id="100501" level="12">
-    <if_sid>60106</if_sid>
+    <if_sid>60106,92651</if_sid>
     <field name="win.system.eventID">^4769$</field>
     <field name="win.eventdata.ticketEncryptionType" type="pcre2">(?i)^0x1[78]$</field>
     <field name="win.eventdata.serviceName" type="pcre2" negate="yes">(?i)(\$$|^krbtgt$)</field>

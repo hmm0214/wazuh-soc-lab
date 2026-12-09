@@ -10,7 +10,9 @@ Each detection has three forms:
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
 | Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
 
-Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one event sequence per case (positive and negative) and [scripts/wazuh-logtest.py](../scripts/wazuh-logtest.py) runs them through `wazuh-logtest` on the manager and compares the rule that fired.
+Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (18 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
+
+Status: 18/18 cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the Phase 4 attacks: pending.
 
 ## Summary
 
@@ -35,6 +37,7 @@ Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one e
 
 ### 100501 · Kerberoasting
 - **Logic:** 4769 with `TicketEncryptionType` 0x17/0x18 (RC4) where the service is not a machine account (`$`) and not `krbtgt`. In this domain normal tickets are AES (0x12); attack tools ask for RC4 because it cracks much faster.
+- **Why Phase 4 saw nothing at all:** stock rule 92651 (level 0) takes every 4769/4624 with an IPv4 source before 60106 can alert. A child of 60106 alone never runs, so 100501 hangs off both 60106 and 92651. The first test run caught this.
 - **Test:** `05-kerberoast.sh` (impacket `GetUserSPNs -request`).
 - **Known false positives:** old clients or services limited to RC4. Find them once and fix or exclude by service name.
 - **Response:** reset the service account password (long, random) or move it to a gMSA; check which user requested the ticket and from where.
