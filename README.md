@@ -16,13 +16,13 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 | **Adversary emulation** | 10 ATT&CK techniques from a Kali attacker: recon, user enumeration, AS-REP roasting, password spraying, BloodHound, Kerberoasting, DCSync, remote execution, lateral movement |
 | **Detection results** | 3 techniques detected well, 3 partially, **4 detection gaps** (log present, no alert), documented in an [attack → log → alert matrix](reports/attack-matrix.md) |
 | **Operations finding** | Found that the Windows SIEM agent **silently dropped ~95,000 events** (including the antivirus detections) during an attack; root-caused, fixed (≈50 → ≈280 events/s), and wrote it up as an incident ([case study](reports/case-study-agent-log-loss.md)) |
-| **Automation** | 30+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 10 attack scenarios |
+| **Automation** | 30+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 9 scripted attack scenarios |
 | **Process** | [Change records](ops/changes/), [incident records](ops/incidents/) with timeline, MTTD/MTTR and root cause, health-check and reporting templates |
 
 ## Highlights
 
 **1. AD attack chain vs. default detections** · [reports/attack-matrix.md](reports/attack-matrix.md)
-Ran a full chain from an unauthenticated foothold to domain compromise (DCSync of `krbtgt`). Default Wazuh rules caught the noisy steps (scanning, spraying, brute force) but none of the quiet credential attacks: AS-REP roasting, Kerberoasting and DCSync left the right events (4768 `PreAuthType=0`, 4769 `0x17`, 4662 replication GUIDs) with no alert. Each gap is now a Phase 5 detection backlog item.
+Ran a full chain from an unauthenticated foothold to domain compromise (DCSync of `krbtgt`). Default Wazuh rules caught the noisy steps (scanning, spraying, brute force) but none of the quiet credential attacks: AS-REP roasting, Kerberoasting and DCSync left the right events (4768 `PreAuthType=0`, 4769 `0x17`, 4662 replication GUIDs) with no alert. Each gap is tracked in the matrix as a detection backlog item.
 
 <p align="center"><img src="docs/img/attack-chain.svg" alt="AD attack chain: 3 techniques detected, 3 partial, 4 gaps" width="100%"></p>
 
@@ -74,7 +74,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | [scripts/deploy-wazuh-agent.py](scripts/deploy-wazuh-agent.py) · [scripts/install-sysmon.ps1](scripts/install-sysmon.ps1) | Agent and Sysmon rollout over WinRM |
 | [scripts/wazuh-manager-config.py](scripts/wazuh-manager-config.py) · [configs/wazuh/](configs/wazuh/) | Pushes decoders, rules and remote syslog config; validates with `wazuh-analysisd -t` before restart |
 | [scripts/wazuh-alerts.py](scripts/wazuh-alerts.py) | Alert search and per-host/per-rule summaries from the indexer API |
-| [scripts/attack-scenarios/](scripts/attack-scenarios/) | 10 repeatable attack scenarios run from the Kali VM |
+| [scripts/attack-scenarios/](scripts/attack-scenarios/) | 9 repeatable attack scenarios (10 techniques) run from the Kali VM, plus cleanup |
 
 ## Repository layout
 
