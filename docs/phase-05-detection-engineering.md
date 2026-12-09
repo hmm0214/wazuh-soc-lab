@@ -9,7 +9,7 @@
 | Rule Wazuh 100500–100520 | ✅ | [`configs/wazuh/manager/rules/soclab-ad-attacks.xml`](../configs/wazuh/manager/rules/soclab-ad-attacks.xml), deploy theo CHG-20261210-01 |
 | Bộ test tự động | ✅ 18/18 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
 | Sigma + Splunk | ✅ | [`detections/sigma/`](../detections/sigma/) (`sigma check` sạch), [`detections/splunk/`](../detections/splunk/) |
-| Chạy lại chuỗi tấn công Phase 4 | ⏳ | xác nhận alert trên log thật |
+| Chạy lại chuỗi tấn công Phase 4 | ✅ (2026-12-10) | 100500–100504 bắn trên tấn công thật; Defender 1116 về tới SIEM, không flood. 100505/100506 bị Defender chặn nên giữ mức kiểm bằng event bơm. [Kết quả](../reports/attack-matrix.md) |
 | Theo dõi FP một ngày bình thường | ⬜ | |
 
 ---

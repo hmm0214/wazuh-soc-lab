@@ -12,7 +12,7 @@ Each detection has three forms:
 
 Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (18 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 18/18 cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the Phase 4 attacks: pending.
+Status: 18/18 injection cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the Phase 4 attacks (2026-12-10) confirmed 100500–100504 on real traffic; see the [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10). 100505/100506 could not fire live because Defender blocked the execution and the group change on DC01 — they stay injection-verified.
 
 ## Summary
 

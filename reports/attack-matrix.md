@@ -38,3 +38,23 @@ Attacker: KALI01 `10.10.40.10` (ATTACK zone, "assume breach": ATTACK → CORP is
 9. `cmd.exe` child of `services.exe` writing to `\host\C$\` (smbexec/PsExec pattern) → high severity; raise 61138 when the service binary is `%COMSPEC%` / random name.
 10. Edge update false positive for 92207 (`Microsoft Edge.lnk` in `Users\Public\Desktop`).
 11. EICAR over HTTP was not seen by Suricata (no generic ET Open signature): add a custom content rule or file extraction + hash lookup. Rule 62123 description shows an empty threat name (`threat Name` field has a space): child rule with `threat Name` + `path`.
+
+## Phase 5 verification (2026-12-10)
+
+The custom rules ([detections/](../detections/)) were deployed and the attack chain was re-run from KALI01 against DC01. Alerts observed on live attack traffic:
+
+| Rule | Technique | Phase 4 | Phase 5 re-run | Evidence |
+|---|---|---|---|---|
+| 100500 | AS-REP roasting | gap | ✅ L12, 1 alert | 4768 `svc_backup`, `PreAuthType=0`, from 10.10.40.10 |
+| 100501 | Kerberoasting | gap | ✅ L12, 1 alert | 4769 `svc_sql`, RC4, by `temp.contractor` |
+| 100502 | DCSync | gap | ✅ L14, 6 alerts | 4662 replication by `it.helpdesk` (non-DC) |
+| 100503 | Spraying that succeeded | gap (correlation) | ✅ L13 | 4624 `temp.contractor` from an IP that just failed many times |
+| 100504 | Service command payload (smbexec) | L5 only | ✅ L13, 4 alerts | 7045 services with `%COMSPEC%` payloads |
+| 100505 | cmd.exe ← services.exe | — | injection only | Defender blocked execution on DC01 before Sysmon logged a process; needs the WS01 lateral-movement run (smbexec succeeds there) |
+| 100506 | Member added to privileged group | — | injection only | Defender blocked the `net group "Domain Admins" … /add`, so no 4728 was produced — the backdoor account was never created |
+
+Two findings carried over from Phase 4 are now also confirmed fixed under a real attack:
+- **Defender 1116 reached the SIEM (62123 L12).** In Phase 4 these were among the ~95,000 dropped events; after the agent-buffer fix they arrive.
+- **No agent flood.** No 203/204 "events may be lost" during the whole re-run.
+
+Tuning note: 100503 fired 26 times, because every successful logon from the attacker IP within the 10-minute window matches (the later Kerberos/DCSync steps all authenticate from the same address). Worth collapsing to one alert per source IP per window in a later pass.
