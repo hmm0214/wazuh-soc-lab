@@ -1,0 +1,133 @@
+<!--
+  Phase 5: detections for the gaps found in the Phase 4 attack chain (reports/attack-matrix.md).
+  Every rule here closes a row where the log was present but no stock rule raised an alert.
+
+  Parents come from the stock ruleset (v4.14.0):
+    60103  Security channel, audit success (level 0)
+    60106  Windows Logon Success (4624, 4769)
+    61138  New Windows Service Created (7045)
+    61603  Sysmon event 1, process creation
+    60141 / 60144 / 60151  member added to global / local / universal group
+    92207  Executable file dropped in Users\Public
+  Custom rules load after the stock ruleset, so a stock child that matches first would win:
+  each rule is checked with wazuh-logtest (scripts/wazuh-logtest.py, tests/wazuh/).
+
+  IDs 100500-100549. Levels: 12 = investigate now, 13-14 = likely compromise.
+-->
+<group name="windows,soclab,ad_attacks,">
+
+  <!-- AS-REP roasting: a TGT issued without pre-authentication. The KDC hands back data
+       encrypted with the user's key, which can be cracked offline. Normal accounts always
+       pre-authenticate (PreAuthType 2 or higher); 0 means "Do not require Kerberos
+       preauthentication" is set and someone used it. -->
+  <rule id="100500" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.preAuthType" type="pcre2">^0$</field>
+    <description>Kerberos TGT issued without pre-authentication for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress): possible AS-REP roasting</description>
+    <mitre>
+      <id>T1558.004</id>
+    </mitre>
+    <group>kerberos,credential_access,</group>
+  </rule>
+
+  <!-- Kerberoasting: a service ticket encrypted with RC4 (0x17/0x18) for a user service
+       account. In this domain normal tickets are AES (0x12); attack tools ask for RC4
+       because it cracks much faster. Machine accounts (ending in $) and krbtgt are not
+       roastable targets and are excluded. -->
+  <rule id="100501" level="12">
+    <if_sid>60106</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType" type="pcre2">(?i)^0x1[78]$</field>
+    <field name="win.eventdata.serviceName" type="pcre2" negate="yes">(?i)(\$$|^krbtgt$)</field>
+    <description>Kerberos service ticket with RC4 encryption for service $(win.eventdata.serviceName) requested by $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress): possible Kerberoasting</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+    <group>kerberos,credential_access,</group>
+  </rule>
+
+  <!-- DCSync: directory replication rights used by an account that is not a domain
+       controller. DCs replicate with their machine account (DC01$); a user account
+       asking for DS-Replication-Get-Changes(-All) is pulling password hashes.
+       GUIDs: 1131f6aa = Get-Changes, 1131f6ad = Get-Changes-All,
+              89e95b76 = Get-Changes-In-Filtered-Set. -->
+  <rule id="100502" level="14">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.properties" type="pcre2">(?i)1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|1131f6ad-9c07-11d1-f79f-00c04fc2dcd2|89e95b76-444d-4c62-991a-0facbeda640c</field>
+    <field name="win.eventdata.subjectUserName" type="pcre2" negate="yes">\$$</field>
+    <description>Directory replication requested by non-DC account $(win.eventdata.subjectDomainName)\$(win.eventdata.subjectUserName): possible DCSync</description>
+    <mitre>
+      <id>T1003.006</id>
+    </mitre>
+    <group>credential_access,</group>
+  </rule>
+
+  <!-- Spraying that worked: a successful logon from an address that produced
+       "Multiple Windows Logon Failures" (60204) in the last 10 minutes. 60204 alone fires
+       hundreds of times during a spray; this is the one alert that says an account fell. -->
+  <rule id="100503" level="13" timeframe="600">
+    <if_group>authentication_success</if_group>
+    <if_matched_sid>60204</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>Successful logon for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress) after multiple logon failures from the same address: password guessing succeeded</description>
+    <mitre>
+      <id>T1110.003</id>
+      <id>T1078.002</id>
+    </mitre>
+    <group>authentication_success,credential_access,</group>
+  </rule>
+
+  <!-- Remote execution through a temporary service (impacket smbexec, PsExec-style tools):
+       the service binary is a command line instead of a program, usually through %COMSPEC%,
+       writing output to a share. Raises stock 61138 (level 5) to a real alert. -->
+  <rule id="100504" level="13">
+    <if_sid>61138</if_sid>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)%COMSPEC%|cmd(\.exe)?"?\s+/Q\s+/c|\\\\127\.0\.0\.1\\</field>
+    <description>Service $(win.eventdata.serviceName) created with a command-line payload: possible remote execution through a service (smbexec/PsExec)</description>
+    <mitre>
+      <id>T1569.002</id>
+      <id>T1021.002</id>
+    </mitre>
+    <group>execution,lateral_movement,</group>
+  </rule>
+
+  <!-- Same technique seen from the endpoint side: cmd.exe started directly by the service
+       control manager. Legitimate services run their own binaries, not a shell. -->
+  <rule id="100505" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\services\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\cmd\.exe$</field>
+    <description>cmd.exe started by services.exe on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1569.002</id>
+    </mitre>
+    <group>execution,</group>
+  </rule>
+
+  <!-- Persistence / privilege escalation: an account added to a privileged group.
+       Stock rules log every membership change at level 5. -->
+  <rule id="100506" level="12">
+    <if_sid>60141,60144,60151</if_sid>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|DnsAdmins|Group Policy Creator Owners)$</field>
+    <description>$(win.eventdata.memberName) added to privileged group $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>persistence,privilege_escalation,</group>
+  </rule>
+
+  <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
+       92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
+       exact shortcut written by an Edge binary is excluded.
+       Path patterns use \\+ because event channel fields can keep doubled backslashes. -->
+  <rule id="100520" level="3">
+    <if_sid>92207</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+Users\\+Public\\+Desktop\\+Microsoft Edge\.lnk$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+Microsoft\\+(Edge|EdgeUpdate|EdgeCore)\\+</field>
+    <description>Microsoft Edge update recreated the public desktop shortcut (known benign, tuned from 92207)</description>
+    <group>tuning,</group>
+  </rule>
+
+</group>
