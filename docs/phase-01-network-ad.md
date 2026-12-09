@@ -94,7 +94,7 @@ Mật khẩu root OPNsense và Administrator DC01 nằm trong `.env` ở gốc r
 1. Block → `SOC net` (attacker không được đụng vào SIEM)
 2. Pass any → any
 
-> ✍️ Ghi vào lab journal: vì sao ATTACK → CORP được mở? (Mô phỏng "assume breach": attacker đã ở trong mạng.)
+> ATTACK → CORP được mở có chủ đích: mô phỏng "assume breach", attacker đã ở trong mạng nội bộ.
 
 Snapshot: **FW01 – zones+rules**. Export config: **System → Configuration → Backups → Download** → lưu vào `configs/opnsense/` (xóa/làm mờ hash mật khẩu trước khi commit nếu repo public).
 
@@ -136,44 +136,28 @@ Script tạo cây OU `Corp`, ~50 user theo 6 phòng ban, group theo phòng ban, 
 
 Snapshot: **DC01 – populated**.
 
-## Bước 4 — WS01 (dùng VM có sẵn `WIN11-ENDPT01`)
+## Bước 4 — WS01 (Windows 11, cài tự động)
 
-VM này đã cài sẵn Windows 11 (có TPM ảo, VM được mã hóa một phần — mật khẩu mã hóa VMware đặt lúc tạo VM vẫn cần khi mở/sửa VM). Giữ nguyên tên máy `WIN11-ENDPT01` (13 ký tự, hợp lệ cho domain).
+WS01 được dựng mới hoàn toàn bằng file trả lời cài đặt, không thao tác tay:
 
-### 4.1 Chuẩn bị
-1. **Snapshot trước khi sửa:** `WIN11-ENDPT01 – before soclab migration`.
-2. VM Settings (tắt máy trước):
-   - Memory **8 GB → 4 GB**, CPU **4 → 2** (để đủ RAM chạy cả lab)
-   - Network Adapter: **Host-only (VMnet1) → Custom: VMnet10**
-
-### 4.2 IP & join domain
-Trong Windows (PowerShell Admin). Card đang nhận DHCP từ VMnet1, đổi sang IP tĩnh:
-```powershell
-Get-NetAdapter                                   # xem tên card, thường là "Ethernet0"
-Remove-NetIPAddress -InterfaceAlias "Ethernet0" -Confirm:$false -ErrorAction SilentlyContinue
-New-NetIPAddress -InterfaceAlias "Ethernet0" -IPAddress 10.10.10.21 -PrefixLength 24 -DefaultGateway 10.10.10.254
-Set-DnsClientServerAddress -InterfaceAlias "Ethernet0" -ServerAddresses 10.10.10.10
-Add-Computer -DomainName soclab.internal -Credential SOCLAB\Administrator -OUPath "OU=Workstations,OU=Corp,DC=soclab,DC=internal" -Restart
-```
-> Nếu máy này đã cài Wazuh agent, agent đang trỏ tới IP cũ `192.168.216.128` → sẽ mất kết nối, sửa ở Bước 6.
-Đăng nhập bằng một user domain bất kỳ lấy từ `lab-credentials.csv` (dạng `SOCLAB\ten.ho`).
+1. `python scripts/build-ws01-iso.py <thư-mục-ISO>/soclab-ws01-config.iso` tạo ISO cấu hình gồm [`configs/ws01/autounattend.xml`](../configs/ws01/autounattend.xml), [`configs/ws01/stage1.ps1`](../configs/ws01/stage1.ps1) và bộ cài VMware Tools. Mật khẩu lấy từ `.env` lúc build, chỉ nằm trên ISO (không commit).
+2. VM: 2 vCPU, 4 GB RAM, đĩa SATA (firmware BIOS), card mạng VMnet10 với MAC tĩnh; gắn ISO Windows 11 Enterprise Evaluation và ISO cấu hình.
+3. `autounattend.xml`: phân vùng đĩa, đặt tên máy `WS01`, tạo admin cục bộ, bỏ qua kiểm tra TPM/Secure Boot bằng khóa `LabConfig` (VM **không có vTPM**, vì vTPM buộc VMware mã hóa VM).
+4. `stage1.ps1` chạy ở lần đăng nhập đầu: IP tĩnh `10.10.10.21`, DNS `10.10.10.10`, chờ DC01, join `soclab.internal` vào OU `Corp\Workstations`, cuối cùng cài VMware Tools rồi khởi động lại.
+5. Kiểm tra: `Test-ComputerSecureChannel` = True, `scripts/test-firewall-from-corp.ps1` 5/5 PASS.
 
 Snapshot: **WS01 – domain joined**.
 
 ## Bước 5 — GPO cơ bản (chuẩn bị cho Phase 2)
 Trên DC01 mở **Group Policy Management**, tạo GPO `SOC - Audit Policy` link vào OU `Corp` (chi tiết các setting sẽ làm ở Phase 2). Bây giờ chỉ cần biết cách tạo/link GPO và chạy `gpupdate /force` trên WS01, `gpresult /r` để kiểm tra.
 
-## Bước 6 — Đưa 2 VM có sẵn vào mạng mới
+## Bước 6 — SIEM01 (Wazuh 4.14.8 OVA)
 
-### 6.1 SIEM01 = `SOC-WAZUH01` (Wazuh 4.14.8 OVA)
-VM này đang có 2 card: VMnet1 (host-only, `192.168.216.128`) và NAT. Trong lab mới chỉ cần **1 card ở VMnet12**, ra Internet qua firewall.
-
-1. Snapshot: `SOC-WAZUH01 – before soclab migration` (snapshot cũ `M1-Wazuh-Core-Ready` vẫn giữ).
-2. VM Settings: Network Adapter 1 → **Custom: VMnet12**; Network Adapter 2 (NAT) → **Remove**.
-3. Bật VM, đăng nhập console (OVA mặc định `wazuh-user` / `wazuh`, nếu chưa đổi). OVA chạy **Amazon Linux 2023**, mạng do **systemd-networkd** quản lý. Đặt IP tĩnh:
+1. Import OVA chính thức của Wazuh thành VM `SIEM01-Wazuh`, chỉ một card mạng ở **VMnet12** (MAC tĩnh `00:50:56:3A:30:10`), ra Internet qua FW01.
+2. Đăng nhập console. OVA chạy **Amazon Linux 2023**, mạng do **systemd-networkd** quản lý. Đặt IP tĩnh:
    ```bash
-   networkctl list                     # xem tên card, thường là eth0 (hoặc ens33/ens160)
-   IF=eth0                             # sửa cho đúng tên ở trên
+   networkctl list                     # tên card, thường là eth0 (hoặc ens33/ens160)
+   IF=eth0
    sudo tee /etc/systemd/network/10-static.network >/dev/null <<EOF
    [Match]
    Name=$IF
@@ -187,20 +171,11 @@ VM này đang có 2 card: VMnet1 (host-only, `192.168.216.128`) và NAT. Trong l
    sudo systemctl restart systemd-networkd
    ip -4 a show $IF; ping -c2 1.1.1.1
    ```
-   File `10-…` đứng trước file DHCP mặc định nên được ưu tiên. Nếu `networkctl` báo không tồn tại thì máy dùng NetworkManager → dùng `nmcli` (báo tôi).
-4. Mở dashboard từ Windows: `https://10.10.30.10`.
+   File `10-…` đứng trước file DHCP mặc định nên được ưu tiên.
+3. Đổi mật khẩu mặc định của OS và dashboard (lưu trong `.env`), mở dashboard: `https://10.10.30.10`.
+4. Agent cho DC01/WS01/WEB01 được cài ở Phase 2.
 
-### 6.2 Trỏ agent trên WIN11-ENDPT01 về IP mới
-PowerShell Admin trên WIN11-ENDPT01:
-```powershell
-$conf = 'C:\Program Files (x86)\ossec-agent\ossec.conf'
-(Get-Content $conf) -replace '<address>192\.168\.216\.128</address>', '<address>10.10.30.10</address>' | Set-Content $conf
-Restart-Service WazuhSvc
-Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'Connected to the server' | Select-Object -Last 1
-```
-Trên dashboard Wazuh, agent phải trở lại **Active**.
-
-Snapshot cả hai: `... – soclab phase1 done`.
+Snapshot: **SIEM01 – static IP + new passwords**.
 
 ---
 
