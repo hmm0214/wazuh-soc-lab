@@ -18,7 +18,7 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
-> **Status:** phases 0–4 complete (infrastructure, telemetry, network detection, adversary emulation). Phase 5 (detection engineering) is in progress. See the [roadmap](#roadmap).
+> **Status:** phases 0–4 complete (infrastructure, telemetry, network detection, adversary emulation). Detection engineering for the gaps found is in progress.
 
 ## At a glance
 
@@ -73,22 +73,6 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | Adversary emulation | Kali Linux, Impacket, NetExec, BloodHound, John the Ripper, Nmap, Hydra |
 | Automation | Python (OPNsense/Wazuh REST APIs, WinRM via pypsrp, SSH via paramiko), PowerShell, Bash, unattended installs |
 | Framework | MITRE ATT&CK |
-
-## Roadmap
-
-| # | Phase | Deliverable | Status |
-|---|---|---|---|
-| 0 | Foundations & planning | Network design, IP plan, firewall matrix | ✅ |
-| 1 | [Network + Active Directory](docs/phase-01-network-ad.md) | Segmented firewall, AD domain, unattended DC01/WS01 builds | ✅ |
-| 2 | [SIEM + endpoint telemetry](docs/phase-02-siem-telemetry.md) | Wazuh agents, audit GPO, Sysmon, [logging baseline](docs/logging-baseline.md) | ✅ |
-| 3 | [Network detection](docs/phase-03-network-detection.md) | Suricata + firewall log → Wazuh, custom decoder, zone-aware rules, validation | ✅ |
-| 4 | [Adversary emulation](docs/phase-04-adversary-emulation.md) | 10-technique AD attack chain, [attack matrix](reports/attack-matrix.md), log-loss fix | ✅ |
-| OPS | SOC operations | Change & incident management, inventory, health checks, log-loss alerting, backup/restore drills | 🟡 in progress |
-| 5 | [Detection engineering](docs/phase-05-detection-engineering.md) | Rules for the Phase 4 gaps, false-positive tuning, re-test | 🟡 in progress |
-| 6 | SOAR & case management | Automated enrichment (VirusTotal, AbuseIPDB), case management | planned |
-| 7 | Cloud security | AWS CloudTrail / Azure Sentinel detections, honeypot | planned |
-| 8 | Threat hunting & DFIR | Hypothesis-driven hunts, memory forensics | planned |
-| 9 | Purple-team capstone | End-to-end incident with full IR report | planned |
 
 ## Automation (infrastructure as code)
 
