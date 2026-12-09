@@ -4,18 +4,6 @@ A self-built Security Operations Center lab. It models a small company network (
 
 Everything is built from scripts and documented: zero-touch OS installs, firewall config generated from code, SIEM rules and agent configuration in version control, repeatable attack scenarios, and change and incident records kept the way an MSSP keeps them.
 
-<p>
-  <img alt="Wazuh 4.14" src="https://img.shields.io/badge/SIEM-Wazuh_4.14-1f6feb?style=flat-square">
-  <img alt="Active Directory" src="https://img.shields.io/badge/Identity-Active_Directory-0078d4?style=flat-square&logo=windows&logoColor=white">
-  <img alt="Suricata IDS" src="https://img.shields.io/badge/IDS-Suricata_8-ef7d00?style=flat-square">
-  <img alt="OPNsense" src="https://img.shields.io/badge/Firewall-OPNsense_26.7-d94f00?style=flat-square">
-  <img alt="Sysmon" src="https://img.shields.io/badge/Endpoint-Sysmon-5c2d91?style=flat-square">
-  <img alt="Kali Linux" src="https://img.shields.io/badge/Red_team-Kali_Linux-268bee?style=flat-square&logo=kalilinux&logoColor=white">
-  <img alt="MITRE ATT&amp;CK" src="https://img.shields.io/badge/Framework-MITRE_ATT%26CK-c00000?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Automation-Python_%7C_PowerShell-3776ab?style=flat-square&logo=python&logoColor=white">
-  <img alt="Status" src="https://img.shields.io/badge/Phases_0--4-complete-16a34a?style=flat-square">
-</p>
-
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
 > **Status:** phases 0–4 complete (infrastructure, telemetry, network detection, adversary emulation). Detection engineering for the gaps found is in progress.
