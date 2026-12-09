@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="492" viewBox="0 0 1020 492" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif">
+<title>AD attack chain against default Wazuh detections: 3 detected, 3 partial, 4 gaps</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0f172a" flood-opacity="0.10"/></filter></defs>
+<rect x="1" y="1" width="1018" height="490" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<text x="32" y="44" font-size="20" font-weight="700" fill="#0f172a">AD attack chain vs. default SIEM detections</text>
+<text x="32" y="66" font-size="13" fill="#64748b">Kali (ATTACK zone) → domain compromise, every step checked against Wazuh alerts</text>
+<rect x="918" y="34" width="70" height="26" rx="13" fill="#fef2f2" stroke="#fecaca"/><text x="953" y="52" font-size="12.5" font-weight="700" text-anchor="middle" fill="#dc2626">4 gaps</text>
+<rect x="817" y="34" width="93" height="26" rx="13" fill="#fffbeb" stroke="#fde68a"/><text x="863" y="52" font-size="12.5" font-weight="700" text-anchor="middle" fill="#d97706">3 partial</text>
+<rect x="709" y="34" width="100" height="26" rx="13" fill="#f0fdf4" stroke="#bbf7d0"/><text x="759" y="52" font-size="12.5" font-weight="700" text-anchor="middle" fill="#16a34a">3 detected</text>
+<rect x="26" y="95" width="176" height="150" rx="10" fill="#f0fdf4" stroke="#bbf7d0" filter="url(#sh)"/>
+<rect x="26" y="95" width="6" height="150" rx="3" fill="#16a34a"/>
+<circle cx="52" cy="121" r="13" fill="#16a34a"/><text x="52" y="126" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="190" y="125" font-size="10.5" font-weight="700" text-anchor="end" fill="#16a34a">DETECTED</text>
+<text x="42" y="161" font-size="13.5" font-weight="700" fill="#0f172a">Network scan</text>
+<text x="42" y="180" font-size="11.5" fill="#64748b">T1046</text>
+<line x1="42" y1="192" x2="188" y2="192" stroke="#bbf7d0"/>
+<text x="42" y="212" font-size="11.5" fill="#334155">Suricata ET SCAN</text>
+<text x="42" y="230" font-size="11.5" fill="#334155">firewall 87702 L10</text>
+<line x1="205" y1="170" x2="221" y2="170" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="224" y="95" width="176" height="150" rx="10" fill="#fef2f2" stroke="#fecaca" filter="url(#sh)"/>
+<rect x="224" y="95" width="6" height="150" rx="3" fill="#dc2626"/>
+<circle cx="250" cy="121" r="13" fill="#dc2626"/><text x="250" y="126" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">2</text>
+<text x="388" y="125" font-size="10.5" font-weight="700" text-anchor="end" fill="#dc2626">GAP</text>
+<text x="240" y="161" font-size="13.5" font-weight="700" fill="#0f172a">User enumeration</text>
+<text x="240" y="180" font-size="11.5" fill="#64748b">T1589.002</text>
+<line x1="240" y1="192" x2="386" y2="192" stroke="#fecaca"/>
+<text x="240" y="212" font-size="11.5" fill="#334155">KDC answers leak</text>
+<text x="240" y="230" font-size="11.5" fill="#334155">valid names, no alert</text>
+<line x1="403" y1="170" x2="419" y2="170" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="422" y="95" width="176" height="150" rx="10" fill="#fef2f2" stroke="#fecaca" filter="url(#sh)"/>
+<rect x="422" y="95" width="6" height="150" rx="3" fill="#dc2626"/>
+<circle cx="448" cy="121" r="13" fill="#dc2626"/><text x="448" y="126" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="586" y="125" font-size="10.5" font-weight="700" text-anchor="end" fill="#dc2626">GAP</text>
+<text x="438" y="161" font-size="13.5" font-weight="700" fill="#0f172a">AS-REP roasting</text>
+<text x="438" y="180" font-size="11.5" fill="#64748b">T1558.004</text>
+<line x1="438" y1="192" x2="584" y2="192" stroke="#fecaca"/>
+<text x="438" y="212" font-size="11.5" fill="#334155">4768 PreAuthType=0</text>
+<text x="438" y="230" font-size="11.5" fill="#334155">logged, no rule</text>
+<line x1="601" y1="170" x2="617" y2="170" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="620" y="95" width="176" height="150" rx="10" fill="#f0fdf4" stroke="#bbf7d0" filter="url(#sh)"/>
+<rect x="620" y="95" width="6" height="150" rx="3" fill="#16a34a"/>
+<circle cx="646" cy="121" r="13" fill="#16a34a"/><text x="646" y="126" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">4</text>
+<text x="784" y="125" font-size="10.5" font-weight="700" text-anchor="end" fill="#16a34a">DETECTED</text>
+<text x="636" y="161" font-size="13.5" font-weight="700" fill="#0f172a">Password spraying</text>
+<text x="636" y="180" font-size="11.5" fill="#64748b">T1110.003</text>
+<line x1="636" y1="192" x2="782" y2="192" stroke="#bbf7d0"/>
+<text x="636" y="212" font-size="11.5" fill="#334155">60204 L10 ×58</text>
+<text x="636" y="230" font-size="11.5" fill="#334155">hit: temp.contractor</text>
+<line x1="799" y1="170" x2="815" y2="170" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="818" y="95" width="176" height="150" rx="10" fill="#fffbeb" stroke="#fde68a" filter="url(#sh)"/>
+<rect x="818" y="95" width="6" height="150" rx="3" fill="#d97706"/>
+<circle cx="844" cy="121" r="13" fill="#d97706"/><text x="844" y="126" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">5</text>
+<text x="982" y="125" font-size="10.5" font-weight="700" text-anchor="end" fill="#d97706">PARTIAL</text>
+<text x="834" y="161" font-size="13.5" font-weight="700" fill="#0f172a">LDAP + BloodHound</text>
+<text x="834" y="180" font-size="11.5" fill="#64748b">T1087.002</text>
+<line x1="834" y1="192" x2="980" y2="192" stroke="#fde68a"/>
+<text x="834" y="212" font-size="11.5" fill="#334155">only NTLM logon</text>
+<text x="834" y="230" font-size="11.5" fill="#334155">+ IDS false positive</text>
+<rect x="26" y="290" width="176" height="150" rx="10" fill="#fef2f2" stroke="#fecaca" filter="url(#sh)"/>
+<rect x="26" y="290" width="6" height="150" rx="3" fill="#dc2626"/>
+<circle cx="52" cy="316" r="13" fill="#dc2626"/><text x="52" y="321" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">6</text>
+<text x="190" y="320" font-size="10.5" font-weight="700" text-anchor="end" fill="#dc2626">GAP</text>
+<text x="42" y="356" font-size="13.5" font-weight="700" fill="#0f172a">Kerberoasting</text>
+<text x="42" y="375" font-size="11.5" fill="#64748b">T1558.003</text>
+<line x1="42" y1="387" x2="188" y2="387" stroke="#fecaca"/>
+<text x="42" y="407" font-size="11.5" fill="#334155">4769 RC4 0x17</text>
+<text x="42" y="425" font-size="11.5" fill="#334155">cracked in 31 s, no rule</text>
+<line x1="205" y1="365" x2="221" y2="365" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="224" y="290" width="176" height="150" rx="10" fill="#f0fdf4" stroke="#bbf7d0" filter="url(#sh)"/>
+<rect x="224" y="290" width="6" height="150" rx="3" fill="#16a34a"/>
+<circle cx="250" cy="316" r="13" fill="#16a34a"/><text x="250" y="321" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">7</text>
+<text x="388" y="320" font-size="10.5" font-weight="700" text-anchor="end" fill="#16a34a">DETECTED</text>
+<text x="240" y="356" font-size="13.5" font-weight="700" fill="#0f172a">DA password guessing</text>
+<text x="240" y="375" font-size="11.5" fill="#64748b">T1110.001</text>
+<line x1="240" y1="387" x2="386" y2="387" stroke="#bbf7d0"/>
+<text x="240" y="407" font-size="11.5" fill="#334155">60204 L10</text>
+<text x="240" y="425" font-size="11.5" fill="#334155">agent flooded, logs lost</text>
+<line x1="403" y1="365" x2="419" y2="365" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="422" y="290" width="176" height="150" rx="10" fill="#fef2f2" stroke="#fecaca" filter="url(#sh)"/>
+<rect x="422" y="290" width="6" height="150" rx="3" fill="#dc2626"/>
+<circle cx="448" cy="316" r="13" fill="#dc2626"/><text x="448" y="321" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">8</text>
+<text x="586" y="320" font-size="10.5" font-weight="700" text-anchor="end" fill="#dc2626">GAP</text>
+<text x="438" y="356" font-size="13.5" font-weight="700" fill="#0f172a">DCSync</text>
+<text x="438" y="375" font-size="11.5" fill="#64748b">T1003.006</text>
+<line x1="438" y1="387" x2="584" y2="387" stroke="#fecaca"/>
+<text x="438" y="407" font-size="11.5" fill="#334155">4662 replication</text>
+<text x="438" y="425" font-size="11.5" fill="#334155">krbtgt hash, no rule</text>
+<line x1="601" y1="365" x2="617" y2="365" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="620" y="290" width="176" height="150" rx="10" fill="#fffbeb" stroke="#fde68a" filter="url(#sh)"/>
+<rect x="620" y="290" width="6" height="150" rx="3" fill="#d97706"/>
+<circle cx="646" cy="316" r="13" fill="#d97706"/><text x="646" y="321" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">9</text>
+<text x="784" y="320" font-size="10.5" font-weight="700" text-anchor="end" fill="#d97706">PARTIAL</text>
+<text x="636" y="356" font-size="13.5" font-weight="700" fill="#0f172a">Remote exec on DC</text>
+<text x="636" y="375" font-size="11.5" fill="#64748b">T1569.002</text>
+<line x1="636" y1="387" x2="782" y2="387" stroke="#fde68a"/>
+<text x="636" y="407" font-size="11.5" fill="#334155">7045 L5, 6 min late</text>
+<text x="636" y="425" font-size="11.5" fill="#334155">Defender alert dropped</text>
+<line x1="799" y1="365" x2="815" y2="365" stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"/>
+<rect x="818" y="290" width="176" height="150" rx="10" fill="#fffbeb" stroke="#fde68a" filter="url(#sh)"/>
+<rect x="818" y="290" width="6" height="150" rx="3" fill="#d97706"/>
+<circle cx="844" cy="316" r="13" fill="#d97706"/><text x="844" y="321" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">10</text>
+<text x="982" y="320" font-size="10.5" font-weight="700" text-anchor="end" fill="#d97706">PARTIAL</text>
+<text x="834" y="356" font-size="13.5" font-weight="700" fill="#0f172a">Lateral move to WS01</text>
+<text x="834" y="375" font-size="11.5" fill="#64748b">T1021.002</text>
+<line x1="834" y1="387" x2="980" y2="387" stroke="#fde68a"/>
+<text x="834" y="407" font-size="11.5" fill="#334155">61138 L5 in 5 s</text>
+<text x="834" y="425" font-size="11.5" fill="#334155">after agent fix</text>
+<path d="M906,247 V267 H114 V287" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="32" y="472" font-size="11.5" fill="#64748b">Gap = the right Windows event was logged, but no default rule raised an alert. Each gap is a Phase 5 detection-engineering item.</text>
+</svg>

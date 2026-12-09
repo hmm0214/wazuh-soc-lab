@@ -4,11 +4,25 @@ A self-built Security Operations Center lab. It models a small company network (
 
 Everything is built from scripts and documented: zero-touch OS installs, firewall config generated from code, SIEM rules and agent configuration in version control, repeatable attack scenarios, and change and incident records kept the way an MSSP keeps them.
 
+<p>
+  <img alt="Wazuh 4.14" src="https://img.shields.io/badge/SIEM-Wazuh_4.14-1f6feb?style=flat-square">
+  <img alt="Active Directory" src="https://img.shields.io/badge/Identity-Active_Directory-0078d4?style=flat-square&logo=windows&logoColor=white">
+  <img alt="Suricata IDS" src="https://img.shields.io/badge/IDS-Suricata_8-ef7d00?style=flat-square">
+  <img alt="OPNsense" src="https://img.shields.io/badge/Firewall-OPNsense_26.7-d94f00?style=flat-square">
+  <img alt="Sysmon" src="https://img.shields.io/badge/Endpoint-Sysmon-5c2d91?style=flat-square">
+  <img alt="Kali Linux" src="https://img.shields.io/badge/Red_team-Kali_Linux-268bee?style=flat-square&logo=kalilinux&logoColor=white">
+  <img alt="MITRE ATT&amp;CK" src="https://img.shields.io/badge/Framework-MITRE_ATT%26CK-c00000?style=flat-square">
+  <img alt="Python" src="https://img.shields.io/badge/Automation-Python_%7C_PowerShell-3776ab?style=flat-square&logo=python&logoColor=white">
+  <img alt="Status" src="https://img.shields.io/badge/Phases_0--4-complete-16a34a?style=flat-square">
+</p>
+
+<p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
+
 > **Status:** phases 0–4 complete (infrastructure, telemetry, network detection, adversary emulation). Phase 5 (detection engineering) is in progress. See the [roadmap](#roadmap).
 
 ## At a glance
 
-| | |
+| Area | What was built or found |
 |---|---|
 | **Scale** | 6 VMs, 4 isolated network zones (CORP, DMZ, SOC, ATTACK) behind an OPNsense firewall; AD domain with 54 users across 6 departments, OUs, groups, GPOs |
 | **Telemetry** | Windows Security (Advanced Audit Policy via GPO), Sysmon, PowerShell 4103/4104, Defender, Task Scheduler; Linux auditd, auth.log, nginx; OPNsense firewall log; Suricata EVE alerts |
@@ -24,6 +38,8 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 **1. AD attack chain vs. default detections** · [reports/attack-matrix.md](reports/attack-matrix.md)
 Ran a full chain from an unauthenticated foothold to domain compromise (DCSync of `krbtgt`). Default Wazuh rules caught the noisy steps (scanning, spraying, brute force) but none of the quiet credential attacks: AS-REP roasting, Kerberoasting and DCSync left the right events (4768 `PreAuthType=0`, 4769 `0x17`, 4662 replication GUIDs) with no alert. Each gap is now a Phase 5 detection backlog item.
 
+<p align="center"><img src="docs/img/attack-chain.svg" alt="AD attack chain: 3 techniques detected, 3 partial, 4 gaps" width="100%"></p>
+
 **2. Silent log loss under attack** · [reports/case-study-agent-log-loss.md](reports/case-study-agent-log-loss.md)
 While the domain controller was under attack, the agent's send buffer overflowed and ~95,000 events were discarded, including Microsoft Defender blocking a backdoor account. Measured the real throughput ceiling (≈50–65 EPS regardless of configuration), tested two fixes (one was rejected by the agent and rolled back), and verified the final fix end to end.
 
@@ -35,34 +51,7 @@ Custom rules raise an alert when the firewall blocks DMZ → CORP or DMZ → SOC
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    INET((Internet))
-    FW["FW01 · OPNsense 26.7<br/>4-zone firewall + Suricata IDS"]
-    INET --- FW
-
-    subgraph CORP["CORP 10.10.10.0/24"]
-        DC["DC01 · Windows Server 2022<br/>AD DS · DNS · GPO"]
-        WS["WS01 · Windows 11<br/>domain workstation"]
-    end
-    subgraph DMZ["DMZ 10.10.20.0/24"]
-        WEB["WEB01 · Ubuntu 24.04<br/>nginx + OWASP Juice Shop"]
-    end
-    subgraph SOC["SOC 10.10.30.0/24"]
-        SIEM["SIEM01 · Wazuh 4.14<br/>manager · indexer · dashboard"]
-    end
-    subgraph ATK["ATTACK 10.10.40.0/24"]
-        KALI["KALI01 · Kali Linux<br/>Impacket · NetExec · BloodHound"]
-    end
-
-    FW --- CORP & DMZ & SOC & ATK
-    DC & WS -. "agent: Security, Sysmon,<br/>PowerShell, Defender" .-> SIEM
-    WEB -. "agent: auditd, auth, nginx" .-> SIEM
-    FW -. "syslog/TCP: Suricata EVE + filterlog" .-> SIEM
-    KALI == "attacks" ==> CORP & DMZ
-```
-
-Firewall policy (least privilege between zones):
+The diagram at the top shows the zones, hosts and log flows. Firewall policy (least privilege between zones):
 
 | From \ To | CORP | DMZ | SOC | ATTACK | Internet |
 |---|---|---|---|---|---|
