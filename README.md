@@ -6,8 +6,6 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
-> **Status:** phases 0–4 complete (infrastructure, telemetry, network detection, adversary emulation). Detection engineering for the gaps found is in progress.
-
 ## At a glance
 
 | Area | What was built or found |
