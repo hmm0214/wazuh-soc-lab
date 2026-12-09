@@ -12,6 +12,7 @@
 | [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Implemented | Ghi bù. Đóng khi WEB01 resume |
 | [CHG-20261208-09](CHG-20261208-09.md) | 2026-12-08 | Snapshot DC01, WS01 trước Phase 4 | DC01, WS01 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
 | [CHG-20261210-01](CHG-20261210-01.md) | 2026-12-10 | Rule phát hiện tấn công AD 100500–100520 | SIEM01 | Implemented | 18/18 test qua; chờ kiểm chứng bằng tấn công thật |
+| [CHG-20261210-02](CHG-20261210-02.md) | 2026-12-10 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | SIEM01 | Verified | Phòng ngừa OPS-INC-20261210-01 |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
