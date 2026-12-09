@@ -1,0 +1,23 @@
+title: Cmd.exe Started By The Service Control Manager
+id: 15a436e3-92ed-4e91-8c0a-3130ce3fb9c0
+status: test
+description: cmd.exe whose parent is services.exe. Legitimate services run their own binaries; a shell started directly by the service control manager is the endpoint view of service-based remote execution.
+references:
+    - https://attack.mitre.org/techniques/T1569/002/
+author: hmm0214
+date: 2026-12-10
+tags:
+    - attack.execution
+    - attack.t1569.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\services.exe'
+        Image|endswith: '\cmd.exe'
+    condition: selection
+falsepositives:
+    - Services configured to run a batch file
+level: high
+# Wazuh equivalent: rule 100505 (Sysmon event 1)

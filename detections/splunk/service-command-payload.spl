@@ -1,0 +1,4 @@
+source="WinEventLog:System" Provider_Name="Service Control Manager" EventCode=7045
+| rex field=ImagePath "(?<ImagePathMatch>(?i)cmd(\\.exe)?\"?\\s+/Q\\s+/c)"
+| eval ImagePathCondition=if(isnotnull(ImagePathMatch), "true", "false")
+| search (ImagePath="*%COMSPEC%*" OR ImagePathCondition="true" OR ImagePath="*\\127.0.0.1\\*")

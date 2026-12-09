@@ -1,0 +1,29 @@
+title: Kerberos Service Ticket With RC4 Encryption For A User Service Account (Kerberoasting)
+id: 984e32ab-be74-4920-a241-a8b7c498ffe0
+status: test
+description: A service ticket encrypted with RC4 was requested for a service account that is a user. In an AES-only domain, attack tools request RC4 because the ticket cracks much faster.
+references:
+    - https://attack.mitre.org/techniques/T1558/003/
+author: hmm0214
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1558.003
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4769
+        TicketEncryptionType:
+            - '0x17'
+            - '0x18'
+    filter_machine:
+        ServiceName|endswith: '$'
+    filter_krbtgt:
+        ServiceName: krbtgt
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - Old clients or services that only support RC4
+level: high
+# Wazuh equivalent: rule 100501

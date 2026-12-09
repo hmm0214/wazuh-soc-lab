@@ -1,0 +1,35 @@
+title: Member Added To A Privileged Group
+id: f7f7826a-d8dd-4477-aca7-a9a43a064460
+status: test
+description: An account was added to a highly privileged domain or local group.
+references:
+    - https://attack.mitre.org/techniques/T1098/
+author: hmm0214
+date: 2026-12-10
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID:
+            - 4728
+            - 4732
+            - 4756
+        TargetUserName:
+            - 'Domain Admins'
+            - 'Enterprise Admins'
+            - 'Schema Admins'
+            - 'Administrators'
+            - 'Account Operators'
+            - 'Backup Operators'
+            - 'DnsAdmins'
+            - 'Group Policy Creator Owners'
+    condition: selection
+falsepositives:
+    - Planned administrative changes (match against the change record)
+level: high
+# Wazuh equivalent: rule 100506

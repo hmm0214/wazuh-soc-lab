@@ -1,0 +1,29 @@
+title: Directory Replication Requested By A Non-DC Account (DCSync)
+id: f75049c9-6d69-42d9-be74-1d3abeb8f9e0
+status: test
+description: An account that is not a domain controller used directory replication rights (DS-Replication-Get-Changes / Get-Changes-All). This is how DCSync pulls password hashes, including krbtgt.
+references:
+    - https://attack.mitre.org/techniques/T1003/006/
+author: hmm0214
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1003.006
+logsource:
+    product: windows
+    service: security
+    definition: 'Requires "Audit Directory Service Access" (success) on domain controllers'
+detection:
+    selection:
+        EventID: 4662
+        Properties|contains:
+            - '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
+            - '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
+            - '89e95b76-444d-4c62-991a-0facbeda640c'
+    filter_machine:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_machine
+falsepositives:
+    - Directory synchronisation service accounts (for example Entra Connect MSOL_ accounts); exclude them by name
+level: critical
+# Wazuh equivalent: rule 100502

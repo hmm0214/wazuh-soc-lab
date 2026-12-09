@@ -1,0 +1,29 @@
+title: Service Installed With A Command-Line Payload (smbexec / PsExec Style)
+id: 582c2092-cb51-4cdf-96f1-7c904e1592ca
+status: test
+description: A new service whose binary is a shell command (COMSPEC, cmd /Q /c, output redirected to a share) rather than a program. Typical of impacket smbexec and similar remote execution tools.
+references:
+    - https://attack.mitre.org/techniques/T1569/002/
+author: hmm0214
+date: 2026-12-10
+tags:
+    - attack.execution
+    - attack.lateral-movement
+    - attack.t1569.002
+    - attack.t1021.002
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        Provider_Name: 'Service Control Manager'
+        EventID: 7045
+    payload:
+        - ImagePath|contains: '%COMSPEC%'
+        - ImagePath|re: '(?i)cmd(\.exe)?"?\s+/Q\s+/c'
+        - ImagePath|contains: '\\127.0.0.1\'
+    condition: selection and payload
+falsepositives:
+    - Rare; some software deployment tools install temporary services, but they point to an executable
+level: high
+# Wazuh equivalent: rule 100504

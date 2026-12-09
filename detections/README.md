@@ -1,0 +1,79 @@
+# Detections
+
+Custom detections written to close the gaps found in the [Phase 4 attack matrix](../reports/attack-matrix.md): the techniques that left the right log but raised no alert.
+
+Each detection has three forms:
+
+| Form | Where | Used for |
+|---|---|---|
+| Wazuh rule (deployed) | [configs/wazuh/manager/rules/soclab-ad-attacks.xml](../configs/wazuh/manager/rules/soclab-ad-attacks.xml) | Alerting in this lab |
+| Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
+| Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
+
+Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one event sequence per case (positive and negative) and [scripts/wazuh-logtest.py](../scripts/wazuh-logtest.py) runs them through `wazuh-logtest` on the manager and compares the rule that fired.
+
+## Summary
+
+| Wazuh ID | Level | Detection | ATT&CK | Log source | Closes matrix row |
+|---|---|---|---|---|---|
+| 100500 | 12 | TGT issued without pre-authentication | T1558.004 AS-REP roasting | DC Security 4768 | 3 |
+| 100501 | 12 | RC4 service ticket for a user service account | T1558.003 Kerberoasting | DC Security 4769 | 6 |
+| 100502 | 14 | Replication rights used by a non-DC account | T1003.006 DCSync | DC Security 4662 | 8 |
+| 100503 | 13 | Successful logon from an address that just produced many failures | T1110.003, T1078.002 | Security 4625 → 4624 | 4 (correlation gap) |
+| 100504 | 13 | Service created with a command-line payload | T1569.002, T1021.002 | System 7045 | 9, 10 |
+| 100505 | 12 | `cmd.exe` started by `services.exe` | T1569.002 | Sysmon 1 | 10 |
+| 100506 | 12 | Member added to a privileged group | T1098 | Security 4728 / 4732 / 4756 | 9 (backdoor admin) |
+| 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
+
+## Rules
+
+### 100500 · AS-REP roasting
+- **Logic:** 4768 with `PreAuthType = 0`. Normal accounts always pre-authenticate; 0 means the account has "Do not require Kerberos preauthentication" set and someone requested a TGT without proving the password.
+- **Test:** `scripts/attack-scenarios/02-asrep-roast.sh` (impacket `GetNPUsers`).
+- **Known false positives:** legacy systems that need pre-authentication off. The flag itself is the problem: fix the account, or exclude it by name with a recorded reason.
+- **Response:** identify the source IP and account; remove the flag; reset the account password (assume the hash will be cracked); look for later logons by that account.
+
+### 100501 · Kerberoasting
+- **Logic:** 4769 with `TicketEncryptionType` 0x17/0x18 (RC4) where the service is not a machine account (`$`) and not `krbtgt`. In this domain normal tickets are AES (0x12); attack tools ask for RC4 because it cracks much faster.
+- **Test:** `05-kerberoast.sh` (impacket `GetUserSPNs -request`).
+- **Known false positives:** old clients or services limited to RC4. Find them once and fix or exclude by service name.
+- **Response:** reset the service account password (long, random) or move it to a gMSA; check which user requested the ticket and from where.
+
+### 100502 · DCSync
+- **Logic:** 4662 whose `Properties` contain a replication right GUID (`1131f6aa…` Get-Changes, `1131f6ad…` Get-Changes-All, `89e95b76…` Get-Changes-In-Filtered-Set) and whose subject is not a machine account. Domain controllers replicate with their own `DC$` account; a user account doing it is pulling password hashes.
+- **Requires:** "Audit Directory Service Access" (success) on domain controllers, already in the `SOC - Audit Policy` GPO.
+- **Test:** `07-dcsync.sh` (impacket `secretsdump -just-dc-user krbtgt`).
+- **Known false positives:** directory sync service accounts (for example Entra Connect `MSOL_*`). None in this lab.
+- **Response:** treat as domain compromise: disable the account, reset `krbtgt` twice, review who holds replication rights.
+
+### 100503 · Password spraying that succeeded
+- **Logic:** a logon success (`authentication_success` group: 4624, 92651/92652) from an IP that triggered stock rule 60204 "Multiple Windows Logon Failures" within the last 10 minutes, matched on `win.eventdata.ipAddress`. 60204 fires hundreds of times during a spray; this is the alert that says an account fell.
+- **Test:** `03-password-spray.sh` (NetExec over SMB, 59 users × 8 passwords).
+- **Known false positives:** a user who mistypes a password 8+ times and then logs in from the same machine. The level stays high because the follow-up check is quick.
+- **Response:** disable or reset the account that succeeded, block the source, review what that account did after the logon.
+
+### 100504 · Remote execution through a service
+- **Logic:** child of stock 61138 (7045, level 5) when the service binary is a command line: `%COMSPEC%`, `cmd /Q /c`, or output redirected to `\\127.0.0.1\`. impacket smbexec and NetExec `--exec-method smbexec` produce exactly this.
+- **Test:** `08-persistence.sh`, `09-lateral-ws01.sh`.
+- **Known false positives:** none expected; deployment tools install services that point to an executable.
+- **Response:** find the logon (4624) that preceded the service creation, the account and source IP; isolate the host if the account is privileged.
+
+### 100505 · cmd.exe started by services.exe
+- **Logic:** Sysmon event 1 with `ParentImage` ending in `\services.exe` and `Image` ending in `\cmd.exe`. The endpoint view of the same technique, useful when the System log is lost or late (as happened in Phase 4).
+- **Test:** `09-lateral-ws01.sh`.
+- **Known false positives:** services configured to run a batch file. Exclude by command line if one appears.
+
+### 100506 · Member added to a privileged group
+- **Logic:** stock group-membership rules (60141 global, 60144 local, 60151 universal, all level 5) when the group is Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators, DnsAdmins or Group Policy Creator Owners.
+- **Test:** `08-persistence.sh` tries to add a backdoor account to Domain Admins.
+- **Known false positives:** planned admin changes. Check against the change record (`ops/changes/`).
+
+### 100520 · Tuning: Edge shortcut
+- **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.
+
+## Not covered yet
+
+| Matrix row | Why |
+|---|---|
+| 2 · User validation via Kerberos | Kerberos Authentication Service failure auditing is on, yet the Phase 4 run showed no 4768 failure (0x6) or 4771 for the unknown names. To re-check on the next run before writing a rule (count of distinct unknown names from one IP). |
+| 5 · LDAP enumeration / BloodHound | LDAP queries are not logged by default (event 1644 needs a registry key and is very noisy). Candidate: honeytoken account or attribute that alerts when read. |
