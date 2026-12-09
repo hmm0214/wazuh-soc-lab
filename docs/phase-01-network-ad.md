@@ -214,8 +214,8 @@ Snapshot cả hai: `... – soclab phase1 done`.
 | User đã tạo | Trên DC01: `(Get-ADUser -Filter *).Count` | ≥ 50 | ✅ 54 user |
 | Firewall chặn đúng | Từ WS01: `Test-NetConnection 10.10.40.254 -Port 443` | thất bại (CORP → ATTACK bị chặn) | ✅ 5/5 PASS ([ảnh](img/phase1-ws01-firewall-test.png)) |
 | Host vào GUI | Trình duyệt Windows: `https://10.10.30.254` | trang login OPNsense | ✅ |
-| Log firewall | OPNsense → Firewall → Log Files → Live View | thấy dòng block từ CORP → ATTACK | ⏭ xem lại ở Phase 3 (log firewall → Wazuh) |
-| Wazuh ở IP mới | Trình duyệt Windows: `https://10.10.30.10` | dashboard mở được | ⏭ kiểm tra ở đầu Phase 2 (cài agent mới cho DC01/WS01) |
+| Log firewall | OPNsense → Firewall → Log Files → Live View | thấy dòng block từ CORP → ATTACK | ✅ (Phase 3: log firewall về Wazuh, rule 100310/100311) |
+| Wazuh ở IP mới | Trình duyệt Windows: `https://10.10.30.10` | dashboard mở được | ✅ (Phase 2: agent DC01/WS01/WEB01 kết nối) |
 
 ## 📦 Deliverable cho repo
 - [x] Ảnh chụp WS01 (`docs/img/phase1-*.png`). Còn thiếu (tùy chọn): OPNsense interfaces + rules, ADUC cây OU

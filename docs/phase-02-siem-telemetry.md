@@ -126,7 +126,7 @@ Mô phỏng máy chủ web công khai, thứ attacker thấy đầu tiên.
 | Agent | Wazuh 4.14.8, group `linux` + `linux-dmz`, giữ phiên bản bằng `apt-mark hold` (agent không được mới hơn manager) |
 
 ```
-python scripts/build-web01-seed.py C:/Users/Admin/Downloads/soclab-iso/soclab-web01-seed.iso   # trước khi cài
+python scripts/build-web01-seed.py <thư-mục-ISO>/soclab-web01-seed.iso   # trước khi cài
 python scripts/setup-web01.py                                                                  # sau khi cài
 python scripts/labssh.py web01 "sudo docker ps"                                               # quản trị
 ```

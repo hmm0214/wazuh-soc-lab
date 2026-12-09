@@ -12,8 +12,9 @@
 | Chuỗi tấn công AD (10 bước) | ✅ | [`scripts/attack-scenarios/01..09`](../scripts/attack-scenarios/) |
 | Attack matrix + backlog Phase 5 | ✅ | [reports/attack-matrix.md](../reports/attack-matrix.md) |
 | Sửa agent làm rơi log | ✅ | `client_buffer disabled` cho nhóm `windows` |
-| Atomic Red Team trên WS01 | ⏭ | Cần tải repo atomics và tạm loại trừ Defender: hỏi user |
-| Tấn công web (WEB01: SQLi, upload webshell) | ⏭ | |
+| EICAR qua HTTP (WEB01 → WS01) | ✅ | Defender + Sysmon bắt, Suricata không có chữ ký ([phase-03](phase-03-network-detection.md)) |
+
+Mở rộng có thể làm thêm: Atomic Red Team trên WS01 (cần tạm loại trừ Defender cho thư mục atomics), tấn công web có xác thực vào WEB01 (SQLi, upload webshell).
 
 ---
 
