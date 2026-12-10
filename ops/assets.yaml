@@ -9,7 +9,7 @@
 #   (máy lab hay tắt, nên chỉ xét khi máy đang chạy)
 
 customer: SOCLAB
-updated: 2026-12-08
+updated: 2026-12-11
 
 assets:
   - name: FW01
@@ -87,6 +87,18 @@ assets:
     collection: tự giám sát (wazuh-manager local logs) + health check (health check)
     uptime_targets: ["https://10.10.30.10 (dashboard, cảnh báo chứng chỉ)", "tcp 10.10.30.10:1514", "tcp 10.10.30.10:1515", "tcp 10.10.30.10:514"]
     backup: chưa có (backup/khôi phục). VM không có snapshot từ khi mở rộng đĩa 2026-12-07.
+
+  - name: SOAR01
+    ip: 10.10.30.20
+    zone: SOC
+    os: Ubuntu 24.04.5
+    role: SOAR + case management (Shuffle, DFIR-IRIS trong Docker), hạ tầng của MSSP
+    criticality: high
+    owner: SOC Ops (nội bộ)
+    soc_pic: SOC Ops
+    collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
+    uptime_targets: ["http://10.10.30.20:3001 (Shuffle)", "https://10.10.30.20 (DFIR-IRIS, cert tự ký)"]
+    backup: chưa có (backup/khôi phục). Dựng lại được từ script (soar/README.md); case IRIS nằm trong volume Docker.
 
 out_of_scope:
   - {name: KALI01, ip: 10.10.40.10, zone: ATTACK, reason: "Máy tấn công của red team, không giám sát theo hợp đồng"}

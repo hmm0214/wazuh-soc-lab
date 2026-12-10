@@ -1,0 +1,97 @@
+# SOAR & case management (Phase 6)
+
+Automates the repetitive L1 steps: receive a high-severity Wazuh alert, enrich the
+indicators, open a case, and notify — so the analyst starts from a triaged case instead
+of a raw alert.
+
+```
+ SIEM01 (Wazuh manager)                    SOAR01 (10.10.30.20, SOC zone)
+ alert level >= 10                          +-------------------------------+
+   --<integration> shuffle webhook-->       |  Shuffle   (workflows)        |
+                                            |    |  enrich                  |
+                                            |    +--> AbuseIPDB (IP)        |  --> Internet 443
+                                            |    +--> VirusTotal (hash)     |
+                                            |    |  create case             |
+                                            |    +--> DFIR-IRIS (cases)     |
+                                            |    |  notify                  |
+                                            |    +--> Discord / Telegram    |
+                                            +-------------------------------+
+```
+
+## Components
+
+| Host | Service | Port | Purpose |
+|---|---|---|---|
+| SOAR01 | Shuffle | 3001 / 3443 | Receive alerts, run enrichment + response workflows |
+| SOAR01 | DFIR-IRIS (v3.0.0-beta.1, repo default) | 443 | Case management (one case per investigation); self-signed cert from `setup.sh` |
+| SIEM01 | Wazuh `shuffle` integration | - | Push alerts level >= 10 to the Shuffle webhook |
+| external | AbuseIPDB, VirusTotal | 443 | Free-tier IP / file reputation |
+
+## VM facts
+
+- Name `SOAR01`, Ubuntu 24.04, **6 GB** RAM, 2 vCPU, disk >= 30 GB. `setup.sh` also cuts
+  Shuffle's hard-coded 3 GB OpenSearch heap to 768 MB: at 4 GB with the default heap the VM
+  ran out of memory while pulling the IRIS images.
+- NIC on **VMnet12 (SOC)**, MAC `00:50:56:3a:30:20` (the autoinstall matches this MAC),
+  static `10.10.30.20/24` gw `10.10.30.254`, DNS `1.1.1.1`.
+- Admin access from the laptop (`10.10.30.1`) like SIEM01: SSH, and the web UIs over the
+  SOC route (`scripts/labssh.py soar01`).
+
+## Build (needs the Internet from the SOC zone)
+
+1. `.env` (never committed): `SOAR01_USER`, `SOAR01_PASSWORD`, `IRIS_DB_PASSWORD`,
+   `IRIS_ADMIN_PASSWORD`. The VirusTotal / AbuseIPDB keys are not needed for the build; they
+   become Shuffle workflow variables in the next section.
+2. VM: 30 GB disk (`vmware-vdiskmanager -c -s 30GB`), 6 GB / 2 vCPU, VMnet12 with the MAC
+   above, Ubuntu 24.04 ISO + seed ISO from `python scripts/build-soar01-seed.py OUT.iso`.
+   The live-server installer stops once at "Continue with autoinstall? (yes|no)" unless
+   `autoinstall` is on the kernel command line; answer `yes` on the console (or over VNC).
+3. `python scripts/setup-soar01.py` runs [`configs/soar01/setup.sh`](../configs/soar01/setup.sh):
+   clones Shuffle and DFIR-IRIS into `/opt/soar`, caps the OpenSearch heap, generates the IRIS
+   secrets and a self-signed TLS certificate, and starts both stacks.
+4. Firewall: nothing to add. The SOC zone already reaches the Internet (enrichment APIs)
+   and Wazuh manager -> SOAR01 is intra-SOC.
+5. If a workflow run stays in `EXECUTING` after a reboot ("Worker dispatch timeout" in the
+   `shuffle-orborus` log): `docker service rm shuffle-workers && docker restart shuffle-orborus`.
+
+## Wire Wazuh -> Shuffle
+
+1. Create the Shuffle admin account in the UI once, put `SHUFFLE_ADMIN_USER` /
+   `SHUFFLE_ADMIN_PASSWORD` in `.env`.
+2. `python scripts/setup-soar01-workflow.py --test [--keys-env FILE]` — builds the
+   [workflow](workflows/wazuh-alert-triage.json) through the Shuffle API (Webhook ->
+   `execute_python` running [wazuh-triage.py](workflows/wazuh-triage.py)), stores the
+   AbuseIPDB / VirusTotal / IRIS keys as workflow variables, starts the webhook, writes
+   `SHUFFLE_WEBHOOK_URL` to `.env`, and runs a sample alert through it.
+3. `python scripts/setup-soar01-integration.py` — puts the `<integration>` block with that
+   webhook into `ossec.conf` on SIEM01 (backup, config test, rollback on failure, restart).
+
+## Playbooks
+
+- [Brute force / password spraying](playbooks/brute-force-spraying.md)
+- [Malware on an endpoint](playbooks/malware-endpoint.md)
+
+Exported workflow JSON lands here (`soar/workflows/`) once built, with secrets stripped.
+
+## Verify
+
+- Run `scripts/attack-scenarios/02-password-spray.sh` from KALI01 -> a Shuffle run fires,
+  an IRIS case appears with the AbuseIPDB enrichment, and a notification is sent.
+- EICAR on WS01 -> Defender 1116 -> IRIS case with the VirusTotal verdict.
+
+## Status (2026-12-11)
+
+Deployed and verified end to end ([CHG-20261211-01](../ops/changes/CHG-20261211-01.md)):
+
+| Test | Result |
+|---|---|
+| Sample 100503 alert, external source IP | IRIS case, priority High, AbuseIPDB score 100 |
+| Same alert again | `duplicate`, no second case |
+| Sysmon alert with the EICAR SHA256 | IRIS case, priority High, VirusTotal 65 engines malicious |
+| Live: 10 failed SSH logins on SIEM01 | Wazuh 5712 / 5551 / 40112 -> integration -> 3 IRIS cases; internal IP -> AbuseIPDB skipped |
+
+Deployment is scripted end to end: `setup-soar01.py` (stack), `setup-soar01-workflow.py`
+(workflow + webhook, `--test` posts a sample alert), `setup-soar01-integration.py` (Wazuh side).
+SOAR01 reaches AbuseIPDB / VirusTotal through FW01 with the existing SOC rules; no extra
+firewall rule was needed. Not done yet: chat notification (no channel chosen), and the AD
+attack scenarios against the pipeline (need DC01 + KALI01 next to SIEM01 + SOAR01).

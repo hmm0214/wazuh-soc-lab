@@ -1,0 +1,14 @@
+<!-- Wazuh -> Shuffle (SOAR01): forward alerts with level >= 10 to the triage workflow webhook.
+
+     Wazuh ships the integration script (/var/ossec/integrations/shuffle), so no custom
+     script is needed. scripts/setup-soar01-integration.py fills hook_url from .env
+     (SHUFFLE_WEBHOOK_URL, written by setup-soar01-workflow.py), places the block inside
+     ossec.conf, validates with wazuh-analysisd -t (rolls back on failure) and restarts the
+     manager. Level 10 covers brute force / spraying, high-severity Suricata alerts and the
+     custom AD rules 100500-100506. -->
+<integration>
+  <name>shuffle</name>
+  <hook_url>http://10.10.30.20:3001/api/v1/hooks/webhook_REPLACE_WITH_WORKFLOW_ID</hook_url>
+  <level>10</level>
+  <alert_format>json</alert_format>
+</integration>

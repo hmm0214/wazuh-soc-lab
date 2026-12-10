@@ -1,0 +1,36 @@
+#cloud-config
+# Ubuntu 24.04 autoinstall for SOAR01 (SOC zone SOAR host).
+# __PASSWORD_HASH__ is replaced by scripts/build-soar01-seed.py from .env (SOAR01_PASSWORD).
+# Set the VM NIC MAC to 00:50:56:3a:30:20 (VMnet12 / SOC) so the match below applies.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: us}
+  timezone: Asia/Ho_Chi_Minh
+  identity:
+    hostname: soar01
+    username: labadmin
+    realname: Lab Admin
+    password: "__PASSWORD_HASH__"
+  ssh:
+    install-server: true
+    allow-pw: true
+  network:
+    version: 2
+    ethernets:
+      soc:
+        match: {macaddress: "00:50:56:3a:30:20"}
+        set-name: soc0
+        addresses: [10.10.30.20/24]
+        routes: [{to: default, via: 10.10.30.254}]
+        # Enrichment needs the Internet; SOC zone does not resolve against DC01.
+        nameservers: {addresses: [1.1.1.1, 8.8.8.8]}
+  storage:
+    layout: {name: direct}
+  packages: [open-vm-tools, docker.io, docker-compose-v2, docker-buildx, git, curl, jq]
+  late-commands:
+    - curtin in-target -- usermod -aG docker labadmin
+    - curtin in-target -- systemctl enable docker
+    # OpenSearch inside Shuffle needs a high mmap count.
+    - 'echo "vm.max_map_count=262144" > /target/etc/sysctl.d/99-shuffle.conf'
+  shutdown: reboot

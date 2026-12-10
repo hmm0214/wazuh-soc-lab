@@ -1,0 +1,106 @@
+# Wazuh alert triage: the code of the single "Shuffle Tools / execute_python" step of the
+# "Wazuh alert triage" workflow (deployed by scripts/setup-soar01-workflow.py).
+#
+# Shuffle fills these placeholders at run time:
+#   $exec            the webhook body sent by the Wazuh 'shuffle' integration
+#   $abuseipdb_key   workflow variables (not stored in this file or in git)
+#   $virustotal_key
+#   $iris_api_key
+#
+# Flow: parse alert -> enrich (AbuseIPDB for external IPs, VirusTotal for SHA256)
+#       -> priority -> one DFIR-IRIS case per (rule, host, source/account) while open.
+import ipaddress
+import json
+import re
+
+import requests
+import urllib3
+
+urllib3.disable_warnings()
+
+IRIS = "https://10.10.30.20"
+ABUSE_KEY = "$abuseipdb_key"
+VT_KEY = "$virustotal_key"
+IRIS_KEY = "$iris_api_key"
+# Phase 5 AD detections: always High.
+HIGH_RULES = {"100500", "100501", "100502", "100503", "100504", "100505", "100506"}
+
+body = json.loads(r'''$exec''')
+a = body.get("all_fields", body)          # the shuffle integration wraps the alert
+rule = a.get("rule", {})
+agent = a.get("agent", {})
+data = a.get("data", {})
+ed = data.get("win", {}).get("eventdata", {})
+
+rid = str(rule.get("id", ""))
+level = int(rule.get("level", 0))
+src = ed.get("ipAddress") or data.get("srcip") or data.get("src_ip") or ""
+if src in ("-", "::1", "127.0.0.1"):
+    src = ""
+user = ed.get("targetUserName") or ed.get("user") or data.get("dstuser") or ""
+m = re.search(r"SHA256=([A-Fa-f0-9]{64})", ed.get("hashes") or "")
+sha256 = m.group(1).lower() if m else ""
+
+enrich = {}
+if src:
+    try:
+        ip = ipaddress.ip_address(src)
+    except ValueError:
+        ip = None
+    if ip is not None and (ip.is_private or ip.is_loopback):
+        enrich["abuseipdb"] = "skipped: internal address"
+    elif ip is not None:
+        r = requests.get("https://api.abuseipdb.com/api/v2/check",
+                         params={"ipAddress": src, "maxAgeInDays": 90},
+                         headers={"Key": ABUSE_KEY, "Accept": "application/json"}, timeout=20)
+        d = r.json().get("data", {}) if r.ok else {}
+        enrich["abuseipdb"] = {k: d.get(k) for k in ("abuseConfidenceScore", "countryCode", "isp", "totalReports")} if d else f"error {r.status_code}"
+if sha256:
+    r = requests.get(f"https://www.virustotal.com/api/v3/files/{sha256}", headers={"x-apikey": VT_KEY}, timeout=20)
+    if r.status_code == 404:
+        enrich["virustotal"] = "not found"
+    elif r.ok:
+        st = r.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+        enrich["virustotal"] = {k: st.get(k) for k in ("malicious", "suspicious", "harmless", "undetected")}
+    else:
+        enrich["virustotal"] = f"error {r.status_code}"
+
+abuse, vt = enrich.get("abuseipdb"), enrich.get("virustotal")
+high = (rid in HIGH_RULES or level >= 12
+        or (isinstance(abuse, dict) and (abuse.get("abuseConfidenceScore") or 0) >= 50)
+        or (isinstance(vt, dict) and (vt.get("malicious") or 0) >= 3))
+priority = "High" if high else "Medium"
+
+soc_id = f"wazuh-{rid}-{agent.get('name', 'na')}-{src or user or 'na'}"
+H = {"Authorization": "Bearer " + IRIS_KEY, "Content-Type": "application/json"}
+existing = requests.get(f"{IRIS}/api/v2/cases", params={"case_soc_id": soc_id},
+                        headers=H, verify=False, timeout=20).json().get("data", [])
+open_cases = [c for c in existing if not c.get("close_date")]
+
+if open_cases:
+    print(json.dumps({"result": "duplicate", "case_id": open_cases[0]["case_id"], "soc_id": soc_id}))
+else:
+    mitre = ", ".join(rule.get("mitre", {}).get("id", []) or [])
+    lines = [
+        f"**Priority:** {priority}",
+        f"**Rule:** {rid} (level {level}) {rule.get('description', '')}",
+        f"**MITRE:** {mitre or '-'}",
+        f"**Host:** {agent.get('name', '-')} ({agent.get('ip', '-')})",
+        f"**Account:** {user or '-'}",
+        f"**Source IP:** {src or '-'}",
+        f"**SHA256:** {sha256 or '-'}",
+        f"**Wazuh alert:** {a.get('id', '-')} at {a.get('timestamp', '-')}",
+        "", "**Enrichment**", "```", json.dumps(enrich, indent=2), "```",
+        "", "**Raw alert (truncated)**", "```", json.dumps(a, indent=1)[:6000], "```",
+    ]
+    case = {
+        "case_name": f"[{priority}] Wazuh {rid} - {rule.get('description', '')[:80]} - {agent.get('name', '')}",
+        "case_description": "\n".join(lines),
+        "case_customer_id": 1,
+        "case_soc_id": soc_id,
+    }
+    r = requests.post(f"{IRIS}/api/v2/cases", json=case, headers=H, verify=False, timeout=20)
+    out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    print(json.dumps({"result": "created" if r.status_code == 201 else f"error {r.status_code}",
+                      "case_id": out.get("case_id"), "soc_id": soc_id,
+                      "priority": priority, "enrichment": enrich}))

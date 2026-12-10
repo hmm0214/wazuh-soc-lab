@@ -10,12 +10,13 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 
 | Area | What was built or found |
 |---|---|
-| **Scale** | 6 VMs, 4 isolated network zones (CORP, DMZ, SOC, ATTACK) behind an OPNsense firewall; AD domain with 54 users across 6 departments, OUs, groups, GPOs |
+| **Scale** | 7 VMs, 4 isolated network zones (CORP, DMZ, SOC, ATTACK) behind an OPNsense firewall; AD domain with 54 users across 6 departments, OUs, groups, GPOs |
 | **Telemetry** | Windows Security (Advanced Audit Policy via GPO), Sysmon, PowerShell 4103/4104, Defender, Task Scheduler; Linux auditd, auth.log, nginx; OPNsense firewall log; Suricata EVE alerts |
 | **Network detection** | Suricata 8 in IDS mode on 3 zones, 13 ET Open rulesets, alerts shipped over syslog/TCP with a custom Wazuh decoder and severity-mapped rules |
 | **Adversary emulation** | 10 ATT&CK techniques from a Kali attacker: recon, user enumeration, AS-REP roasting, password spraying, BloodHound, Kerberoasting, DCSync, remote execution, lateral movement |
 | **Detection results** | 3 techniques detected well, 3 partially, **4 detection gaps** (log present, no alert), documented in an [attack → log → alert matrix](reports/attack-matrix.md) |
 | **Detection engineering** | Wrote and tested detections that close the gaps (AS-REP roasting, Kerberoasting, DCSync, spraying-that-succeeded, service execution): [8 Wazuh rules](configs/wazuh/manager/rules/soclab-ad-attacks.xml) + [Sigma](detections/sigma/) + generated Splunk queries, an [18-case test harness](scripts/wazuh-ruletest.py), re-run against live attack traffic |
+| **SOAR & case management** | Wazuh alerts (level ≥ 10) → Shuffle → enrichment (AbuseIPDB for external IPs, VirusTotal for file hashes) → priority → one DFIR-IRIS case per rule/host/source, duplicates folded in. Stack, workflow and SIEM integration deployed by script and verified with live alerts ([soar/](soar/)) |
 | **Operations finding** | Found that the Windows SIEM agent **silently dropped ~95,000 events** (including the antivirus detections) during an attack; root-caused, fixed (≈50 → ≈280 events/s), and wrote it up as an incident ([case study](reports/case-study-agent-log-loss.md)) |
 | **Automation** | 30+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 9 scripted attack scenarios |
 | **Process** | [Change records](ops/changes/), [incident records](ops/incidents/) with timeline, MTTD/MTTR and root cause, health-check and reporting templates |
@@ -57,6 +58,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | Endpoint telemetry | Sysmon (sysmon-modular), Windows Advanced Audit Policy, PowerShell logging, Microsoft Defender, Linux auditd |
 | Network | OPNsense 26.7, Suricata 8 (ET Open), syslog-ng |
 | Identity | Active Directory, Group Policy, Kerberos auditing |
+| SOAR / case management | Shuffle, DFIR-IRIS, AbuseIPDB and VirusTotal APIs, Docker |
 | Adversary emulation | Kali Linux, Impacket, NetExec, BloodHound, John the Ripper, Nmap, Hydra |
 | Automation | Python (OPNsense/Wazuh REST APIs, WinRM via pypsrp, SSH via paramiko), PowerShell, Bash, unattended installs |
 | Framework | MITRE ATT&CK |
@@ -76,6 +78,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | [scripts/wazuh-manager-config.py](scripts/wazuh-manager-config.py) · [configs/wazuh/](configs/wazuh/) | Pushes decoders, rules and remote syslog config; validates with `wazuh-analysisd -t` before restart |
 | [scripts/wazuh-alerts.py](scripts/wazuh-alerts.py) | Alert search and per-host/per-rule summaries from the indexer API |
 | [scripts/attack-scenarios/](scripts/attack-scenarios/) | 9 repeatable attack scenarios (10 techniques) run from the Kali VM, plus cleanup |
+| [scripts/setup-soar01.py](scripts/setup-soar01.py) · [setup-soar01-workflow.py](scripts/setup-soar01-workflow.py) · [setup-soar01-integration.py](scripts/setup-soar01-integration.py) | SOAR host bring-up (Shuffle + DFIR-IRIS), triage workflow built through the Shuffle API, Wazuh integration with config test and automatic rollback |
 
 ## Repository layout
 
@@ -86,6 +89,7 @@ scripts/    Build, deployment and API automation; attack-scenarios/
 reports/    Attack matrix and case studies (English)
 detections/ Custom Wazuh rules, Sigma rules, generated Splunk queries, per-rule docs
 tests/      Event-injection test cases for the detection rules
+soar/       Triage workflow (Shuffle), playbooks, SOAR host notes
 ops/        Change records, incident records, templates, asset inventory
 ```
 
