@@ -176,6 +176,21 @@
     <group>discovery,decoy,</group>
   </rule>
 
+  <!-- Atomic Red Team T1053.005 on WS01 (2026-12-12): "schtasks /create ... /tr cmd.exe" raised
+       only 92154 L4 (taskschd.dll loaded). A task whose action is a shell, script host or LOLBin
+       is the usual persistence/execution form; admin tasks normally point at a program file.
+       Also child of 92032/92052, which can claim the event when cmd.exe is the parent. -->
+  <rule id="100524" level="10">
+    <if_sid>61603,92032,92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]create\b.*[/-]tr\b.*\b(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin)(\.exe)?\b</field>
+    <description>Scheduled task created on $(win.system.computer) that runs a shell or script host: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,execution,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.

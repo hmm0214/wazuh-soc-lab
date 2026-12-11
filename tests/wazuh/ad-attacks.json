@@ -1308,6 +1308,58 @@
    ],
    "expect": "92058",
    "not_expect": "100523"
+  },
+  {
+   "name": "Scheduled task that runs cmd.exe (ART T1053.005-2)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T21:21:10.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\schtasks.exe",
+      "OriginalFileName": "schtasks.exe",
+      "CommandLine": "SCHTASKS  /Create /SC ONCE /TN spawn /TR C:\\windows\\system32\\cmd.exe /ST 20:10",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "ParentCommandLine": "cmd.exe /c SCHTASKS  /Create /SC ONCE /TN spawn /TR C:\\windows\\system32\\cmd.exe /ST 20:10",
+      "User": "SOCLAB\\Administrator",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100524"
+  },
+  {
+   "name": "Scheduled task that runs a program file (admin task)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T21:21:10.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\schtasks.exe",
+      "OriginalFileName": "schtasks.exe",
+      "CommandLine": "schtasks /create /tn Backup /tr \"C:\\Program Files\\Backup\\backup.exe\" /sc daily /st 02:00",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "ParentCommandLine": "cmd.exe /c schtasks /create /tn Backup /tr \"C:\\Program Files\\Backup\\backup.exe\" /sc daily /st 02:00",
+      "User": "SOCLAB\\Administrator",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "not_expect": "100524"
   }
  ]
 }
