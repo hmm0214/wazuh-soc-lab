@@ -44,4 +44,17 @@
     <options>no_full_log</options>
   </rule>
 
+  <!-- WinRM into a domain host from outside the SOC management zone (Suricata sid 1000511).
+       The host events of a WinRM session carry no source address (see 100521), the network does. -->
+  <rule id="100511" level="12">
+    <if_sid>86601,100300,100301,100302</if_sid>
+    <field name="alert.signature_id">^1000511$</field>
+    <description>WinRM attempt to $(dest_ip):$(dest_port) from $(src_ip), outside the SOC management zone</description>
+    <mitre>
+      <id>T1021.006</id>
+    </mitre>
+    <group>lateral_movement,winrm,</group>
+    <options>no_full_log</options>
+  </rule>
+
 </group>

@@ -1140,6 +1140,59 @@
     }
    ],
    "expect": "92207"
+  },
+  {
+   "name": "WinRM session host loads the PowerShell library (tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "7",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T20:19:50.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "technique_id=T1059.001,technique_name=PowerShell",
+      "Image": "C:\\Windows\\System32\\wsmprovhost.exe",
+      "ImageLoaded": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System.Management.Automation.ni.dll",
+      "Description": "System.Management.Automation",
+      "OriginalFileName": "System.Management.Automation.dll",
+      "Signed": "false",
+      "User": "SOCLAB\\Administrator"
+     }
+    }
+   ],
+   "expect": "100521"
+  },
+  {
+   "name": "Other process loads the PowerShell library (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "7",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T20:19:50.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "technique_id=T1059.001,technique_name=PowerShell",
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "ImageLoaded": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System.Management.Automation.ni.dll",
+      "Description": "System.Management.Automation",
+      "OriginalFileName": "System.Management.Automation.dll",
+      "Signed": "false",
+      "User": "SOCLAB\\Administrator"
+     }
+    }
+   ],
+   "expect": "92151",
+   "not_expect": "100521"
   }
  ]
 }

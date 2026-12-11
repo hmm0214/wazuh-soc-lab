@@ -188,4 +188,20 @@
     <group>tuning,</group>
   </rule>
 
+  <!-- Tuning: every PowerShell Remoting (WinRM) session starts wsmprovhost.exe, which loads
+       System.Management.Automation and matches 92151 (level 12): 45 alerts in one admin session
+       on 2026-12-12. Sysmon 7 and the WinRM 4624 (NTLM, IpAddress "-") carry no source address, so
+       admin and attacker sessions look the same on the host. Kept at level 8 (visible, below the
+       SOAR threshold of 10); who connected is answered on the network by 100511 (WinRM into CORP
+       from outside the SOC management zone). Any other process loading the library stays 92151. -->
+  <rule id="100521" level="8">
+    <if_sid>92151</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+Windows\\+System32\\+wsmprovhost\.exe$</field>
+    <description>PowerShell Remoting session on $(win.system.computer) as $(win.eventdata.user) (tuned from 92151; source: see 100511 / firewall)</description>
+    <mitre>
+      <id>T1021.006</id>
+    </mitre>
+    <group>tuning,</group>
+  </rule>
+
 </group>

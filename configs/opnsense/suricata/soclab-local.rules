@@ -6,3 +6,10 @@
 # the wire: the KDC answers KRB-ERROR 6 (KDC_ERR_C_PRINCIPAL_UNKNOWN). One unknown name is a typo;
 # five in a minute to the same client is someone testing a name list. One alert per client per minute.
 alert krb5 any 88 -> any any (msg:"SOCLAB Kerberos user enumeration: repeated KDC_ERR_C_PRINCIPAL_UNKNOWN"; flow:to_client; krb5_err_code:6; threshold:type both, track by_dst, count 5, seconds 60; classtype:attempted-recon; metadata:mitre_technique_id T1087.002; sid:1000510; rev:1;)
+
+# WinRM (PowerShell Remoting, evil-winrm, netexec winrm) into CORP from anywhere but the SOC
+# management zone 10.10.30.0/24. Host logs of a WinRM session carry no source address, so the
+# network names the source. Matches the connection attempt (SYN): the DC01 host firewall (GPO
+# "SOC - WinRM from SOC zone") drops these today, the alert still shows who tried, and it keeps
+# working if that firewall rule is ever widened. One alert per source/destination per 10 minutes.
+alert tcp ![10.10.30.0/24] any -> 10.10.10.0/24 [5985,5986] (msg:"SOCLAB WinRM attempt into CORP from outside the management zone"; flow:to_server; flags:S,12; threshold:type limit, track by_both, count 1, seconds 600; classtype:policy-violation; metadata:mitre_technique_id T1021.006; sid:1000511; rev:2;)
