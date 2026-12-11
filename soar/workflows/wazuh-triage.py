@@ -37,12 +37,19 @@ agent = a.get("agent", {})
 data = a.get("data", {})
 ed = data.get("win", {}).get("eventdata", {})
 
+computer = data.get("win", {}).get("system", {}).get("computer", "")
+if computer.startswith("RULETEST-"):
+    # Events injected by scripts/wazuh-ruletest.py: test data, never a case.
+    print(json.dumps({"result": "skipped", "reason": "rule test event", "computer": computer}))
+    raise SystemExit(0)
+
 rid = str(rule.get("id", ""))
 level = int(rule.get("level", 0))
 src = ed.get("ipAddress") or data.get("srcip") or data.get("src_ip") or ""
 if src in ("-", "::1", "127.0.0.1"):
     src = ""
-user = ed.get("targetUserName") or ed.get("user") or data.get("dstuser") or ""
+# 4662 (object access) names the actor in subjectUserName and has no targetUserName.
+user = ed.get("targetUserName") or ed.get("subjectUserName") or ed.get("user") or data.get("dstuser") or ""
 m = re.search(r"SHA256=([A-Fa-f0-9]{64})", ed.get("hashes") or "")
 sha256 = m.group(1).lower() if m else ""
 
@@ -55,20 +62,28 @@ if src:
     if ip is not None and (ip.is_private or ip.is_loopback):
         enrich["abuseipdb"] = "skipped: internal address"
     elif ip is not None:
-        r = requests.get("https://api.abuseipdb.com/api/v2/check",
-                         params={"ipAddress": src, "maxAgeInDays": 90},
-                         headers={"Key": ABUSE_KEY, "Accept": "application/json"}, timeout=20)
-        d = r.json().get("data", {}) if r.ok else {}
-        enrich["abuseipdb"] = {k: d.get(k) for k in ("abuseConfidenceScore", "countryCode", "isp", "totalReports")} if d else f"error {r.status_code}"
+        try:
+            r = requests.get("https://api.abuseipdb.com/api/v2/check",
+                             params={"ipAddress": src, "maxAgeInDays": 90},
+                             headers={"Key": ABUSE_KEY, "Accept": "application/json"}, timeout=20)
+            d = r.json().get("data", {}) if r.ok else {}
+            enrich["abuseipdb"] = {k: d.get(k) for k in ("abuseConfidenceScore", "countryCode", "isp", "totalReports")} if d else f"error {r.status_code}"
+        except requests.RequestException as ex:
+            enrich["abuseipdb"] = f"unavailable: {type(ex).__name__}"
+# Enrichment is best effort: a lookup that fails (no Internet, API down, quota) is recorded in
+# the case and never stops the case from being opened.
 if sha256:
-    r = requests.get(f"https://www.virustotal.com/api/v3/files/{sha256}", headers={"x-apikey": VT_KEY}, timeout=20)
-    if r.status_code == 404:
-        enrich["virustotal"] = "not found"
-    elif r.ok:
-        st = r.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
-        enrich["virustotal"] = {k: st.get(k) for k in ("malicious", "suspicious", "harmless", "undetected")}
-    else:
-        enrich["virustotal"] = f"error {r.status_code}"
+    try:
+        r = requests.get(f"https://www.virustotal.com/api/v3/files/{sha256}", headers={"x-apikey": VT_KEY}, timeout=20)
+        if r.status_code == 404:
+            enrich["virustotal"] = "not found"
+        elif r.ok:
+            st = r.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+            enrich["virustotal"] = {k: st.get(k) for k in ("malicious", "suspicious", "harmless", "undetected")}
+        else:
+            enrich["virustotal"] = f"error {r.status_code}"
+    except requests.RequestException as ex:
+        enrich["virustotal"] = f"unavailable: {type(ex).__name__}"
 
 abuse, vt = enrich.get("abuseipdb"), enrich.get("virustotal")
 high = (rid in HIGH_RULES or level >= 12
@@ -78,12 +93,17 @@ priority = "High" if high else "Medium"
 
 soc_id = f"wazuh-{rid}-{agent.get('name', 'na')}-{src or user or 'na'}"
 H = {"Authorization": "Bearer " + IRIS_KEY, "Content-Type": "application/json"}
-existing = requests.get(f"{IRIS}/api/v2/cases", params={"case_soc_id": soc_id},
-                        headers=H, verify=False, timeout=20).json().get("data", [])
-open_cases = [c for c in existing if not c.get("close_date")]
 
+
+def open_case_ids():
+    found = requests.get(f"{IRIS}/api/v2/cases", params={"case_soc_id": soc_id},
+                         headers=H, verify=False, timeout=20).json().get("data", [])
+    return sorted(c["case_id"] for c in found if not c.get("close_date"))
+
+
+open_cases = open_case_ids()
 if open_cases:
-    print(json.dumps({"result": "duplicate", "case_id": open_cases[0]["case_id"], "soc_id": soc_id}))
+    print(json.dumps({"result": "duplicate", "case_id": open_cases[0], "soc_id": soc_id}))
 else:
     mitre = ", ".join(rule.get("mitre", {}).get("id", []) or [])
     lines = [
@@ -106,8 +126,17 @@ else:
     }
     r = requests.post(f"{IRIS}/api/v2/cases", json=case, headers=H, verify=False, timeout=20)
     out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    result = "created" if r.status_code == 201 else f"error {r.status_code}"
+    # Shuffle runs executions in parallel, so two alerts for the same incident can both pass
+    # the check above. Settle it after the fact: the lowest open case id wins, a later one
+    # removes itself. Every racer reaches the same answer.
+    if r.status_code == 201:
+        ids = open_case_ids()
+        if ids and ids[0] < out.get("case_id", 0):
+            requests.delete(f"{IRIS}/api/v2/cases/{out['case_id']}", headers=H, verify=False, timeout=20)
+            result, out = "duplicate (parallel run)", {"case_id": ids[0]}
     chat = "off"
-    if r.status_code == 201 and priority == "High" and CHAT.startswith("https://"):
+    if result == "created" and priority == "High" and CHAT.startswith("https://"):
         msg = (f"[High] IRIS case #{out.get('case_id')}: Wazuh {rid} (L{level}) {rule.get('description', '')[:150]}\n"
                f"Host {agent.get('name', '-')} | account {user or '-'} | source {src or '-'}\n"
                f"Enrichment: {json.dumps(enrich)[:300]}\n{IRIS}/case?cid={out.get('case_id')}")
@@ -117,6 +146,5 @@ else:
             chat = "sent" if c.ok else f"error {c.status_code}"
         except requests.RequestException as e:
             chat = f"error {type(e).__name__}"
-    print(json.dumps({"result": "created" if r.status_code == 201 else f"error {r.status_code}",
-                      "case_id": out.get("case_id"), "soc_id": soc_id,
+    print(json.dumps({"result": result, "case_id": out.get("case_id"), "soc_id": soc_id,
                       "priority": priority, "enrichment": enrich, "chat": chat}))
