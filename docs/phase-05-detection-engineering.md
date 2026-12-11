@@ -10,8 +10,8 @@
 | Bộ test tự động | ✅ 25/25 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
 | Sigma + Splunk | ✅ | [`detections/sigma/`](../detections/sigma/) (`sigma check` sạch), [`detections/splunk/`](../detections/splunk/) |
 | Chạy lại chuỗi tấn công Phase 4 | ✅ (2026-12-10) | 100500–100504 bắn trên tấn công thật; Defender 1116 về tới SIEM, không flood. 100505/100506 bị Defender chặn nên giữ mức kiểm bằng event bơm. [Kết quả](../reports/attack-matrix.md) |
-| Tài khoản mồi + rule 100507–100509 | ✅ (2026-12-12) | `svc_sqlreport` ([`configs/dc01/decoy-account.ps1`](../configs/dc01/decoy-account.ps1)), CHG-20261212-01. Bắn trên liệt kê LDAP/BloodHound, Kerberoasting, AS-REP roasting thật |
-| Dò user qua Kerberos: Suricata sid 1000510 + rule 100510 | ✅ (2026-12-12) | [`soclab-local.rules`](../configs/opnsense/suricata/soclab-local.rules), CHG-20261212-03. Đòn thật từ KALI01 → 100510 L12 |
+| Tài khoản mồi + rule 100507–100509 | ✅ (2026-12-12) | `svc_sqlreport` ([`configs/dc01/decoy-account.ps1`](../configs/dc01/decoy-account.ps1)), [CHG-20261212-01](../ops/changes/CHG-20261212-01.md). Bắn trên liệt kê LDAP/BloodHound, Kerberoasting, AS-REP roasting thật |
+| Dò user qua Kerberos: Suricata sid 1000510 + rule 100510 | ✅ (2026-12-12) | [`soclab-local.rules`](../configs/opnsense/suricata/soclab-local.rules), [CHG-20261212-03](../ops/changes/CHG-20261212-03.md). Đòn thật từ KALI01 → 100510 L12 |
 | 100505 / 100506 trên sự kiện thật | ✅ (2026-12-12) | 100506 sửa lỗi bị rule gốc 60159 che; 100505/100504 bằng service `%COMSPEC%` trên DC01 |
 | Theo dõi FP một ngày bình thường | ⬜ | |
 

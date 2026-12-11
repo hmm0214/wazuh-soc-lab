@@ -11,7 +11,7 @@
 | Workflow triage | ✅ | [`soar/workflows/`](../soar/workflows/), dựng qua Shuffle API bằng [`scripts/setup-soar01-workflow.py`](../scripts/setup-soar01-workflow.py) |
 | Integration Wazuh → Shuffle (level ≥ 10) | ✅ | [`scripts/setup-soar01-integration.py`](../scripts/setup-soar01-integration.py), CHG-20261211-01 |
 | Kiểm chứng end-to-end | ✅ | Alert mẫu + alert thật (mục 4) |
-| Thông báo chat (Discord/Telegram) | ✅ (2026-12-12) | Kênh Discord; chỉ case High mới. Kiểm: case #36 (100510) → `chat: sent` (CHG-20261212-04) |
+| Thông báo chat (Discord/Telegram) | ✅ (2026-12-12) | Kênh Discord; chỉ case High mới. Kiểm: case #36 (100510) → `chat: sent` ([CHG-20261212-04](../ops/changes/CHG-20261212-04.md)) |
 | Chuỗi tấn công AD qua pipeline | ✅ (2026-12-12) | 53 alert ≥ L10 từ DC01 → 10 case IRIS (mục 5); sửa 3 lỗi workflow |
 
 ---
