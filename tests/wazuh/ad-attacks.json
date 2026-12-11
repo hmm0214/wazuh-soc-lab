@@ -906,6 +906,172 @@
    "not_expect": "100506"
   },
   {
+   "name": "Decoy: AS-REP roasting the decoy account",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4768",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "PreAuthType": "0",
+      "TicketEncryptionType": "0x17",
+      "TargetUserName": "svc_sqlreport",
+      "TargetDomainName": "SOCLAB",
+      "ServiceName": "krbtgt",
+      "TicketOptions": "0x50800010",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "45122"
+     }
+    }
+   ],
+   "expect": "100507"
+  },
+  {
+   "name": "Decoy: RC4 service ticket for the decoy",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4769",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "svc_sqlreport",
+      "TicketEncryptionType": "0x17",
+      "TargetUserName": "temp.contractor@SOCLAB.INTERNAL",
+      "TargetDomainName": "SOCLAB.INTERNAL",
+      "TicketOptions": "0x40810000",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "51234"
+     }
+    }
+   ],
+   "expect": "100508"
+  },
+  {
+   "name": "Decoy: AES service ticket for the decoy",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4769",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "ServiceName": "svc_sqlreport",
+      "TicketEncryptionType": "0x12",
+      "TargetUserName": "temp.contractor@SOCLAB.INTERNAL",
+      "TargetDomainName": "SOCLAB.INTERNAL",
+      "TicketOptions": "0x40810000",
+      "Status": "0x0",
+      "IpAddress": "::ffff:192.0.2.10",
+      "IpPort": "51234"
+     }
+    }
+   ],
+   "expect": "100508"
+  },
+  {
+   "name": "Decoy: object read by a domain user (LDAP enumeration)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4662",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserName": "temp.contractor",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8a1f2",
+      "ObjectServer": "DS",
+      "ObjectType": "%{bf967aba-0de6-11d0-a285-00aa003049e2}",
+      "ObjectName": "%{52d4a0f6-8adf-4fca-8e87-53bee92d8d17}",
+      "OperationType": "Object Access",
+      "AccessMask": "0x10",
+      "Properties": "%%7684\r\n\t\t{bf967aba-0de6-11d0-a285-00aa003049e2}"
+     }
+    }
+   ],
+   "expect": "100509"
+  },
+  {
+   "name": "Decoy: object read by the DC machine account",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4662",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserName": "DC01$",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8a1f2",
+      "ObjectServer": "DS",
+      "ObjectType": "%{bf967aba-0de6-11d0-a285-00aa003049e2}",
+      "ObjectName": "%{52d4a0f6-8adf-4fca-8e87-53bee92d8d17}",
+      "OperationType": "Object Access",
+      "AccessMask": "0x10",
+      "Properties": "%%7684\r\n\t\t{bf967aba-0de6-11d0-a285-00aa003049e2}"
+     }
+    }
+   ],
+   "not_expect": "100509"
+  },
+  {
+   "name": "Other user object read (no SACL decoy)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4662",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserName": "temp.contractor",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8a1f2",
+      "ObjectServer": "DS",
+      "ObjectType": "%{bf967aba-0de6-11d0-a285-00aa003049e2}",
+      "ObjectName": "%{11111111-2222-3333-4444-555555555555}",
+      "OperationType": "Object Access",
+      "AccessMask": "0x10",
+      "Properties": "%%7684\r\n\t\t{bf967aba-0de6-11d0-a285-00aa003049e2}"
+     }
+    }
+   ],
+   "not_expect": "100509"
+  },
+  {
    "name": "Edge update recreates its public shortcut",
    "events": [
     {

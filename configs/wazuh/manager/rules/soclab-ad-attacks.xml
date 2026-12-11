@@ -121,6 +121,54 @@
     <group>persistence,privilege_escalation,</group>
   </rule>
 
+  <!-- Decoy account (configs/dc01/decoy-account.ps1): svc_sqlreport has an SPN and does not
+       need pre-auth, so it looks like the best target to roasting tools, but nothing in the
+       domain uses it. Any Kerberos activity for it is an attacker; no tuning needed.
+       Listed as a child of 100500/100501 too: those match the same events first (RC4 ticket,
+       no pre-auth), and the decoy alert is the more certain one. Add more decoys to the
+       name pattern. -->
+  <rule id="100507" level="13">
+    <if_sid>60103,60104,100500</if_sid>
+    <field name="win.system.eventID">^4768$|^4771$</field>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^svc_sqlreport(@|$)</field>
+    <description>Kerberos TGT activity for decoy account $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress): AS-REP roasting or password guessing against a decoy</description>
+    <mitre>
+      <id>T1558.004</id>
+      <id>T1110</id>
+    </mitre>
+    <group>kerberos,credential_access,decoy,</group>
+  </rule>
+
+  <rule id="100508" level="13">
+    <if_sid>60106,92651,100501</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)^svc_sqlreport$</field>
+    <description>Service ticket for decoy account $(win.eventdata.serviceName) requested by $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress): Kerberoasting</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+    <group>kerberos,credential_access,decoy,</group>
+  </rule>
+
+  <!-- Directory reconnaissance: the decoy object carries a SACL (Everyone, Read Property,
+       Success), so any account reading it over LDAP writes 4662 with the decoy's objectGUID.
+       Normal users never look at a service account; BloodHound, netexec --users and
+       ldapsearch read every object. Machine accounts ($) are excluded: DC processes touch
+       objects during replication. An administrator opening the object also alerts: expected,
+       close as benign with the admin's ticket. -->
+  <rule id="100509" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.objectName" type="pcre2">(?i)52d4a0f6-8adf-4fca-8e87-53bee92d8d17</field>
+    <field name="win.eventdata.subjectUserName" type="pcre2" negate="yes">\$$</field>
+    <description>Decoy account object read by $(win.eventdata.subjectDomainName)\$(win.eventdata.subjectUserName): directory enumeration (LDAP/BloodHound)</description>
+    <mitre>
+      <id>T1087.002</id>
+      <id>T1069.002</id>
+    </mitre>
+    <group>discovery,decoy,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.
