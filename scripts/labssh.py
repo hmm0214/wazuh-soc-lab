@@ -16,8 +16,9 @@ HOSTS = {"web01": ("10.10.20.10", "WEB01_USER", "WEB01_PASSWORD"),
          "siem01": ("10.10.30.10", "WAZUH_OS_USER", "WAZUH_OS_PASSWORD"),
          "kali01": ("10.10.40.10", "KALI01_USER", "KALI01_PASSWORD"),
          "soar01": ("10.10.30.20", "SOAR01_USER", "SOAR01_PASSWORD"),
-         # FW01 (OPNsense): SSH listens on LAN/SOC only, see scripts/opnsense-ssh.py
+         # FW01 (OPNsense): SSH listens on LAN/SOC only, root with key only (scripts/opnsense-ssh.py)
          "fw01": ("10.10.30.254", None, "OPNSENSE_ROOT_PASSWORD")}
+KEYS = {"fw01": os.path.expanduser("~/.ssh/soclab_fw01_ed25519")}
 
 
 def env() -> dict:
@@ -34,7 +35,12 @@ def connect(host: str):
     e = env()
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(ip, username=e[uk] if uk else "root", password=e[pk], timeout=15, allow_agent=False, look_for_keys=False)
+    if host in KEYS:
+        c.connect(ip, username=e[uk] if uk else "root", key_filename=KEYS[host], timeout=15,
+                  allow_agent=False, look_for_keys=False)
+    else:
+        c.connect(ip, username=e[uk] if uk else "root", password=e[pk], timeout=15,
+                  allow_agent=False, look_for_keys=False)
     return c, e[pk]
 
 

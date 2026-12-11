@@ -1,8 +1,12 @@
 """Turn the SSH service of FW01 on or off (System > Settings > Administration).
 
 usage: python opnsense-ssh.py status
-       python opnsense-ssh.py enable     (listen on LAN/SOC only, root login with password)
+       python opnsense-ssh.py setkey [PUBFILE]   (root's authorized key, default ~/.ssh/soclab_fw01_ed25519.pub)
+       python opnsense-ssh.py enable             (listen on LAN/SOC only, root login with key only)
+       python opnsense-ssh.py enable --password  (same, password login allowed too)
        python opnsense-ssh.py disable
+
+The private key stays outside the repo (~/.ssh/soclab_fw01_ed25519); labssh.py uses it for fw01.
 
 The page is a legacy form: saving it rewrites every setting on the page. The script
 reads all current values first, changes only the SSH fields and posts the rest unchanged.
@@ -21,6 +25,7 @@ _spec.loader.exec_module(opn)
 
 PAGE = "system_advanced_admin.php"
 HOST = "10.10.30.254"
+KEY = os.path.expanduser("~/.ssh/soclab_fw01_ed25519")
 
 
 class Form(HTMLParser):
@@ -91,11 +96,27 @@ def main():
     if cmd == "status":
         print(ssh_state(fields), "| port 22 open:", port_open())
         return
+    if cmd == "setkey":
+        pub = open(sys.argv[2] if len(sys.argv) > 2 else KEY + ".pub", encoding="ascii").read().strip()
+        root = next(u for u in opn.api(s, "auth/user/search")["rows"] if u["name"] == "root")
+        print("set:", opn.api(s, f"auth/user/set/{root['uuid']}", {"user": {"authorizedkeys": pub}}))
+        # the user manager writes /root/.ssh/authorized_keys only when the user is synced
+        import paramiko
+        c = paramiko.SSHClient()
+        c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            c.connect(HOST, username="root", key_filename=KEY, timeout=10, allow_agent=False, look_for_keys=False)
+        except paramiko.AuthenticationException:
+            c.connect(HOST, username="root", password=opn.password(), timeout=10, allow_agent=False, look_for_keys=False)
+        _, o, _ = c.exec_command("configctl auth sync user root; wc -l /root/.ssh/authorized_keys")
+        print(o.read().decode().strip())
+        return
     ssh_keys = ("enablesshd", "sshdpermitrootlogin", "sshpasswordauth", "sshinterfaces[]")
     fields = [(k, v) for k, v in fields if k not in ssh_keys]
     if cmd == "enable":
-        fields += [("enablesshd", "yes"), ("sshdpermitrootlogin", "yes"),
-                   ("sshpasswordauth", "yes"), ("sshinterfaces[]", "lan")]
+        fields += [("enablesshd", "yes"), ("sshdpermitrootlogin", "yes"), ("sshinterfaces[]", "lan")]
+        if "--password" in sys.argv:
+            fields.append(("sshpasswordauth", "yes"))
     elif cmd != "disable":
         raise SystemExit(__doc__)
     fields.append(("Submit", "Save"))
