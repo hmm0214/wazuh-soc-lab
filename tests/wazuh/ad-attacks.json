@@ -849,11 +849,38 @@
       "SubjectDomainName": "SOCLAB",
       "TargetDomainName": "SOCLAB",
       "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
-      "MemberSid": "S-1-5-21-1-2-3-1150"
+      "MemberSid": "S-1-5-21-1-2-3-1150",
+      "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-512"
      }
     }
    ],
    "expect": "100506"
+  },
+  {
+   "name": "Member removed from Domain Admins",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4729",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-07T21:20:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "TargetUserName": "Domain Admins",
+      "SubjectUserName": "it.helpdesk",
+      "SubjectDomainName": "SOCLAB",
+      "TargetDomainName": "SOCLAB",
+      "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
+      "MemberSid": "S-1-5-21-1-2-3-1150",
+      "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-512"
+     }
+    }
+   ],
+   "not_expect": "100506"
   },
   {
    "name": "Member added to local Administrators",
@@ -874,7 +901,8 @@
       "SubjectDomainName": "SOCLAB",
       "TargetDomainName": "SOCLAB",
       "MemberName": "CN=svc_update,CN=Users,DC=soclab,DC=internal",
-      "MemberSid": "S-1-5-21-1-2-3-1150"
+      "MemberSid": "S-1-5-21-1-2-3-1150",
+      "TargetSid": "S-1-5-32-544"
      }
     }
    ],

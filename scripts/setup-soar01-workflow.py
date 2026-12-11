@@ -8,6 +8,8 @@ soar/workflows/wazuh-triage.py. API keys become workflow variables, so they are 
   - VIRUSTOTAL_API_KEY / ABUSEIPDB_API_KEY from ../.env, or from FILE given with --keys-env
     (an env file kept elsewhere on the admin host)
   - the IRIS API key is read from IRIS (administrator) at deploy time.
+  - CHAT_WEBHOOK_URL from ../.env (optional): Discord webhook or Telegram sendMessage URL;
+    new High cases are posted there. Empty or missing = no chat messages.
 Prints the webhook URL and stores it in ../.env as SHUFFLE_WEBHOOK_URL.
 --test posts a sample alert (rule 100503, external source IP) to the webhook.
 """
@@ -126,6 +128,7 @@ def deploy(e):
         {"id": str(uuid.uuid4()), "name": "abuseipdb_key", "value": key(e, "ABUSEIPDB_API_KEY"), "description": "AbuseIPDB API key"},
         {"id": str(uuid.uuid4()), "name": "virustotal_key", "value": key(e, "VIRUSTOTAL_API_KEY"), "description": "VirusTotal API key"},
         {"id": str(uuid.uuid4()), "name": "iris_api_key", "value": iris_api_key(e), "description": "DFIR-IRIS API key (administrator)"},
+        {"id": str(uuid.uuid4()), "name": "chat_webhook", "value": e.get("CHAT_WEBHOOK_URL", ""), "description": "Discord/Telegram URL for High cases (empty = off)"},
     ]
     wf.update(actions=[action], triggers=[trigger], branches=[branch], start=action["id"],
               workflow_variables=variables)

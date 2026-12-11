@@ -110,9 +110,16 @@
   </rule>
 
   <!-- Persistence / privilege escalation: an account added to a privileged group.
-       Stock rules log every membership change at level 5. -->
+       Stock rules log every membership change at level 5, and the SID-based stock rules
+       (60154 Administrators, 60159 Domain Admins, 60166 Schema Admins, 60167 Enterprise
+       Admins, 60168 Group Policy Creator Owners, 60173/60174 Account/Server Operators,
+       60176 Backup Operators) match real events first: they say "group changed" for adds
+       and removals alike. This rule sits under them too, fires on adds only (4728/4732/4756)
+       and names who added whom. Found on the live test 2026-12-12: the first version was
+       shadowed by 60159 on a real Domain Admins change. -->
   <rule id="100506" level="12">
-    <if_sid>60141,60144,60151</if_sid>
+    <if_sid>60141,60144,60151,60154,60159,60166,60167,60168,60173,60174,60176</if_sid>
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
     <field name="win.eventdata.targetUserName" type="pcre2">(?i)^(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|DnsAdmins|Group Policy Creator Owners)$</field>
     <description>$(win.eventdata.memberName) added to privileged group $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
     <mitre>

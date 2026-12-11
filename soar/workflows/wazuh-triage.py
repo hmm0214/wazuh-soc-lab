@@ -6,9 +6,12 @@
 #   $abuseipdb_key   workflow variables (not stored in this file or in git)
 #   $virustotal_key
 #   $iris_api_key
+#   $chat_webhook    optional: Discord webhook URL, or Telegram
+#                    https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>; empty = off
 #
 # Flow: parse alert -> enrich (AbuseIPDB for external IPs, VirusTotal for SHA256)
-#       -> priority -> one DFIR-IRIS case per (rule, host, source/account) while open.
+#       -> priority -> one DFIR-IRIS case per (rule, host, source/account) while open
+#       -> chat message for every new High case (not for duplicates).
 import ipaddress
 import json
 import re
@@ -22,8 +25,10 @@ IRIS = "https://10.10.30.20"
 ABUSE_KEY = "$abuseipdb_key"
 VT_KEY = "$virustotal_key"
 IRIS_KEY = "$iris_api_key"
-# Phase 5 AD detections: always High.
-HIGH_RULES = {"100500", "100501", "100502", "100503", "100504", "100505", "100506"}
+CHAT = "$chat_webhook"
+# Phase 5 AD detections and decoy-account rules: always High.
+HIGH_RULES = {"100500", "100501", "100502", "100503", "100504", "100505", "100506",
+              "100507", "100508", "100509"}
 
 body = json.loads(r'''$exec''')
 a = body.get("all_fields", body)          # the shuffle integration wraps the alert
@@ -101,6 +106,17 @@ else:
     }
     r = requests.post(f"{IRIS}/api/v2/cases", json=case, headers=H, verify=False, timeout=20)
     out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    chat = "off"
+    if r.status_code == 201 and priority == "High" and CHAT.startswith("https://"):
+        msg = (f"[High] IRIS case #{out.get('case_id')}: Wazuh {rid} (L{level}) {rule.get('description', '')[:150]}\n"
+               f"Host {agent.get('name', '-')} | account {user or '-'} | source {src or '-'}\n"
+               f"Enrichment: {json.dumps(enrich)[:300]}\n{IRIS}/case?cid={out.get('case_id')}")
+        try:
+            # Discord reads "content", Telegram sendMessage reads "text"; each ignores the other.
+            c = requests.post(CHAT, json={"content": msg, "text": msg}, timeout=15)
+            chat = "sent" if c.ok else f"error {c.status_code}"
+        except requests.RequestException as e:
+            chat = f"error {type(e).__name__}"
     print(json.dumps({"result": "created" if r.status_code == 201 else f"error {r.status_code}",
                       "case_id": out.get("case_id"), "soc_id": soc_id,
-                      "priority": priority, "enrichment": enrich}))
+                      "priority": priority, "enrichment": enrich, "chat": chat}))
