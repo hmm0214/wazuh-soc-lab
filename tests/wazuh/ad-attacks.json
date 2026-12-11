@@ -1193,6 +1193,121 @@
    ],
    "expect": "92151",
    "not_expect": "100521"
+  },
+  {
+   "name": "PowerShell policy test file in Windows\\Temp (tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "11",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T19:36:36.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TargetFilename": "C:\\Windows\\Temp\\__PSScriptPolicyTest_lvrfrnlf.pxv.ps1",
+      "User": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "100522"
+  },
+  {
+   "name": "PowerShell policy test file in a user temp folder (tuned from 92213)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "11",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-07T09:42:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TargetFilename": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\__PSScriptPolicyTest_gky1y50o.udw.ps1",
+      "User": "SOCLAB\\Administrator"
+     }
+    }
+   ],
+   "expect": "100522"
+  },
+  {
+   "name": "Other script dropped in Windows\\Temp by PowerShell (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "11",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T19:36:36.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "DC01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TargetFilename": "C:\\Windows\\Temp\\update.ps1",
+      "User": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "not_expect": "100522"
+  },
+  {
+   "name": "Scheduled shim database update (tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-08T10:10:33.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\sdbinst.exe",
+      "OriginalFileName": "sdbinst.exe",
+      "CommandLine": "C:\\WINDOWS\\System32\\sdbinst.exe -m -bg",
+      "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+      "User": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "100523"
+  },
+  {
+   "name": "Custom shim database installed (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-08T10:10:33.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\sdbinst.exe",
+      "OriginalFileName": "sdbinst.exe",
+      "CommandLine": "sdbinst.exe -q C:\\Users\\Public\\patch.sdb",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "User": "SOCLAB\\it.helpdesk"
+     }
+    }
+   ],
+   "expect": "92058",
+   "not_expect": "100523"
   }
  ]
 }

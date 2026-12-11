@@ -45,6 +45,12 @@ if computer.startswith("RULETEST-"):
     print(json.dumps({"result": "skipped", "reason": "rule test event", "computer": computer}))
     raise SystemExit(0)
 
+# Vulnerability findings (one alert per CVE per host; 1,659 alerts in one minute for one DC01
+# scan) belong to vulnerability management, not alert triage: no case, no enrichment calls.
+if "vulnerability-detector" in rule.get("groups", []):
+    print(json.dumps({"result": "skipped", "reason": "vulnerability finding", "rule": rule.get("id")}))
+    raise SystemExit(0)
+
 rid = str(rule.get("id", ""))
 level = int(rule.get("level", 0))
 src = ed.get("ipAddress") or data.get("srcip") or data.get("src_ip") or ""

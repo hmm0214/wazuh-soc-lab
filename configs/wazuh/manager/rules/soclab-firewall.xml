@@ -4,7 +4,7 @@
   only 18 blocks in 45 s from one source do (87702, port-scan style).
   But some single blocks matter here: by design, DMZ has no reason to open anything in
   CORP or SOC. One try = a web server that may be compromised and probing inward.
-  IDs 100310-100319.
+  IDs 100310-100319. Linux host tuning: soclab-linux.xml.
 -->
 <group name="firewall,soclab,">
 
@@ -25,6 +25,20 @@
     <dstip>10.10.30.0/24</dstip>
     <description>Firewall blocked DMZ -> SOC: $(srcip) -> $(dstip):$(dstport) (DMZ host probing the security zone)</description>
     <group>firewall_block,</group>
+  </rule>
+
+  <!-- Wazuh agent traffic (CORP/DMZ -> SIEM01:1514) is allowed by a pass rule, so a block can
+       only be a packet of a connection the firewall no longer knows: after a VM suspend/resume or
+       a firewall reload the agent keeps sending ACK/PSH on its old TCP session until it reconnects
+       (seen 2026-12-08 for WEB01, 2026-12-12 for DC01: 24 blocks, which also raised 87702 L10).
+       Child of 100311 too, so the DMZ case lands here. As the final rule it is not counted by
+       87702 (which counts events whose final rule is 87701). -->
+  <rule id="100312" level="3">
+    <if_sid>87701,100311</if_sid>
+    <dstip>10.10.30.10</dstip>
+    <dstport>^1514$</dstport>
+    <description>Firewall dropped out-of-state Wazuh agent traffic $(srcip) -> $(dstip):1514 (stale connection after suspend/reload; agent reconnects)</description>
+    <group>tuning,</group>
   </rule>
 
 </group>

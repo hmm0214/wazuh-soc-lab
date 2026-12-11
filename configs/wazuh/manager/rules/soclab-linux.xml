@@ -1,0 +1,17 @@
+<!--
+  Linux host tuning (false-positive review 2026-12-12). IDs 100530-100539.
+-->
+<group name="linux,soclab,">
+
+  <!-- Docker puts every new container veth into promiscuous mode when it joins the bridge, so each
+       container (re)start on WEB01 raised 80710 L10 (auditd ANOM_PROMISCUOUS). Tuned only for
+       Docker's own interfaces (veth*, docker0, br-*); a physical NIC going promiscuous (a sniffer)
+       still raises 80710. -->
+  <rule id="100530" level="3">
+    <if_sid>80710</if_sid>
+    <match type="pcre2">\bdev=(veth[0-9a-f]+|docker0|br-[0-9a-f]+)\s</match>
+    <description>Docker interface entered promiscuous mode (container start, known benign, tuned from 80710)</description>
+    <group>tuning,</group>
+  </rule>
+
+</group>

@@ -204,4 +204,28 @@
     <group>tuning,</group>
   </rule>
 
+  <!-- Tuning from the false-positive review of 2026-12-12 (scripts/wazuh-fp-review.py).
+       PowerShell writes and deletes __PSScriptPolicyTest_<8>.<3>.ps1 in a temp folder every time
+       it starts, to test AppLocker/WDAC policy. On these hosts the 32-bit PowerShell run by the
+       Wazuh agent as SYSTEM does it (92201 L9 / 92205 L9, 67 alerts), and an admin PowerShell
+       in the user's temp folder raised 92213 L15. Only that exact name in a
+       temp folder is tuned; any other script or executable dropped there still alerts. -->
+  <rule id="100522" level="3">
+    <if_sid>92201,92205,92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+(Windows\\+(System)?Temp|AppData\\+Local\\+Temp)\\+__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1$</field>
+    <description>PowerShell policy test file in a temp folder (known benign, tuned from 92201/92205/92213)</description>
+    <group>tuning,</group>
+  </rule>
+
+  <!-- Windows applies shim database updates with a scheduled "sdbinst.exe -m -bg" started by
+       svchost (hourly on WS01, 92058 L12). Tuned only for that exact parent and command line;
+       sdbinst installing a custom .sdb (shim persistence, T1546.011) still raises 92058. -->
+  <rule id="100523" level="3">
+    <if_sid>92058</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+Windows\\+System32\\+svchost\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\\+sdbinst\.exe"?\s+-m\s+-bg$</field>
+    <description>Windows scheduled shim database update (sdbinst -m -bg, known benign, tuned from 92058)</description>
+    <group>tuning,</group>
+  </rule>
+
 </group>
