@@ -3,7 +3,7 @@
 **Mục tiêu:** tự động hóa phần lặp lại của analyst L1: nhận alert mức cao từ Wazuh, enrich chỉ dấu, mở case, không tạo case trùng.
 **Kết quả chính:** [soar/](../soar/) — SOAR01 (Shuffle + DFIR-IRIS), workflow "Wazuh alert triage", 2 playbook, integration Wazuh → Shuffle; triển khai hoàn toàn bằng script.
 
-## 📍 Trạng thái (2026-12-11)
+## 📍 Trạng thái (2026-12-12)
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | SOAR01 (Ubuntu 24.04, 6 GB, 10.10.30.20) | ✅ | Dựng bằng CLI: vmdk + `.vmx` + autoinstall seed ISO |
@@ -11,8 +11,8 @@
 | Workflow triage | ✅ | [`soar/workflows/`](../soar/workflows/), dựng qua Shuffle API bằng [`scripts/setup-soar01-workflow.py`](../scripts/setup-soar01-workflow.py) |
 | Integration Wazuh → Shuffle (level ≥ 10) | ✅ | [`scripts/setup-soar01-integration.py`](../scripts/setup-soar01-integration.py), CHG-20261211-01 |
 | Kiểm chứng end-to-end | ✅ | Alert mẫu + alert thật (mục 4) |
-| Thông báo chat (Discord/Telegram) | ⬜ | Chưa chọn kênh |
-| Chạy chuỗi tấn công AD qua pipeline | ⬜ | Cần DC01 + KALI01 chạy cùng SIEM01 + SOAR01 |
+| Thông báo chat (Discord/Telegram) | 🟡 | Code xong (chỉ case High mới); chưa có webhook URL (`CHAT_WEBHOOK_URL`) |
+| Chuỗi tấn công AD qua pipeline | ✅ (2026-12-12) | 53 alert ≥ L10 từ DC01 → 10 case IRIS (mục 5); sửa 3 lỗi workflow |
 
 ---
 
@@ -40,8 +40,10 @@ Một trigger Webhook và một bước `execute_python` (app Shuffle Tools có 
 
 1. Đọc alert (integration bọc alert trong `all_fields`): rule, level, MITRE, agent, `ipAddress`/`srcip`, tài khoản, SHA256 trong `hashes` của Sysmon.
 2. Enrich: IP **ngoài** → AbuseIPDB (score, quốc gia, ISP, số báo cáo); IP nội bộ → bỏ qua; có SHA256 → VirusTotal (`last_analysis_stats`).
-3. Priority **High** khi: rule tự viết 100500–100506, level ≥ 12, AbuseIPDB ≥ 50, hoặc VirusTotal ≥ 3 engine độc; còn lại **Medium**.
-4. Case IRIS với `case_soc_id = wazuh-<rule>-<host>-<ip|tài khoản>`. Đã có case **đang mở** cùng khóa → không tạo mới, nên nhiều alert cùng rule, cùng máy, cùng nguồn gộp vào 1 case.
+3. Priority **High** khi: rule tự viết 100500–100509, level ≥ 12, AbuseIPDB ≥ 50, hoặc VirusTotal ≥ 3 engine độc; còn lại **Medium**.
+4. Case IRIS với `case_soc_id = wazuh-<rule>-<host>-<ip|tài khoản>` (tài khoản: `targetUserName`, nếu không có thì `subjectUserName` như ở 4662). Đã có case **đang mở** cùng khóa → không tạo mới. Shuffle chạy nhiều execution song song, nên sau khi tạo, workflow kiểm tra lại: có case cùng khóa với id nhỏ hơn thì xoá case vừa tạo (mọi execution song song đều ra cùng một kết quả).
+5. Enrichment là **best effort**: tra cứu lỗi (không ra Internet, API lỗi, hết quota) được ghi vào case, không làm mất case.
+6. Event của bộ test rule (`RULETEST-*`) bị bỏ qua. Case High mới (không phải trùng) → tin nhắn tới `CHAT_WEBHOOK_URL` (Discord webhook hoặc Telegram `sendMessage`) nếu đã cấu hình.
 
 Key API (AbuseIPDB, VirusTotal, IRIS) là **workflow variable** trong Shuffle, không nằm trong git; bản export [`wazuh-alert-triage.json`](../soar/workflows/wazuh-alert-triage.json) để trống giá trị.
 
@@ -55,6 +57,7 @@ Playbook đầy đủ (gồm bước của analyst): [brute force / password spr
 | Stack Shuffle + IRIS | `python scripts/setup-soar01.py` |
 | Workflow + webhook (+ alert mẫu) | `python scripts/setup-soar01-workflow.py --test` |
 | Integration trên SIEM01 | `python scripts/setup-soar01-integration.py` |
+| Gửi bù alert phát sinh khi SOAR01 tắt | `python scripts/soar-backfill.py --since <UTC> [--until <UTC>] [--agent X] [--dry-run]` |
 
 Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 
@@ -64,6 +67,7 @@ Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 | IRIS không khởi động | Bản mới dùng `.env.example`, bắt buộc `IRIS_SECRET_KEY`, `IRIS_SECURITY_PASSWORD_SALT`; nginx cần cert | `setup.sh` sinh secret + cert tự ký (SAN 10.10.30.20) |
 | SOAR01 treo, SSH không phản hồi | `docker-compose.yml` của Shuffle ghi cứng heap OpenSearch 3 GB (RSS 3,6 GB trên VM 4 GB); giá trị trong `.env` không ghi đè được | Sửa heap 768 MB trong compose, VM 6 GB |
 | Workflow kẹt `EXECUTING` sau reboot | Service `shuffle-workers` cũ trong swarm không nhận việc ("Worker dispatch timeout") | `docker service rm shuffle-workers`, restart `shuffle-orborus` |
+| SOAR01 resume sau nhiều giờ suspend: cổng 3001/443/5001 nhận kết nối rồi reset, container vẫn "Up" | Đường docker-proxy → bridge hỏng sau resume | `systemctl restart docker`, rồi cách xử lý worker ở dòng trên |
 | `wazuh-manager` dừng ~1 phút khi chèn integration | Regex trích block lấy cả phần chú thích của file mẫu; script vẫn restart dù `wazuh-analysisd -t` lỗi | Khôi phục backup; script bỏ chú thích trước khi trích, lỗi kiểm tra → tự rollback, không restart |
 
 ## 4. Kiểm chứng
@@ -77,7 +81,32 @@ Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 
 Case 40112 ("nhiều lần xác thực thất bại rồi thành công") đến từ phiên SSH quản trị đăng nhập ngay sau chuỗi đăng nhập sai, cùng IP: tương quan đúng, hoạt động hợp lệ (Benign True Positive). Case mẫu đã xóa sau test.
 
-## 5. Việc còn lại
-- Thông báo chat khi có case mới (chỉ case mới, không gửi alert trùng).
-- Chạy lại chuỗi tấn công Phase 4 qua pipeline: password spraying (100503), Kerberoasting (100501), DCSync (100502).
-- Theo dõi số case/ngày; nâng ngưỡng hoặc lọc theo nhóm rule nếu ồn (SSH brute force vào chính SIEM01 cũng thành case).
+## 5. Chuỗi tấn công AD qua pipeline (2026-12-12)
+
+RAM không đủ chạy cùng lúc FW01, SIEM01, DC01, KALI01 và SOAR01, nên làm hai bước:
+1. Tấn công (FW01, SIEM01, DC01, KALI01; SOAR01 tắt): kịch bản 04, 05 và các phép thử thật của Phase 5. Integration vẫn gọi webhook và thất bại: đúng tình huống SOAR gián đoạn.
+2. SOAR01 bật lại → [`scripts/soar-backfill.py`](../scripts/soar-backfill.py) đọc alert ≥ L10 của DC01 trong khoảng thời gian đó từ `alerts.json` và chạy chính script `/var/ossec/integrations/shuffle` cho từng alert, như integratord làm.
+
+Lần chạy đầu (53 alert) lộ **3 lỗi** của workflow:
+
+| Lỗi | Hậu quả | Sửa |
+|---|---|---|
+| Chống trùng chỉ kiểm trước khi tạo | Worker vừa sống lại chạy nhiều execution song song → 100509 có **7 case** cùng khóa | Kiểm lại sau khi tạo; id nhỏ nhất thắng, case thừa tự xoá |
+| Lỗi tra VirusTotal ném exception | FW01 tắt → không phân giải DNS → alert có hash (92151, 100505) **không thành case** | Enrichment best effort: ghi `unavailable`, vẫn tạo case |
+| Khóa chống trùng của 4662 thiếu tài khoản | `wazuh-100509-DC01-na`: mọi người đọc mồi gộp chung | Dùng `subjectUserName` khi không có `targetUserName` |
+
+Lần chạy lại (xoá case của lần đầu): **53 alert → 10 case**, đúng một case cho mỗi sự việc:
+
+| Case | Rule | Ý nghĩa |
+|---|---|---|
+| #24 | 92151 L12 (×45 alert) | PowerShell automation library nạp trong `wsmprovhost` do phiên WinRM quản trị của Administrator: Benign TP, ứng viên tuning |
+| #25 | 100509 (×17) | `temp.contractor` đọc object mồi: liệt kê AD |
+| #26, #28 | 100501, 100500 | Kerberoasting `svc_sql`, AS-REP roasting `svc_backup` từ 10.10.40.10 |
+| #27, #29 | 100508, 100507 | Kerberoasting và AS-REP roasting nhắm vào mồi |
+| #30, #31 | 60159, 100506 | Thêm/gỡ tài khoản test khỏi Domain Admins (phép thử có kế hoạch) |
+| #32, #33 | 100504, 100505 | Service chạy `%COMSPEC%` (phép thử có kế hoạch) |
+
+## 6. Việc còn lại
+- Thông báo chat: cần tạo webhook (Discord hoặc Telegram bot), ghi `CHAT_WEBHOOK_URL` vào `.env`, chạy lại `setup-soar01-workflow.py`.
+- Tuning 92151 cho phiên WinRM quản trị (Sysmon 7 không có IP nguồn: cần tương quan với 4624 logon type 3 từ 10.10.30.1).
+- Theo dõi số case/ngày; nâng ngưỡng hoặc lọc theo nhóm rule nếu ồn.

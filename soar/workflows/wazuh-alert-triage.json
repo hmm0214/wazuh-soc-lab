@@ -328,6 +328,12 @@
       "id": "711f04df-a909-4ddf-bba2-d0683cfc3aa0",
       "name": "iris_api_key",
       "value": ""
+    },
+    {
+      "description": "Discord/Telegram URL for High cases (empty = off)",
+      "id": "b3e1f0c2-6d4a-4e8b-9c21-7a5d3f8e1c40",
+      "name": "chat_webhook",
+      "value": ""
     }
   ]
 }

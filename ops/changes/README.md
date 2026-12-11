@@ -14,6 +14,8 @@
 | [CHG-20261210-01](CHG-20261210-01.md) | 2026-12-10 | Rule phát hiện tấn công AD 100500–100520 | SIEM01 | Verified | 18/18 test qua; 100500–100504 bắn trên tấn công thật |
 | [CHG-20261210-02](CHG-20261210-02.md) | 2026-12-10 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | SIEM01 | Verified | Phòng ngừa OPS-INC-20261210-01 |
 | [CHG-20261211-01](CHG-20261211-01.md) | 2026-12-11 | SOAR01 (Shuffle + DFIR-IRIS), integration Wazuh → Shuffle | SOAR01, SIEM01 | Verified | `wazuh-manager` dừng ~1 phút ở lần chèn integration đầu (rollback từ backup) |
+| CHG-20261212-01 | 2026-12-12 | DC01: tài khoản mồi `svc_sqlreport`; SIEM01: rule 100507–100509, sửa 100506 | DC01, SIEM01 | Verified | 100506 bị rule gốc 60159 che trên sự kiện thật, sửa trong change |
+| CHG-20261212-02 | 2026-12-12 | DC01: sửa đồng hồ nhảy sau resume (w32time); SOAR01: restart Docker, sửa workflow; KALI01: xoá loot | DC01, SOAR01, KALI01 | Verified | Emergency (giờ DC); thêm kiểm lệch giờ DC vào health check |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.

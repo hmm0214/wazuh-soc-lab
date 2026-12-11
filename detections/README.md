@@ -10,9 +10,9 @@ Each detection has three forms:
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
 | Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
 
-Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (18 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
+Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (25 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 18/18 injection cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the Phase 4 attacks (2026-12-10) confirmed 100500–100504 on real traffic; see the [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10). 100505/100506 could not fire live because Defender blocked the execution and the group change on DC01 — they stay injection-verified.
+Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100509 on 2026-12-12 (decoy account, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
 
 ## Summary
 
@@ -25,6 +25,9 @@ Status: 18/18 injection cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the 
 | 100504 | 13 | Service created with a command-line payload | T1569.002, T1021.002 | System 7045 | 9, 10 |
 | 100505 | 12 | `cmd.exe` started by `services.exe` | T1569.002 | Sysmon 1 | 10 |
 | 100506 | 12 | Member added to a privileged group | T1098 | Security 4728 / 4732 / 4756 | 9 (backdoor admin) |
+| 100507 | 13 | Kerberos TGT activity for the decoy account | T1558.004, T1110 | DC Security 4768 / 4771 | decoy (rows 3, 4) |
+| 100508 | 13 | Service ticket for the decoy account's SPN | T1558.003 | DC Security 4769 | decoy (row 6) |
+| 100509 | 12 | Decoy account object read over LDAP | T1087.002, T1069.002 | DC Security 4662 (SACL on the decoy) | 5 |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules
@@ -63,13 +66,20 @@ Status: 18/18 injection cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the 
 
 ### 100505 · cmd.exe started by services.exe
 - **Logic:** Sysmon event 1 with `ParentImage` ending in `\services.exe` and `Image` ending in `\cmd.exe`. The endpoint view of the same technique, useful when the System log is lost or late (as happened in Phase 4).
-- **Test:** `09-lateral-ws01.sh`.
+- **Test:** `09-lateral-ws01.sh`; live 2026-12-12 with a service whose binary is `%COMSPEC% /Q /c …` on DC01 (also raised 100504).
 - **Known false positives:** services configured to run a batch file. Exclude by command line if one appears.
 
 ### 100506 · Member added to a privileged group
-- **Logic:** stock group-membership rules (60141 global, 60144 local, 60151 universal, all level 5) when the group is Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators, DnsAdmins or Group Policy Creator Owners.
-- **Test:** `08-persistence.sh` tries to add a backdoor account to Domain Admins.
+- **Logic:** additions only (4728 / 4732 / 4756) to Domain Admins, Enterprise Admins, Schema Admins, Administrators, Account Operators, Backup Operators, DnsAdmins or Group Policy Creator Owners. Child of the generic membership rules (60141, 60144, 60151, level 5) **and** of the SID-based stock rules (60154 Administrators, 60159 Domain Admins, 60166, 60167, 60168, 60173, 60174, 60176): on real events those match first and only say "group changed", for adds and removals alike.
+- **Test:** `08-persistence.sh` tries to add a backdoor account to Domain Admins. Live 2026-12-12: a disabled test account added to and removed from Domain Admins. The first version did not fire: stock 60159 matched the real 4728 first, and the injected test event had no `TargetSid`, so the harness never showed it. Test events now carry `TargetSid`, plus a removal case that must not alert.
 - **Known false positives:** planned admin changes. Check against the change record (`ops/changes/`).
+
+### 100507 / 100508 / 100509 · Decoy account
+- **Setup:** [configs/dc01/decoy-account.ps1](../configs/dc01/decoy-account.ps1) creates `svc_sqlreport` with an SPN, "do not require pre-authentication", an audit SACL (Everyone, Read Property, Success) and a random 64-character password that is not stored. Nothing uses the account, so it needs no tuning.
+- **Logic:** 100507: 4768/4771 for the decoy (child of 100500 too, so the decoy alert wins over the generic AS-REP one). 100508: 4769 with the decoy as service, any encryption type (child of 100501 too). 100509: 4662 whose object is the decoy's objectGUID, by an account that is not a machine account.
+- **Test:** 6 injection cases (3 positive, 3 negative). Live 2026-12-12: scenarios 04 (netexec LDAP queries + BloodHound) and 05 (Kerberoasting) from KALI01 raised 100509 ×17, 100507, 100508 ×2.
+- **Known false positives:** an administrator opening the decoy object (seen when the script reads it back). Close as benign against the admin's ticket.
+- **Response:** the account that read or requested tickets for the decoy is compromised or misused: find its logons (4624, source IP), reset its password, look for the next step (spraying, roasting cracked offline, lateral movement).
 
 ### 100520 · Tuning: Edge shortcut
 - **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.
@@ -78,5 +88,4 @@ Status: 18/18 injection cases pass on SIEM01 (Wazuh 4.14.8). Live re-run of the 
 
 | Matrix row | Why |
 |---|---|
-| 2 · User validation via Kerberos | Kerberos Authentication Service failure auditing is on, yet the Phase 4 run showed no 4768 failure (0x6) or 4771 for the unknown names. To re-check on the next run before writing a rule (count of distinct unknown names from one IP). |
-| 5 · LDAP enumeration / BloodHound | LDAP queries are not logged by default (event 1644 needs a registry key and is very noisy). Candidate: honeytoken account or attribute that alerts when read. |
+| 2 · User validation via Kerberos | Re-checked 2026-12-12: the DC writes no event at all for unknown names (`KDC_ERR_C_PRINCIPAL_UNKNOWN`) or for real users that require pre-auth, although Kerberos AS failure auditing is on. Only the network sees it: a Suricata rule counting `KRB-ERROR` code 6 per source. OPNsense loads custom rules only through the FW01 shell, which is not enabled. The decoy catches the next step. |

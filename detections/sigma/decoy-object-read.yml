@@ -1,0 +1,27 @@
+title: Directory Object Of A Decoy Account Read
+id: d7f2bb6c-8c47-48b1-b458-187de68e5517
+status: test
+description: The decoy account object carries an audit SACL (Everyone, Read Property, Success). Reading it over LDAP writes 4662 with the object's GUID. Regular users never read a service account object; LDAP enumeration and BloodHound read every object. Machine accounts are excluded. Replace the GUID with the decoy's objectGUID.
+references:
+    - https://attack.mitre.org/techniques/T1087/002/
+author: hmm0214
+date: 2026-12-12
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1069.002
+logsource:
+    product: windows
+    service: security
+    definition: 'Requirements: Audit Directory Service Access (Success) and a SACL on the decoy object'
+detection:
+    selection:
+        EventID: 4662
+        ObjectName|contains: '52d4a0f6-8adf-4fca-8e87-53bee92d8d17'
+    filter_machine:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_machine
+falsepositives:
+    - An administrator opening the decoy object in a management tool
+level: high
+# Wazuh equivalent: rule 100509

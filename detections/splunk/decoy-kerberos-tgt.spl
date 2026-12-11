@@ -1,0 +1,1 @@
+source="WinEventLog:Security" (EventCode IN (4768, 4771)) TargetUserName="svc_sqlreport*"

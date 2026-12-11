@@ -1,15 +1,17 @@
 # Phase 5 — Detection engineering
 
 **Mục tiêu:** lấp các ô "có log nhưng không có alert" trong [attack matrix](../reports/attack-matrix.md) của Phase 4 bằng rule tự viết, có test và tài liệu.
-**Kết quả chính:** [detections/](../detections/) — 8 rule Wazuh, 7 rule Sigma, truy vấn Splunk sinh từ Sigma, 18 ca test.
+**Kết quả chính:** [detections/](../detections/) — 11 rule Wazuh (gồm 3 rule tài khoản mồi), 10 rule Sigma, truy vấn Splunk sinh từ Sigma, 25 ca test. Mọi rule đã bắn trên sự kiện thật.
 
-## 📍 Trạng thái (2026-12-10)
+## 📍 Trạng thái (2026-12-12)
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Rule Wazuh 100500–100520 | ✅ | [`configs/wazuh/manager/rules/soclab-ad-attacks.xml`](../configs/wazuh/manager/rules/soclab-ad-attacks.xml), deploy theo CHG-20261210-01 |
-| Bộ test tự động | ✅ 18/18 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
+| Bộ test tự động | ✅ 25/25 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
 | Sigma + Splunk | ✅ | [`detections/sigma/`](../detections/sigma/) (`sigma check` sạch), [`detections/splunk/`](../detections/splunk/) |
 | Chạy lại chuỗi tấn công Phase 4 | ✅ (2026-12-10) | 100500–100504 bắn trên tấn công thật; Defender 1116 về tới SIEM, không flood. 100505/100506 bị Defender chặn nên giữ mức kiểm bằng event bơm. [Kết quả](../reports/attack-matrix.md) |
+| Tài khoản mồi + rule 100507–100509 | ✅ (2026-12-12) | `svc_sqlreport` ([`configs/dc01/decoy-account.ps1`](../configs/dc01/decoy-account.ps1)), CHG-20261212-01. Bắn trên liệt kê LDAP/BloodHound, Kerberoasting, AS-REP roasting thật |
+| 100505 / 100506 trên sự kiện thật | ✅ (2026-12-12) | 100506 sửa lỗi bị rule gốc 60159 che; 100505/100504 bằng service `%COMSPEC%` trên DC01 |
 | Theo dõi FP một ngày bình thường | ⬜ | |
 
 ---
@@ -24,7 +26,10 @@
 | 100503 | 13 | Đăng nhập thành công từ IP vừa gây 60204 trong 10 phút (spraying trúng) | 4625 → 4624 | 60204 chỉ báo "nhiều lần sai", không nối với lần đúng |
 | 100504 | 13 | Service mới có binary là dòng lệnh (`%COMSPEC%`, `cmd /Q /c`, `\\127.0.0.1\`) | 7045 | 61138 chỉ L5 cho mọi service mới |
 | 100505 | 12 | `cmd.exe` có cha là `services.exe` | Sysmon 1 | Không có rule |
-| 100506 | 12 | Thêm thành viên vào nhóm đặc quyền | 4728 / 4732 / 4756 | Rule gốc L5 cho mọi nhóm |
+| 100506 | 12 | Thêm thành viên vào nhóm đặc quyền (chỉ thêm, ghi ai thêm ai) | 4728 / 4732 / 4756 | Rule gốc L5 cho mọi nhóm; rule theo SID (60159 Domain Admins…) báo "group changed" cho cả thêm lẫn gỡ, không nói ai |
+| 100507 | 13 | Hoạt động Kerberos (TGT, pre-auth lỗi) cho tài khoản mồi | 4768 / 4771 `svc_sqlreport` | Không có khái niệm tài khoản mồi trong rule gốc |
+| 100508 | 13 | Vé dịch vụ cho SPN của tài khoản mồi (mọi kiểu mã hoá) | 4769 `ServiceName=svc_sqlreport` | Như trên; bắt cả khi công cụ xin vé AES |
+| 100509 | 12 | Đọc object tài khoản mồi qua LDAP (liệt kê AD, BloodHound) | 4662 với objectGUID mồi (nhờ SACL) | Truy vấn LDAP không có log mặc định |
 | 100520 | 3 | Tuning: Edge tạo lại shortcut trên desktop chung | Sysmon 11 | 92207 L12 mỗi lần Edge cập nhật |
 
 Chi tiết từng rule (logic, cách test, FP đã biết, cách xử lý khi có alert): [detections/README.md](../detections/README.md).
@@ -66,12 +71,34 @@ sigma convert -t splunk -p sysmon -p splunk_windows detections/sigma/cmd-from-se
 ```
 Bản Splunk sinh ra nằm trong [`detections/splunk/`](../detections/splunk/): viết một lần, dùng cho SIEM khác.
 
-## 5. Chưa phủ được
+## 5. Tài khoản mồi (2026-12-12)
+
+Hai điểm mù cuối của Phase 4 (liệt kê LDAP/BloodHound, kẻ tấn công chọn mục tiêu roasting) không có log mặc định. Cách xử lý: một tài khoản **không ai dùng** nhưng trông hấp dẫn, nên mọi lần chạm vào nó đều là tấn công.
+
+| Thuộc tính của `svc_sqlreport` | Để làm gì | Event | Rule |
+|---|---|---|---|
+| SPN `MSSQLSvc/sqlrpt01.soclab.internal:1433` | Công cụ Kerberoasting xin vé cho mọi SPN | 4769 | 100508 |
+| Không cần pre-auth | Công cụ AS-REP roasting liệt kê và xin TGT | 4768 | 100507 |
+| SACL: Everyone, Read Property, Success | Liệt kê LDAP đọc object → DC ghi 4662 kèm objectGUID | 4662 | 100509 |
+| Mật khẩu ngẫu nhiên 64 ký tự, không lưu | Hash roast được cũng không crack được, mồi không thành cửa vào | — | — |
+
+Kết quả tấn công thật (kịch bản 04 và 05 từ KALI01, 2026-12-12): kẻ tấn công thấy `svc_sqlreport` trong cả danh sách kerberoastable lẫn không cần pre-auth; Wazuh có **100509 ×17** (đọc object), **100507** (AS-REP), **100508 ×2** (vé dịch vụ), cùng 100500/100501 cho các mục tiêu thật. Không có báo nhầm từ tài khoản máy; Administrator đọc object khi tạo mồi cũng sinh 4662 (đã ghi trong rule: đóng benign).
+
+## 6. Chưa phủ được
 
 | Kỹ thuật (dòng matrix) | Vì sao |
 |---|---|
-| Kiểm tra user qua Kerberos (2) | Audit lỗi Kerberos AS đã bật, nhưng lần chạy Phase 4 không thấy 4768 lỗi 0x6 hay 4771 cho tên không tồn tại. Kiểm lại ở lần chạy tới. |
-| Liệt kê LDAP / BloodHound (5) | Truy vấn LDAP không được log mặc định (event 1644 cần registry, rất ồn). Hướng khác: tài khoản mồi (honeytoken). |
+| Dò user qua Kerberos (2) | Kiểm lại 2026-12-12: 4 tên không tồn tại và 1 user thật cần pre-auth → DC01 **không ghi event nào** (không 4768 lỗi, không 4771), dù audit Failure đã bật. Chỉ bắt được ở tầng mạng: rule Suricata tự viết đếm `KRB-ERROR` mã 6 (`KDC_ERR_C_PRINCIPAL_UNKNOWN`) theo nguồn. OPNsense chỉ nạp rule tự viết qua shell của FW01 (đang tắt SSH) → chưa làm. Mồi bắt được bước kế tiếp (roasting/liệt kê). |
+
+## 7. Kiểm chứng trên sự kiện thật (2026-12-12)
+
+| Rule | Cách tạo sự kiện thật | Kết quả |
+|---|---|---|
+| 100506 | Tạo user test bị vô hiệu hoá, thêm vào Domain Admins, gỡ, xoá (bằng Administrator) | Lần 1: **không bắn**: rule gốc 60159 "Domain Admins Group Changed" (theo SID `-512`) khớp trước. Bộ test bơm không lộ lỗi vì event mẫu thiếu `TargetSid`. Sửa: 100506 làm con của các rule SID, chỉ bắn với 4728/4732/4756; test case thêm `TargetSid` + ca "gỡ khỏi nhóm". Lần 2: **100506 L12** khi thêm, 60159 khi gỡ |
+| 100505, 100504 | Service `SocTestSvc` binPath `%COMSPEC% /Q /c echo … > C:\Windows\Temp\…` trên DC01, start, xoá (đúng dấu vết smbexec để lại) | **100505 L12** (cmd.exe ← services.exe) và **100504 L13** |
+| 100507–100509 | Kịch bản 04, 05 từ KALI01 | Như mục 5 |
+
+Rút ra: test bơm event chỉ tốt bằng event mẫu. Event mẫu phải lấy từ sự kiện thật (đủ trường), nếu không rule gốc khớp trước sẽ không lộ ra.
 
 ## Sự cố trong phase này
 - [OPS-INC-20261210-01](../ops/incidents/OPS-INC-20261210-01.md): SIEM01 treo vì phiên logtest không được đóng (mỗi phiên giữ một bộ rule trong RAM, máy 6 GB không có swap). Phòng ngừa: [CHG-20261210-02](../ops/changes/CHG-20261210-02.md) (swap 2 GB, đổi mật khẩu OS).

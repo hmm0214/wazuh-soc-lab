@@ -1,0 +1,23 @@
+title: Service Ticket Requested For A Decoy Account
+id: 98f98ee7-3d09-44e5-83c8-dd823866d2d9
+status: test
+description: A Kerberos service ticket for the SPN of a decoy service account. Nothing in the domain talks to that service, so the request comes from a tool that asks for tickets for every SPN it finds (Kerberoasting), whatever the encryption type.
+references:
+    - https://attack.mitre.org/techniques/T1558/003/
+author: hmm0214
+date: 2026-12-12
+tags:
+    - attack.credential-access
+    - attack.t1558.003
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4769
+        ServiceName: 'svc_sqlreport'
+    condition: selection
+falsepositives:
+    - None expected; the account is never used
+level: high
+# Wazuh equivalent: rule 100508

@@ -73,3 +73,14 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - `impacket-wmiexec` treo vô hạn (firewall DC01 không mở cổng WMI động cho ATTACK) và **tiếp tục chạy ngầm** gây nhiễu log. `pkill -f wmiexec.py` tự diệt luôn shell chạy nó → dùng mẫu `[w]miexec`. Luôn bọc công cụ tấn công trong `timeout`.
   - Git Bash đổi `/home/kali/...` thành đường dẫn Windows khi truyền làm tham số → `MSYS_NO_PATHCONV=1`.
   - Python ghi `'\1'` trong heredoc ra ký tự điều khiển `\x01` → kiểm tra bằng `cat -A`.
+
+### 2026-12-12 — Phase 5–6: tài khoản mồi, kiểm chứng rule trên sự kiện thật, backfill SOAR
+- **Đã làm:** tạo tài khoản mồi `svc_sqlreport` trên DC01 (SPN giả, không cần preauth, SACL đọc → 4662) và rule 100507–100509 (TGT/AS-REP, service ticket, đọc LDAP object mồi). Bộ test rule 25/25. Chạy lại kịch bản 04/05 từ KALI01: cả ba rule mồi đều bắn. 100504/100505/100506 bắn trên sự kiện thật. Thêm Sigma + SPL cho ba rule mồi. Workflow SOAR: chặn trùng case khi chạy song song, enrichment lỗi không làm mất case, bỏ qua event test, tuỳ chọn gửi chat cho case High. `scripts/soar-backfill.py` đẩy lại alert phát sinh khi SOAR01 tắt: 53 alert → 10 case (#24–#33). Sơ đồ kiến trúc thêm SOAR01.
+- **Lỗi gặp & cách xử lý:**
+  - **100506 không bao giờ bắn trên sự kiện thật:** rule gốc theo SID nhóm (60154, 60159, …) khớp 4728 trước, vì sự kiện thật có `TargetSid`. Test injection thiếu trường này nên vẫn PASS. Sửa: 100506 làm con của các rule đó, test thêm `TargetSid`.
+  - **Liệt kê user qua Kerberos không để lại event** trên DC (KDC_ERR_C_PRINCIPAL_UNKNOWN không sinh 4768/4771). Cần rule mạng (Suricata KRB-ERROR code 6); chưa làm.
+  - **Đồng hồ DC01 nhảy qua lại sau khi suspend lâu:** VMware Tools đặt giờ host, w32time kéo về giờ cũ (Secure Time Seeding), lệch vượt `MaxPosPhaseCorrection` nên NTP từ chối sửa. WinRM trả 400 trong lúc nhảy. Sửa: tắt `UtilizeSslTimeData`, nới phase correction, peer NTP thủ công, resync (CHG-20261212-02).
+  - **SOAR01 sau resume:** docker-proxy nhận kết nối rồi reset → restart Docker, gỡ service `shuffle-workers`, restart orborus.
+  - **Case trùng:** Shuffle chạy nhiều execution song song, kiểm tra trùng trước khi tạo không đủ (7 case cho một 100509). Sửa: kiểm tra lại sau khi tạo, case có id nhỏ nhất thắng.
+  - **Mất case khi VirusTotal lỗi DNS:** exception trong enrichment làm hỏng cả execution → bọc try/except, ghi "unavailable".
+  - RAM không đủ cho WS01 cạnh FW01 + SIEM01 + DC01 + KALI01 → test 100505 chạy trên DC01. SOAR01 chạy riêng sau khi suspend DC01/FW01/KALI01.

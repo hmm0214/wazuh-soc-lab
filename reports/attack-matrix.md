@@ -50,11 +50,24 @@ The custom rules ([detections/](../detections/)) were deployed and the attack ch
 | 100502 | DCSync | gap | ✅ L14, 6 alerts | 4662 replication by `it.helpdesk` (non-DC) |
 | 100503 | Spraying that succeeded | gap (correlation) | ✅ L13 | 4624 `temp.contractor` from an IP that just failed many times |
 | 100504 | Service command payload (smbexec) | L5 only | ✅ L13, 4 alerts | 7045 services with `%COMSPEC%` payloads |
-| 100505 | cmd.exe ← services.exe | — | injection only | Defender blocked execution on DC01 before Sysmon logged a process; needs the WS01 lateral-movement run (smbexec succeeds there) |
-| 100506 | Member added to privileged group | — | injection only | Defender blocked the `net group "Domain Admins" … /add`, so no 4728 was produced — the backdoor account was never created |
+| 100505 | cmd.exe ← services.exe | — | injection only → ✅ live 2026-12-12 | Defender blocked execution on DC01 in Phase 4; verified with a service whose binary is `%COMSPEC% /Q /c …` (the smbexec artifact) |
+| 100506 | Member added to privileged group | — | injection only → ✅ live 2026-12-12 | Defender blocked the backdoor in Phase 4; verified with a disabled test account added to and removed from Domain Admins (first version was shadowed by stock 60159, fixed) |
 
 Two findings carried over from Phase 4 are now also confirmed fixed under a real attack:
 - **Defender 1116 reached the SIEM (62123 L12).** In Phase 4 these were among the ~95,000 dropped events; after the agent-buffer fix they arrive.
 - **No agent flood.** No 203/204 "events may be lost" during the whole re-run.
 
 Tuning note: 100503 fired 26 times, because every successful logon from the attacker IP within the 10-minute window matches (the later Kerberos/DCSync steps all authenticate from the same address). Worth collapsing to one alert per source IP per window in a later pass.
+
+## Decoy account follow-up (2026-12-12)
+
+Rows 2 and 5 had no default log. A decoy service account (`svc_sqlreport`: SPN, no pre-authentication, read-audit SACL, random 64-character password nobody holds) turns "an attacker picks a target" into events that are never legitimate. Scenarios 04 and 05 re-run from KALI01:
+
+| Rule | Technique | Before | Result | Evidence |
+|---|---|---|---|---|
+| 100509 | AD enumeration / BloodHound (row 5) | partial (NTLM logon only) | ✅ L12, 17 alerts | 4662 on the decoy's objectGUID by `temp.contractor` |
+| 100507 | AS-REP roasting of the decoy | — | ✅ L13 | 4768 `svc_sqlreport` from 10.10.40.10 |
+| 100508 | Kerberoasting of the decoy | — | ✅ L13, 2 alerts | 4769 `ServiceName=svc_sqlreport` |
+| — | User enumeration via Kerberos (row 2) | gap | ❌ still a gap | Re-checked: the DC writes **no event** for unknown names or pre-auth-required users. Needs a network rule (Suricata `KRB-ERROR` code 6 per source); not deployed |
+
+All 53 alerts at level ≥ 10 from this run were then sent to Shuffle through the Wazuh integration (SOAR01 was off during the attacks, see [soar/](../soar/)): **10 DFIR-IRIS cases**, one per incident.

@@ -65,6 +65,11 @@ of a raw alert.
    `SHUFFLE_WEBHOOK_URL` to `.env`, and runs a sample alert through it.
 3. `python scripts/setup-soar01-integration.py` — puts the `<integration>` block with that
    webhook into `ossec.conf` on SIEM01 (backup, config test, rollback on failure, restart).
+4. Optional chat alerts: set `CHAT_WEBHOOK_URL` in `.env` (Discord webhook, or Telegram
+   `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`) and re-run step 2. Every new
+   High case is posted there; duplicates are not.
+5. After a SOAR01 outage: `python scripts/soar-backfill.py --since <UTC> [--agent X] [--dry-run]`
+   sends the alerts raised meanwhile through the same Wazuh integration script.
 
 ## Playbooks
 
@@ -75,11 +80,11 @@ Exported workflow JSON lands here (`soar/workflows/`) once built, with secrets s
 
 ## Verify
 
-- Run `scripts/attack-scenarios/02-password-spray.sh` from KALI01 -> a Shuffle run fires,
-  an IRIS case appears with the AbuseIPDB enrichment, and a notification is sent.
+- Run `scripts/attack-scenarios/04-ad-enum.sh` and `05-kerberoast.sh` from KALI01 -> decoy and
+  Kerberoasting alerts -> one IRIS case per incident (and a chat message if configured).
 - EICAR on WS01 -> Defender 1116 -> IRIS case with the VirusTotal verdict.
 
-## Status (2026-12-11)
+## Status (2026-12-12)
 
 Deployed and verified end to end ([CHG-20261211-01](../ops/changes/CHG-20261211-01.md)):
 
@@ -93,5 +98,23 @@ Deployed and verified end to end ([CHG-20261211-01](../ops/changes/CHG-20261211-
 Deployment is scripted end to end: `setup-soar01.py` (stack), `setup-soar01-workflow.py`
 (workflow + webhook, `--test` posts a sample alert), `setup-soar01-integration.py` (Wazuh side).
 SOAR01 reaches AbuseIPDB / VirusTotal through FW01 with the existing SOC rules; no extra
-firewall rule was needed. Not done yet: chat notification (no channel chosen), and the AD
-attack scenarios against the pipeline (need DC01 + KALI01 next to SIEM01 + SOAR01).
+firewall rule was needed.
+
+**AD attack chain through the pipeline (2026-12-12).** The attacks ran while SOAR01 was off (not
+enough RAM for all five VMs), then the 53 alerts at level ≥ 10 from DC01 were sent with
+`soar-backfill.py`. The first pass exposed three workflow bugs, all fixed:
+
+| Bug | Effect | Fix |
+|---|---|---|
+| Duplicate check only before creating | Parallel executions opened 7 cases for one incident (100509) | Re-check after creating; lowest open case id wins, the extra case deletes itself |
+| Enrichment exceptions not caught | With no Internet, alerts carrying a hash (VirusTotal lookup) produced no case | Lookups are best effort: the error is written into the case |
+| 4662 has no `targetUserName` | Every decoy read folded into `...-na` | Fall back to `subjectUserName` |
+
+Second pass: **53 alerts → 10 cases**, one per incident (decoy enumeration, decoy roasting,
+Kerberoasting, AS-REP roasting, privileged group change, service payload, and one benign case
+for the admin's own WinRM sessions). Chat notification is implemented and waits for a
+`CHAT_WEBHOOK_URL`.
+
+**Resume after a long suspend:** ports 3001/443/5001 accept and then reset connections while
+every container shows "Up" (docker-proxy to bridge path broken). `systemctl restart docker`,
+then the worker fix above.

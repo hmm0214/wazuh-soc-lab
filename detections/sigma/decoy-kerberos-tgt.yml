@@ -1,0 +1,26 @@
+title: Kerberos TGT Activity For A Decoy Account
+id: b9d273e7-177a-4e40-b5a2-338e5882b374
+status: test
+description: A TGT request (or a failed pre-authentication) for a decoy service account. The decoy has no pre-authentication requirement and an SPN, so it looks like the best roasting target, but nothing legitimate uses it. Any Kerberos activity for it means someone is roasting or guessing passwords. Replace the account name with the decoys of the environment.
+references:
+    - https://attack.mitre.org/techniques/T1558/004/
+author: hmm0214
+date: 2026-12-12
+tags:
+    - attack.credential-access
+    - attack.t1558.004
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID:
+            - 4768
+            - 4771
+        TargetUserName|startswith: 'svc_sqlreport'
+    condition: selection
+falsepositives:
+    - None expected; the account is never used
+level: high
+# Wazuh equivalent: rule 100507
