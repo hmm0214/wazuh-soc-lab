@@ -11,7 +11,7 @@
 | Workflow triage | ✅ | [`soar/workflows/`](../soar/workflows/), dựng qua Shuffle API bằng [`scripts/setup-soar01-workflow.py`](../scripts/setup-soar01-workflow.py) |
 | Integration Wazuh → Shuffle (level ≥ 10) | ✅ | [`scripts/setup-soar01-integration.py`](../scripts/setup-soar01-integration.py), CHG-20261211-01 |
 | Kiểm chứng end-to-end | ✅ | Alert mẫu + alert thật (mục 4) |
-| Thông báo chat (Discord/Telegram) | 🟡 | Code xong (chỉ case High mới); chưa có webhook URL (`CHAT_WEBHOOK_URL`) |
+| Thông báo chat (Discord/Telegram) | ✅ (2026-12-12) | Kênh Discord; chỉ case High mới. Kiểm: case #36 (100510) → `chat: sent` (CHG-20261212-04) |
 | Chuỗi tấn công AD qua pipeline | ✅ (2026-12-12) | 53 alert ≥ L10 từ DC01 → 10 case IRIS (mục 5); sửa 3 lỗi workflow |
 
 ---
@@ -105,8 +105,9 @@ Lần chạy lại (xoá case của lần đầu): **53 alert → 10 case**, đ�
 | #27, #29 | 100508, 100507 | Kerberoasting và AS-REP roasting nhắm vào mồi |
 | #30, #31 | 60159, 100506 | Thêm/gỡ tài khoản test khỏi Domain Admins (phép thử có kế hoạch) |
 | #32, #33 | 100504, 100505 | Service chạy `%COMSPEC%` (phép thử có kế hoạch) |
+| #36 | 100510 L12 | Dò user qua Kerberos từ 10.10.40.10 (kịch bản 10); case High đầu tiên có tin nhắn Discord. Case #34 cùng alert ghi nhầm IP của DC (alert Suricata đi từ server về client) → sửa workflow lấy `dest_ip` cho 100510, xoá #34 |
+| #35 | 100300 L10 | ET "Possible GoldenPac Priv Esc in-use" cùng lúc với `GetNPUsers`: AS-REQ không kèm PAC khớp chữ ký; cùng nguồn với #36, không có khai thác MS14-068 → Benign TP, gộp với #36 |
 
 ## 6. Việc còn lại
-- Thông báo chat: cần tạo webhook (Discord hoặc Telegram bot), ghi `CHAT_WEBHOOK_URL` vào `.env`, chạy lại `setup-soar01-workflow.py`.
 - Tuning 92151 cho phiên WinRM quản trị (Sysmon 7 không có IP nguồn: cần tương quan với 4624 logon type 3 từ 10.10.30.1).
 - Theo dõi số case/ngày; nâng ngưỡng hoặc lọc theo nhóm rule nếu ồn.

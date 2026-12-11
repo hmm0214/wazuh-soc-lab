@@ -112,8 +112,9 @@ enough RAM for all five VMs), then the 53 alerts at level ≥ 10 from DC01 were 
 
 Second pass: **53 alerts → 10 cases**, one per incident (decoy enumeration, decoy roasting,
 Kerberoasting, AS-REP roasting, privileged group change, service payload, and one benign case
-for the admin's own WinRM sessions). Chat notification is implemented and waits for a
-`CHAT_WEBHOOK_URL`.
+for the admin's own WinRM sessions). Chat notification is live on a Discord channel (2026-12-12):
+the Kerberos user-enumeration case (100510) posted its message; the case uses the Suricata
+`dest_ip` as the actor, because that alert is raised on the KDC's answer to the client.
 
 **Resume after a long suspend:** ports 3001/443/5001 accept and then reset connections while
 every container shows "Up" (docker-proxy to bridge path broken). `systemctl restart docker`,

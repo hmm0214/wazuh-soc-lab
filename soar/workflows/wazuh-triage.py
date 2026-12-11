@@ -28,7 +28,9 @@ IRIS_KEY = "$iris_api_key"
 CHAT = "$chat_webhook"
 # Phase 5 AD detections and decoy-account rules: always High.
 HIGH_RULES = {"100500", "100501", "100502", "100503", "100504", "100505", "100506",
-              "100507", "100508", "100509"}
+              "100507", "100508", "100509", "100510"}
+# Rules on a server's answer (Suricata alert from server to client): the actor is the destination.
+ACTOR_IS_DEST = {"100510"}
 
 body = json.loads(r'''$exec''')
 a = body.get("all_fields", body)          # the shuffle integration wraps the alert
@@ -46,6 +48,8 @@ if computer.startswith("RULETEST-"):
 rid = str(rule.get("id", ""))
 level = int(rule.get("level", 0))
 src = ed.get("ipAddress") or data.get("srcip") or data.get("src_ip") or ""
+if rid in ACTOR_IS_DEST and data.get("dest_ip"):
+    src = data["dest_ip"]
 if src in ("-", "::1", "127.0.0.1"):
     src = ""
 # 4662 (object access) names the actor in subjectUserName and has no targetUserName.
