@@ -1,19 +1,20 @@
 # Phase 5 — Detection engineering
 
 **Mục tiêu:** lấp các ô "có log nhưng không có alert" trong [attack matrix](../reports/attack-matrix.md) của Phase 4 bằng rule tự viết, có test và tài liệu.
-**Kết quả chính:** [detections/](../detections/) — 12 rule Wazuh (gồm 3 rule tài khoản mồi và 100510 dựa trên Suricata), 1 rule Suricata riêng, 10 rule Sigma, truy vấn Splunk sinh từ Sigma, 25 ca test. Mọi rule đã bắn trên sự kiện thật.
+**Kết quả chính:** [detections/](../detections/) — 14 rule phát hiện Wazuh (gồm 3 rule tài khoản mồi, 100510/100511 dựa trên Suricata) + 6 rule tuning, 2 rule Suricata riêng, 11 rule Sigma, truy vấn Splunk sinh từ Sigma, 34 ca test. Mọi rule đã bắn trên sự kiện thật.
 
 ## 📍 Trạng thái (2026-12-12)
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Rule Wazuh 100500–100520 | ✅ | [`configs/wazuh/manager/rules/soclab-ad-attacks.xml`](../configs/wazuh/manager/rules/soclab-ad-attacks.xml), deploy theo CHG-20261210-01 |
-| Bộ test tự động | ✅ 25/25 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
+| Bộ test tự động | ✅ 34/34 | [`tests/wazuh/ad-attacks.json`](../tests/wazuh/ad-attacks.json) + [`scripts/wazuh-ruletest.py`](../scripts/wazuh-ruletest.py) |
 | Sigma + Splunk | ✅ | [`detections/sigma/`](../detections/sigma/) (`sigma check` sạch), [`detections/splunk/`](../detections/splunk/) |
 | Chạy lại chuỗi tấn công Phase 4 | ✅ (2026-12-10) | 100500–100504 bắn trên tấn công thật; Defender 1116 về tới SIEM, không flood. 100505/100506 bị Defender chặn nên giữ mức kiểm bằng event bơm. [Kết quả](../reports/attack-matrix.md) |
 | Tài khoản mồi + rule 100507–100509 | ✅ (2026-12-12) | `svc_sqlreport` ([`configs/dc01/decoy-account.ps1`](../configs/dc01/decoy-account.ps1)), [CHG-20261212-01](../ops/changes/CHG-20261212-01.md). Bắn trên liệt kê LDAP/BloodHound, Kerberoasting, AS-REP roasting thật |
 | Dò user qua Kerberos: Suricata sid 1000510 + rule 100510 | ✅ (2026-12-12) | [`soclab-local.rules`](../configs/opnsense/suricata/soclab-local.rules), [CHG-20261212-03](../ops/changes/CHG-20261212-03.md). Đòn thật từ KALI01 → 100510 L12 |
 | 100505 / 100506 trên sự kiện thật | ✅ (2026-12-12) | 100506 sửa lỗi bị rule gốc 60159 che; 100505/100504 bằng service `%COMSPEC%` trên DC01 |
-| Theo dõi FP một ngày bình thường | ⬜ | |
+| Rà soát báo nhầm (7 ngày) | ✅ (2026-12-12) | [`scripts/wazuh-fp-review.py`](../scripts/wazuh-fp-review.py), [báo cáo](../reports/false-positive-review-2026-12-12.md): tuning 100521–100523, 100312, 100530; WinRM từ ngoài vùng SOC → 100511 |
+| Atomic Red Team trên WS01 | ✅ (2026-12-12) | 6 kỹ thuật, [báo cáo](../reports/atomic-red-team-ws01.md); điểm mù scheduled task → 100524 |
 
 ---
 
@@ -32,7 +33,10 @@
 | 100508 | 13 | Vé dịch vụ cho SPN của tài khoản mồi (mọi kiểu mã hoá) | 4769 `ServiceName=svc_sqlreport` | Như trên; bắt cả khi công cụ xin vé AES |
 | 100509 | 12 | Đọc object tài khoản mồi qua LDAP (liệt kê AD, BloodHound) | 4662 với objectGUID mồi (nhờ SACL) | Truy vấn LDAP không có log mặc định |
 | 100510 | 12 | Dò user qua Kerberos: Suricata sid 1000510 (5 lần KRB-ERROR 6 tới một client trong 60 s) | Suricata EVE từ FW01 | DC **không ghi event** cho tên không tồn tại; chỉ thấy trên mạng |
+| 100511 | 12 | WinRM (5985/5986) vào CORP từ ngoài vùng SOC: Suricata sid 1000511 | Suricata EVE từ FW01 | Log host của phiên WinRM không có IP nguồn |
+| 100524 | 10 | `schtasks /create` có `/tr` chạy shell/script host | Sysmon 1 | Chỉ 92154 L4 (nạp taskschd.dll) |
 | 100520 | 3 | Tuning: Edge tạo lại shortcut trên desktop chung | Sysmon 11 | 92207 L12 mỗi lần Edge cập nhật |
+| 100521–100523, 100312, 100530 | 3–8 | Tuning sau rà soát báo nhầm (WinRM quản trị, file thử chính sách PowerShell, sdbinst định kỳ, gói agent cũ sau suspend, veth Docker) | — | [Báo cáo](../reports/false-positive-review-2026-12-12.md) |
 
 Chi tiết từng rule (logic, cách test, FP đã biết, cách xử lý khi có alert): [detections/README.md](../detections/README.md).
 

@@ -43,7 +43,7 @@ Một trigger Webhook và một bước `execute_python` (app Shuffle Tools có 
 3. Priority **High** khi: rule tự viết 100500–100509, level ≥ 12, AbuseIPDB ≥ 50, hoặc VirusTotal ≥ 3 engine độc; còn lại **Medium**.
 4. Case IRIS với `case_soc_id = wazuh-<rule>-<host>-<ip|tài khoản>` (tài khoản: `targetUserName`, nếu không có thì `subjectUserName` như ở 4662). Đã có case **đang mở** cùng khóa → không tạo mới. Shuffle chạy nhiều execution song song, nên sau khi tạo, workflow kiểm tra lại: có case cùng khóa với id nhỏ hơn thì xoá case vừa tạo (mọi execution song song đều ra cùng một kết quả).
 5. Enrichment là **best effort**: tra cứu lỗi (không ra Internet, API lỗi, hết quota) được ghi vào case, không làm mất case.
-6. Event của bộ test rule (`RULETEST-*`) bị bỏ qua. Case High mới (không phải trùng) → tin nhắn tới `CHAT_WEBHOOK_URL` (Discord webhook hoặc Telegram `sendMessage`) nếu đã cấu hình.
+6. Event của bộ test rule (`RULETEST-*`) và kết quả quét lỗ hổng (nhóm `vulnerability-detector`, một alert cho mỗi CVE: 1.659 alert trong một phút khi quét DC01) bị bỏ qua. Case High mới (không phải trùng) → tin nhắn tới `CHAT_WEBHOOK_URL` (Discord webhook hoặc Telegram `sendMessage`) nếu đã cấu hình.
 
 Key API (AbuseIPDB, VirusTotal, IRIS) là **workflow variable** trong Shuffle, không nằm trong git; bản export [`wazuh-alert-triage.json`](../soar/workflows/wazuh-alert-triage.json) để trống giá trị.
 
@@ -67,7 +67,7 @@ Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 | IRIS không khởi động | Bản mới dùng `.env.example`, bắt buộc `IRIS_SECRET_KEY`, `IRIS_SECURITY_PASSWORD_SALT`; nginx cần cert | `setup.sh` sinh secret + cert tự ký (SAN 10.10.30.20) |
 | SOAR01 treo, SSH không phản hồi | `docker-compose.yml` của Shuffle ghi cứng heap OpenSearch 3 GB (RSS 3,6 GB trên VM 4 GB); giá trị trong `.env` không ghi đè được | Sửa heap 768 MB trong compose, VM 6 GB |
 | Workflow kẹt `EXECUTING` sau reboot | Service `shuffle-workers` cũ trong swarm không nhận việc ("Worker dispatch timeout") | `docker service rm shuffle-workers`, restart `shuffle-orborus` |
-| SOAR01 resume sau nhiều giờ suspend: cổng 3001/443/5001 nhận kết nối rồi reset, container vẫn "Up" | Đường docker-proxy → bridge hỏng sau resume | `systemctl restart docker`, rồi cách xử lý worker ở dòng trên. **Tự động hoá** (CHG-20261212-05): timer `soar-watchdog` mỗi phút kiểm Shuffle/IRIS, hỏng 2 lần liền thì tự sửa; thử suspend/resume → tự chạy lại sau 2,5 phút |
+| SOAR01 resume sau nhiều giờ suspend: cổng 3001/443/5001 nhận kết nối rồi reset, container vẫn "Up" | Đường docker-proxy → bridge hỏng sau resume | `systemctl restart docker`, rồi cách xử lý worker ở dòng trên. **Tự động hoá** (CHG-20261212-05): timer `soar-watchdog` mỗi phút kiểm Shuffle/IRIS, hỏng 2 lần liền thì tự sửa; thử suspend/resume → tự chạy lại sau 2,5 phút; lần resume sau đó tự sửa sau ~3 phút |
 | `wazuh-manager` dừng ~1 phút khi chèn integration | Regex trích block lấy cả phần chú thích của file mẫu; script vẫn restart dù `wazuh-analysisd -t` lỗi | Khôi phục backup; script bỏ chú thích trước khi trích, lỗi kiểm tra → tự rollback, không restart |
 
 ## 4. Kiểm chứng

@@ -96,3 +96,12 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
 ### 2026-12-12 — Phase 6: watchdog cho SOAR01
 - **Đã làm:** timer systemd `soar-watchdog` mỗi phút kiểm Shuffle/IRIS; hỏng 2 lần liền thì restart Docker, gỡ `shuffle-workers`, restart orborus (tối đa 1 lần/10 phút). Thử suspend/resume: tự chạy lại sau 2,5 phút (CHG-20261212-05).
 - **Lỗi gặp & cách xử lý:** lỗi mạng Docker sau resume lặp lại 3/3 lần → sửa tay lần thứ ba thì nên tự động hoá. Không dùng script resume của VMware Tools vì nó không chạy khi suspend cứng.
+
+### 2026-12-12 — Việc nhỏ còn lại: SSH khoá, rà soát báo nhầm, Atomic Red Team
+- **Đã làm:** SSH FW01 chỉ bằng khoá. Rà soát 7 ngày alert (`wazuh-fp-review.py`): 5 nguồn nhiễu → tuning hẹp, mỗi tuning có ca test âm; WinRM: chuyển câu hỏi "ai kết nối" sang mạng (Suricata 1000511 → 100511). Atomic Red Team 6 kỹ thuật trên WS01: 5 có alert, scheduled task là điểm mù → 100524. Test 34/34 (CHG-20261212-06).
+- **Lỗi gặp & cách xử lý:**
+  - 4624 của WinRM qua NTLM có `IpAddress = -`, Sysmon 7 không có IP → không thể phân biệt admin và kẻ tấn công trên host; dùng rule mạng.
+  - WinRM từ ATTACK bị firewall Windows của DC01 chặn (GPO chỉ mở cho SOC) → rule Suricata bắt SYN thay vì phiên đã thiết lập.
+  - Execution policy của WS01 chặn module → `Set-ExecutionPolicy -Scope Process Bypass` chỉ cho phiên chạy.
+  - Bản master của Atomic Red Team không còn `T1070.001.yaml` (404) → bỏ qua.
+  - Defender chặn 3 bài theo dòng lệnh ("Access is denied" khi khởi tạo tiến trình) nhưng cả 3 vẫn lên SIEM.

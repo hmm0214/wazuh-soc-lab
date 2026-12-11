@@ -11,9 +11,9 @@ Each detection has three forms:
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
 | Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
 
-Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (25 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
+Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (34 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
+Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
 
 ## Summary
 
@@ -30,6 +30,8 @@ Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100508 | 13 | Service ticket for the decoy account's SPN | T1558.003 | DC Security 4769 | decoy (row 6) |
 | 100509 | 12 | Decoy account object read over LDAP | T1087.002, T1069.002 | DC Security 4662 (SACL on the decoy) | 5 |
 | 100510 | 12 | Kerberos user enumeration (Suricata sid 1000510) | T1087.002, T1589.002 | FW01 Suricata EVE (KRB-ERROR 6) | 2 |
+| 100511 | 12 | WinRM attempt into CORP from outside the SOC zone (Suricata sid 1000511) | T1021.006 | FW01 Suricata EVE | source of WinRM sessions (host logs have none) |
+| 100524 | 10 | Scheduled task created that runs a shell or script host | T1053.005 | Sysmon 1 | Atomic Red Team T1053.005-2 gap |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules
@@ -89,6 +91,28 @@ Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 - **Known false positives:** a misconfigured service or script retrying a deleted account. Check the client: a server with one repeated name is a stale credential, a client with many different names is enumeration.
 - **Blind spot:** only traffic crossing FW01 (ATTACK/DMZ → CORP). A CORP host querying DC01 directly is not inspected.
 - **Response:** the client IP is doing reconnaissance without credentials: check what it did next (AS-REP roasting 100500/100507, spraying 60204/100503), block or isolate it.
+
+### 100511 · WinRM into CORP from outside the management zone
+- **Logic:** Suricata sid 1000511 on FW01: TCP SYN to 10.10.10.0/24 ports 5985/5986 from any address outside 10.10.30.0/24, one alert per source/destination per 10 minutes. Matches the attempt, so it fires while the DC01 host firewall (GPO "SOC - WinRM from SOC zone") drops it, and keeps working if that rule is ever widened.
+- **Why:** the host events of a WinRM session carry no source address (Sysmon 7 in `wsmprovhost`; 4624 over NTLM has `IpAddress = -`), so 92151 for `wsmprovhost` was tuned to 100521 and the source question moved to the network.
+- **Test:** `11-winrm-from-attack.sh` (netexec winrm from KALI01) → 100511 L12; admin sessions from the SOC zone → no alert.
+- **Blind spot:** WinRM between CORP hosts does not cross FW01.
+
+### 100524 · Scheduled task that runs a shell or script host
+- **Logic:** Sysmon 1 for `schtasks.exe` with `/create` and a `/tr` action that is cmd, PowerShell, pwsh, wscript, cscript, mshta, rundll32, regsvr32, certutil or bitsadmin. Child of 61603 and of 92032/92052 (cmd-related rules that can claim the event). Sigma: [schtasks-shell-action.yml](sigma/schtasks-shell-action.yml).
+- **Test:** 2 injection cases; Atomic Red Team T1053.005-2 on WS01 ([report](../reports/atomic-red-team-ws01.md)) raised only 92154 L4 before, 100524 L10 after.
+- **Known false positives:** installers that register a maintenance task running a script.
+
+### Tuning from the false-positive review (2026-12-12)
+[Report](../reports/false-positive-review-2026-12-12.md), tool: `scripts/wazuh-fp-review.py`.
+
+| Rule | Level | Tuned from | Only when |
+|---|---|---|---|
+| 100521 | 8 | 92151 L12 | `wsmprovhost.exe` (PowerShell Remoting session host) |
+| 100522 | 3 | 92201 / 92205 L9, 92213 L15 | `__PSScriptPolicyTest_<8>.<3>.ps1` in a temp folder |
+| 100523 | 3 | 92058 L12 | `sdbinst.exe -m -bg` started by svchost |
+| 100312 | 3 | 87701 / 100311 | firewall drop of agent traffic to SIEM01:1514 (stale TCP state after suspend); no longer counted by 87702 |
+| 100530 | 3 | 80710 L10 | Docker interfaces (`veth*`, `docker0`, `br-*`) entering promiscuous mode |
 
 ### 100520 · Tuning: Edge shortcut
 - **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.

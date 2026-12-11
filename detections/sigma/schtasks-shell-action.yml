@@ -1,0 +1,43 @@
+title: Scheduled Task Created That Runs A Shell Or Script Host
+id: 6f0d7a52-3c41-4b8e-9d2a-b7e4c1f05a93
+status: test
+description: schtasks.exe /create whose task action (/tr) is a shell, script host or LOLBin. Admin tasks usually point at a program file; a task that starts cmd, PowerShell, mshta or rundll32 is a common persistence and execution form (Atomic Red Team T1053.005-2 raised only a low-level module-load alert before this rule).
+references:
+    - https://attack.mitre.org/techniques/T1053/005/
+author: hmm0214
+date: 2026-12-12
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\schtasks.exe'
+    selection_create:
+        CommandLine|contains:
+            - '/create'
+            - '-create'
+    selection_tr:
+        CommandLine|contains:
+            - '/tr'
+            - '-tr'
+    selection_action:
+        CommandLine|contains:
+            - 'cmd'
+            - 'powershell'
+            - 'pwsh'
+            - 'wscript'
+            - 'cscript'
+            - 'mshta'
+            - 'rundll32'
+            - 'regsvr32'
+            - 'certutil'
+            - 'bitsadmin'
+    condition: all of selection_*
+falsepositives:
+    - Software installers that register a maintenance task running a script
+level: medium
+# Wazuh equivalent: rule 100524 (Sysmon event 1)

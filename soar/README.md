@@ -123,3 +123,7 @@ Automated: a watchdog timer ([configs/soar01/watchdog/](../configs/soar01/watchd
 checks in a row, restarts Docker, removes `shuffle-workers` and restarts orborus (at most once per
 10 minutes). Test 2026-12-12: suspend/resume → repaired by itself 2.5 minutes after resume.
 Log: `journalctl -t soar-watchdog`.
+
+**Vulnerability findings** (group `vulnerability-detector`, one alert per CVE per host, 1,659 in
+one minute for a DC01 scan) are skipped by the workflow: they belong to vulnerability management,
+and each would be a Shuffle run ([false-positive review](../reports/false-positive-review-2026-12-12.md)).

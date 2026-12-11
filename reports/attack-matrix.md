@@ -71,3 +71,10 @@ Rows 2 and 5 had no default log. A decoy service account (`svc_sqlreport`: SPN, 
 | 100510 | User enumeration via Kerberos (row 2) | gap | ✅ L12 (network) | The DC writes **no event** for unknown names or pre-auth-required users. Suricata sid 1000510 on FW01 (KRB-ERROR 6, 5 per client in 60 s) → Wazuh 100510; scenario 10 (12 names, 4 real) raised it in the same second (CHG-20261212-03) |
 
 All 53 alerts at level ≥ 10 from this run were then sent to Shuffle through the Wazuh integration (SOAR01 was off during the attacks, see [soar/](../soar/)): **10 DFIR-IRIS cases**, one per incident.
+
+## Endpoint tests and WinRM follow-up (2026-12-12)
+
+| Test | Before | Result | Evidence |
+|---|---|---|---|
+| Atomic Red Team, 6 techniques on WS01 ([report](atomic-red-team-ws01.md)) | — | 5 alerted (4 at L12, 3 of them Defender blocks), scheduled task was a gap → **100524** L10 | Live re-run of T1053.005-2 |
+| WinRM from KALI01 to DC01 (`11-winrm-from-attack.sh`) | host events only, no source address; 92151 fired for every admin session too | ✅ **100511** L12 (Suricata sid 1000511); admin sessions → 100521 L8 | DC01 host firewall drops WinRM from ATTACK; the attempt is still reported |
