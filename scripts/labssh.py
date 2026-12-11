@@ -1,6 +1,6 @@
 """Run a command on a lab Linux host over SSH, with credentials from ../.env.
 
-usage: python labssh.py HOST "command"          HOST = web01 | siem01 | kali01 | soar01
+usage: python labssh.py HOST "command"          HOST = web01 | siem01 | kali01 | soar01 | fw01
        python labssh.py HOST -f script.sh       (runs the script with sudo bash)
        python labssh.py HOST --put LOCAL REMOTE
 Commands starting with 'sudo ' get the password on stdin (sudo -S), only if sudo needs one.
@@ -15,7 +15,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOSTS = {"web01": ("10.10.20.10", "WEB01_USER", "WEB01_PASSWORD"),
          "siem01": ("10.10.30.10", "WAZUH_OS_USER", "WAZUH_OS_PASSWORD"),
          "kali01": ("10.10.40.10", "KALI01_USER", "KALI01_PASSWORD"),
-         "soar01": ("10.10.30.20", "SOAR01_USER", "SOAR01_PASSWORD")}
+         "soar01": ("10.10.30.20", "SOAR01_USER", "SOAR01_PASSWORD"),
+         # FW01 (OPNsense): SSH listens on LAN/SOC only, see scripts/opnsense-ssh.py
+         "fw01": ("10.10.30.254", None, "OPNSENSE_ROOT_PASSWORD")}
 
 
 def env() -> dict:
@@ -32,7 +34,7 @@ def connect(host: str):
     e = env()
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(ip, username=e[uk], password=e[pk], timeout=15, allow_agent=False, look_for_keys=False)
+    c.connect(ip, username=e[uk] if uk else "root", password=e[pk], timeout=15, allow_agent=False, look_for_keys=False)
     return c, e[pk]
 
 

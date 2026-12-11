@@ -1,0 +1,8 @@
+# SOC lab local Suricata rules (FW01). Deployed by scripts/opnsense-local-rules.py to
+# /usr/local/etc/suricata/rules/soclab-local.rules. SIDs 1000500-1000599 belong to this lab.
+#
+# Kerberos user enumeration (kerbrute userenum, nmap krb5-enum-users, GetNPUsers -usersfile).
+# The DC writes no Security event for an AS-REQ naming an unknown user, so the only trace is on
+# the wire: the KDC answers KRB-ERROR 6 (KDC_ERR_C_PRINCIPAL_UNKNOWN). One unknown name is a typo;
+# five in a minute to the same client is someone testing a name list. One alert per client per minute.
+alert krb5 any 88 -> any any (msg:"SOCLAB Kerberos user enumeration: repeated KDC_ERR_C_PRINCIPAL_UNKNOWN"; flow:to_client; krb5_err_code:6; threshold:type both, track by_dst, count 5, seconds 60; classtype:attempted-recon; metadata:mitre_technique_id T1087.002; sid:1000510; rev:1;)

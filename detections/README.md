@@ -6,13 +6,14 @@ Each detection has three forms:
 
 | Form | Where | Used for |
 |---|---|---|
-| Wazuh rule (deployed) | [configs/wazuh/manager/rules/soclab-ad-attacks.xml](../configs/wazuh/manager/rules/soclab-ad-attacks.xml) | Alerting in this lab |
+| Wazuh rule (deployed) | [configs/wazuh/manager/rules/soclab-ad-attacks.xml](../configs/wazuh/manager/rules/soclab-ad-attacks.xml) (100510: [soclab-suricata.xml](../configs/wazuh/manager/rules/soclab-suricata.xml)) | Alerting in this lab |
+| Suricata rule (network) | [configs/opnsense/suricata/soclab-local.rules](../configs/opnsense/suricata/soclab-local.rules) | Techniques with no host log (100510); no Sigma form, Sigma has no network-signature rules |
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
 | Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
 
 Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (25 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100509 on 2026-12-12 (decoy account, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
+Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
 
 ## Summary
 
@@ -28,6 +29,7 @@ Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100507 | 13 | Kerberos TGT activity for the decoy account | T1558.004, T1110 | DC Security 4768 / 4771 | decoy (rows 3, 4) |
 | 100508 | 13 | Service ticket for the decoy account's SPN | T1558.003 | DC Security 4769 | decoy (row 6) |
 | 100509 | 12 | Decoy account object read over LDAP | T1087.002, T1069.002 | DC Security 4662 (SACL on the decoy) | 5 |
+| 100510 | 12 | Kerberos user enumeration (Suricata sid 1000510) | T1087.002, T1589.002 | FW01 Suricata EVE (KRB-ERROR 6) | 2 |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules
@@ -81,6 +83,13 @@ Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 - **Known false positives:** an administrator opening the decoy object (seen when the script reads it back). Close as benign against the admin's ticket.
 - **Response:** the account that read or requested tickets for the decoy is compromised or misused: find its logons (4624, source IP), reset its password, look for the next step (spraying, roasting cracked offline, lateral movement).
 
+### 100510 · Kerberos user enumeration
+- **Logic:** the DC writes no Security event for an AS-REQ naming an unknown user, so the detection sits on the network. Suricata sid 1000510 on FW01 ([soclab-local.rules](../configs/opnsense/suricata/soclab-local.rules)): KRB-ERROR 6 (`KDC_ERR_C_PRINCIPAL_UNKNOWN`) from port 88, 5 to the same client within 60 s, one alert per client per minute. Wazuh 100510 raises the Suricata alert (classtype `attempted-recon`, severity 2 → 100301 L7) to level 12. Deployed with `scripts/opnsense-local-rules.py` (needs SSH on FW01, CHG-20261212-03).
+- **Test:** `10-kerberos-userenum.sh` (nmap `krb5-enum-users` + `GetNPUsers -usersfile`, 12 names, 4 real). Live 2026-12-12: 4 users found by the attacker, Suricata sid 1000510 and Wazuh 100510 L12 in the same second.
+- **Known false positives:** a misconfigured service or script retrying a deleted account. Check the client: a server with one repeated name is a stale credential, a client with many different names is enumeration.
+- **Blind spot:** only traffic crossing FW01 (ATTACK/DMZ → CORP). A CORP host querying DC01 directly is not inspected.
+- **Response:** the client IP is doing reconnaissance without credentials: check what it did next (AS-REP roasting 100500/100507, spraying 60204/100503), block or isolate it.
+
 ### 100520 · Tuning: Edge shortcut
 - **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.
 
@@ -88,4 +97,4 @@ Status: 25/25 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 
 | Matrix row | Why |
 |---|---|
-| 2 · User validation via Kerberos | Re-checked 2026-12-12: the DC writes no event at all for unknown names (`KDC_ERR_C_PRINCIPAL_UNKNOWN`) or for real users that require pre-auth, although Kerberos AS failure auditing is on. Only the network sees it: a Suricata rule counting `KRB-ERROR` code 6 per source. OPNsense loads custom rules only through the FW01 shell, which is not enabled. The decoy catches the next step. |
+| — | Every Phase 4 row now has an alert. Remaining limits: the LDAP enumeration alert depends on the attacker reading the decoy object; user enumeration is seen only when it crosses FW01. |

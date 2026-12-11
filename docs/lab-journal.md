@@ -84,3 +84,11 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - **Case trùng:** Shuffle chạy nhiều execution song song, kiểm tra trùng trước khi tạo không đủ (7 case cho một 100509). Sửa: kiểm tra lại sau khi tạo, case có id nhỏ nhất thắng.
   - **Mất case khi VirusTotal lỗi DNS:** exception trong enrichment làm hỏng cả execution → bọc try/except, ghi "unavailable".
   - RAM không đủ cho WS01 cạnh FW01 + SIEM01 + DC01 + KALI01 → test 100505 chạy trên DC01. SOAR01 chạy riêng sau khi suspend DC01/FW01/KALI01.
+
+### 2026-12-12 — Phase 5: rule mạng cho dò user qua Kerberos
+- **Đã làm:** bật SSH trên FW01 (chỉ nghe ở SOC) bằng `scripts/opnsense-ssh.py`; rule Suricata riêng sid 1000510 (5 lần KRB-ERROR 6 tới một client trong 60 s) đẩy bằng `scripts/opnsense-local-rules.py`; rule Wazuh 100510 L12. Kịch bản 10 từ KALI01 (12 tên, 4 tồn tại) → Suricata + 100510 cùng giây. Mọi dòng matrix Phase 4 giờ đều có alert (CHG-20261212-03).
+- **Lỗi gặp & cách xử lý:**
+  - Trang Administration của OPNsense là form cũ: lưu là ghi lại **mọi** trường. Script đọc giá trị hiện tại của cả trang, chỉ đổi phần SSH, rồi so config trước/sau.
+  - Bộ tải rule của OPNsense chỉ nhận URL http/https → đặt file `.rules` thẳng vào thư mục rule; `installRules.py` nạp mọi `*.rules`, bộ cập nhật chỉ xoá bộ rule có trong cấu hình.
+  - Shell root của OPNsense là csh: `2>/dev/null` lỗi.
+  - Rule con của 100301 phải đặt trong `soclab-suricata.xml`: Wazuh nạp file rule theo thứ tự tên.

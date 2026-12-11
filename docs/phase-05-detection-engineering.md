@@ -1,7 +1,7 @@
 # Phase 5 — Detection engineering
 
 **Mục tiêu:** lấp các ô "có log nhưng không có alert" trong [attack matrix](../reports/attack-matrix.md) của Phase 4 bằng rule tự viết, có test và tài liệu.
-**Kết quả chính:** [detections/](../detections/) — 11 rule Wazuh (gồm 3 rule tài khoản mồi), 10 rule Sigma, truy vấn Splunk sinh từ Sigma, 25 ca test. Mọi rule đã bắn trên sự kiện thật.
+**Kết quả chính:** [detections/](../detections/) — 12 rule Wazuh (gồm 3 rule tài khoản mồi và 100510 dựa trên Suricata), 1 rule Suricata riêng, 10 rule Sigma, truy vấn Splunk sinh từ Sigma, 25 ca test. Mọi rule đã bắn trên sự kiện thật.
 
 ## 📍 Trạng thái (2026-12-12)
 | Hạng mục | Trạng thái | Ghi chú |
@@ -11,6 +11,7 @@
 | Sigma + Splunk | ✅ | [`detections/sigma/`](../detections/sigma/) (`sigma check` sạch), [`detections/splunk/`](../detections/splunk/) |
 | Chạy lại chuỗi tấn công Phase 4 | ✅ (2026-12-10) | 100500–100504 bắn trên tấn công thật; Defender 1116 về tới SIEM, không flood. 100505/100506 bị Defender chặn nên giữ mức kiểm bằng event bơm. [Kết quả](../reports/attack-matrix.md) |
 | Tài khoản mồi + rule 100507–100509 | ✅ (2026-12-12) | `svc_sqlreport` ([`configs/dc01/decoy-account.ps1`](../configs/dc01/decoy-account.ps1)), CHG-20261212-01. Bắn trên liệt kê LDAP/BloodHound, Kerberoasting, AS-REP roasting thật |
+| Dò user qua Kerberos: Suricata sid 1000510 + rule 100510 | ✅ (2026-12-12) | [`soclab-local.rules`](../configs/opnsense/suricata/soclab-local.rules), CHG-20261212-03. Đòn thật từ KALI01 → 100510 L12 |
 | 100505 / 100506 trên sự kiện thật | ✅ (2026-12-12) | 100506 sửa lỗi bị rule gốc 60159 che; 100505/100504 bằng service `%COMSPEC%` trên DC01 |
 | Theo dõi FP một ngày bình thường | ⬜ | |
 
@@ -30,6 +31,7 @@
 | 100507 | 13 | Hoạt động Kerberos (TGT, pre-auth lỗi) cho tài khoản mồi | 4768 / 4771 `svc_sqlreport` | Không có khái niệm tài khoản mồi trong rule gốc |
 | 100508 | 13 | Vé dịch vụ cho SPN của tài khoản mồi (mọi kiểu mã hoá) | 4769 `ServiceName=svc_sqlreport` | Như trên; bắt cả khi công cụ xin vé AES |
 | 100509 | 12 | Đọc object tài khoản mồi qua LDAP (liệt kê AD, BloodHound) | 4662 với objectGUID mồi (nhờ SACL) | Truy vấn LDAP không có log mặc định |
+| 100510 | 12 | Dò user qua Kerberos: Suricata sid 1000510 (5 lần KRB-ERROR 6 tới một client trong 60 s) | Suricata EVE từ FW01 | DC **không ghi event** cho tên không tồn tại; chỉ thấy trên mạng |
 | 100520 | 3 | Tuning: Edge tạo lại shortcut trên desktop chung | Sysmon 11 | 92207 L12 mỗi lần Edge cập nhật |
 
 Chi tiết từng rule (logic, cách test, FP đã biết, cách xử lý khi có alert): [detections/README.md](../detections/README.md).
@@ -88,7 +90,7 @@ Kết quả tấn công thật (kịch bản 04 và 05 từ KALI01, 2026-12-12):
 
 | Kỹ thuật (dòng matrix) | Vì sao |
 |---|---|
-| Dò user qua Kerberos (2) | Kiểm lại 2026-12-12: 4 tên không tồn tại và 1 user thật cần pre-auth → DC01 **không ghi event nào** (không 4768 lỗi, không 4771), dù audit Failure đã bật. Chỉ bắt được ở tầng mạng: rule Suricata tự viết đếm `KRB-ERROR` mã 6 (`KDC_ERR_C_PRINCIPAL_UNKNOWN`) theo nguồn. OPNsense chỉ nạp rule tự viết qua shell của FW01 (đang tắt SSH) → chưa làm. Mồi bắt được bước kế tiếp (roasting/liệt kê). |
+| — | Mọi dòng của matrix Phase 4 đã có alert. Giới hạn còn lại: alert liệt kê LDAP phụ thuộc việc kẻ tấn công đọc tới object mồi; dò user qua Kerberos chỉ thấy khi traffic đi qua FW01. |
 
 ## 7. Kiểm chứng trên sự kiện thật (2026-12-12)
 
@@ -97,6 +99,7 @@ Kết quả tấn công thật (kịch bản 04 và 05 từ KALI01, 2026-12-12):
 | 100506 | Tạo user test bị vô hiệu hoá, thêm vào Domain Admins, gỡ, xoá (bằng Administrator) | Lần 1: **không bắn**: rule gốc 60159 "Domain Admins Group Changed" (theo SID `-512`) khớp trước. Bộ test bơm không lộ lỗi vì event mẫu thiếu `TargetSid`. Sửa: 100506 làm con của các rule SID, chỉ bắn với 4728/4732/4756; test case thêm `TargetSid` + ca "gỡ khỏi nhóm". Lần 2: **100506 L12** khi thêm, 60159 khi gỡ |
 | 100505, 100504 | Service `SocTestSvc` binPath `%COMSPEC% /Q /c echo … > C:\Windows\Temp\…` trên DC01, start, xoá (đúng dấu vết smbexec để lại) | **100505 L12** (cmd.exe ← services.exe) và **100504 L13** |
 | 100507–100509 | Kịch bản 04, 05 từ KALI01 | Như mục 5 |
+| 100510 | Kịch bản 10 từ KALI01: `nmap krb5-enum-users` + `GetNPUsers -usersfile`, 12 tên (4 tồn tại) | Kẻ tấn công tìm ra 4 user; Suricata sid 1000510 (DC01:88 → KALI01) và **100510 L12** cùng giây. Cài rule cần SSH vào FW01 (chỉ nghe ở SOC), script `opnsense-local-rules.py` |
 
 Rút ra: test bơm event chỉ tốt bằng event mẫu. Event mẫu phải lấy từ sự kiện thật (đủ trường), nếu không rule gốc khớp trước sẽ không lộ ra.
 

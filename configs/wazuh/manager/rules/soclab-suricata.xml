@@ -2,7 +2,8 @@
   Phase 3: re-level Suricata alerts by their own severity.
   The stock rule 86601 gives every Suricata alert level 3, so a real exploit would sit
   among low-value noise. ET rules set alert.severity: 1 = high, 2 = medium, 3 = low.
-  IDs 100300-100399 are reserved for Phase 3 in this lab.
+  IDs 100300-100399 are reserved for Phase 3 in this lab. 100510 (Phase 5) is here because it is
+  a child of 100301, and rule files load in name order (soclab-ad-attacks.xml comes first).
 -->
 <group name="ids,suricata,soclab,">
 
@@ -24,6 +25,22 @@
     <if_sid>86601</if_sid>
     <field name="alert.severity">^3$</field>
     <description>Suricata (low): $(alert.signature) [$(src_ip) -> $(dest_ip):$(dest_port)]</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <!-- Phase 5: Kerberos user enumeration. The DC logs nothing for an unknown user name, so the
+       network sensor is the only source: lab Suricata rule sid 1000510 (configs/opnsense/suricata/
+       soclab-local.rules), five KDC_ERR_C_PRINCIPAL_UNKNOWN answers to one client within 60 s.
+       The rule's classtype gives severity 2, so the parent is 100301; 86601 covers a changed classtype. -->
+  <rule id="100510" level="12">
+    <if_sid>86601,100300,100301,100302</if_sid>
+    <field name="alert.signature_id">^1000510$</field>
+    <description>Kerberos user enumeration from $(dest_ip): repeated unknown-principal errors from KDC $(src_ip)</description>
+    <mitre>
+      <id>T1087.002</id>
+      <id>T1589.002</id>
+    </mitre>
+    <group>discovery,kerberos,</group>
     <options>no_full_log</options>
   </rule>
 

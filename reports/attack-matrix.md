@@ -68,6 +68,6 @@ Rows 2 and 5 had no default log. A decoy service account (`svc_sqlreport`: SPN, 
 | 100509 | AD enumeration / BloodHound (row 5) | partial (NTLM logon only) | ✅ L12, 17 alerts | 4662 on the decoy's objectGUID by `temp.contractor` |
 | 100507 | AS-REP roasting of the decoy | — | ✅ L13 | 4768 `svc_sqlreport` from 10.10.40.10 |
 | 100508 | Kerberoasting of the decoy | — | ✅ L13, 2 alerts | 4769 `ServiceName=svc_sqlreport` |
-| — | User enumeration via Kerberos (row 2) | gap | ❌ still a gap | Re-checked: the DC writes **no event** for unknown names or pre-auth-required users. Needs a network rule (Suricata `KRB-ERROR` code 6 per source); not deployed |
+| 100510 | User enumeration via Kerberos (row 2) | gap | ✅ L12 (network) | The DC writes **no event** for unknown names or pre-auth-required users. Suricata sid 1000510 on FW01 (KRB-ERROR 6, 5 per client in 60 s) → Wazuh 100510; scenario 10 (12 names, 4 real) raised it in the same second (CHG-20261212-03) |
 
 All 53 alerts at level ≥ 10 from this run were then sent to Shuffle through the Wazuh integration (SOAR01 was off during the attacks, see [soar/](../soar/)): **10 DFIR-IRIS cases**, one per incident.
