@@ -92,3 +92,7 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - Bộ tải rule của OPNsense chỉ nhận URL http/https → đặt file `.rules` thẳng vào thư mục rule; `installRules.py` nạp mọi `*.rules`, bộ cập nhật chỉ xoá bộ rule có trong cấu hình.
   - Shell root của OPNsense là csh: `2>/dev/null` lỗi.
   - Rule con của 100301 phải đặt trong `soclab-suricata.xml`: Wazuh nạp file rule theo thứ tự tên.
+
+### 2026-12-12 — Phase 6: watchdog cho SOAR01
+- **Đã làm:** timer systemd `soar-watchdog` mỗi phút kiểm Shuffle/IRIS; hỏng 2 lần liền thì restart Docker, gỡ `shuffle-workers`, restart orborus (tối đa 1 lần/10 phút). Thử suspend/resume: tự chạy lại sau 2,5 phút (CHG-20261212-05).
+- **Lỗi gặp & cách xử lý:** lỗi mạng Docker sau resume lặp lại 3/3 lần → sửa tay lần thứ ba thì nên tự động hoá. Không dùng script resume của VMware Tools vì nó không chạy khi suspend cứng.

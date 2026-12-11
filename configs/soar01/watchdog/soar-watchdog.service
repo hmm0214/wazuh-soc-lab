@@ -1,0 +1,8 @@
+[Unit]
+Description=SOAR01 watchdog: repair Docker networking when Shuffle/IRIS stop answering
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/soar-watchdog.sh
+TimeoutStartSec=6min

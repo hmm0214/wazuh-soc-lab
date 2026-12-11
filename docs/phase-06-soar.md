@@ -67,7 +67,7 @@ Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 | IRIS không khởi động | Bản mới dùng `.env.example`, bắt buộc `IRIS_SECRET_KEY`, `IRIS_SECURITY_PASSWORD_SALT`; nginx cần cert | `setup.sh` sinh secret + cert tự ký (SAN 10.10.30.20) |
 | SOAR01 treo, SSH không phản hồi | `docker-compose.yml` của Shuffle ghi cứng heap OpenSearch 3 GB (RSS 3,6 GB trên VM 4 GB); giá trị trong `.env` không ghi đè được | Sửa heap 768 MB trong compose, VM 6 GB |
 | Workflow kẹt `EXECUTING` sau reboot | Service `shuffle-workers` cũ trong swarm không nhận việc ("Worker dispatch timeout") | `docker service rm shuffle-workers`, restart `shuffle-orborus` |
-| SOAR01 resume sau nhiều giờ suspend: cổng 3001/443/5001 nhận kết nối rồi reset, container vẫn "Up" | Đường docker-proxy → bridge hỏng sau resume | `systemctl restart docker`, rồi cách xử lý worker ở dòng trên |
+| SOAR01 resume sau nhiều giờ suspend: cổng 3001/443/5001 nhận kết nối rồi reset, container vẫn "Up" | Đường docker-proxy → bridge hỏng sau resume | `systemctl restart docker`, rồi cách xử lý worker ở dòng trên. **Tự động hoá** (CHG-20261212-05): timer `soar-watchdog` mỗi phút kiểm Shuffle/IRIS, hỏng 2 lần liền thì tự sửa; thử suspend/resume → tự chạy lại sau 2,5 phút |
 | `wazuh-manager` dừng ~1 phút khi chèn integration | Regex trích block lấy cả phần chú thích của file mẫu; script vẫn restart dù `wazuh-analysisd -t` lỗi | Khôi phục backup; script bỏ chú thích trước khi trích, lỗi kiểm tra → tự rollback, không restart |
 
 ## 4. Kiểm chứng

@@ -116,6 +116,10 @@ for the admin's own WinRM sessions). Chat notification is live on a Discord chan
 the Kerberos user-enumeration case (100510) posted its message; the case uses the Suricata
 `dest_ip` as the actor, because that alert is raised on the KDC's answer to the client.
 
-**Resume after a long suspend:** ports 3001/443/5001 accept and then reset connections while
-every container shows "Up" (docker-proxy to bridge path broken). `systemctl restart docker`,
-then the worker fix above.
+**Resume after a suspend:** ports 3001/443/5001 accept and then reset connections while
+every container shows "Up" (docker-proxy to bridge path broken); seen after 3 of 3 resumes.
+Automated: a watchdog timer ([configs/soar01/watchdog/](../configs/soar01/watchdog/), installed by
+`scripts/setup-soar01-watchdog.py`) checks Shuffle and IRIS every minute and, after two failed
+checks in a row, restarts Docker, removes `shuffle-workers` and restarts orborus (at most once per
+10 minutes). Test 2026-12-12: suspend/resume → repaired by itself 2.5 minutes after resume.
+Log: `journalctl -t soar-watchdog`.

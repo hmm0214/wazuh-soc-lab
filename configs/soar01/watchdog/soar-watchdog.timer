@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the SOAR01 watchdog every minute
+
+[Timer]
+# Give the stack time to start after boot (IRIS and Shuffle need ~2-3 min).
+OnBootSec=5min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
