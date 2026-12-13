@@ -124,6 +124,18 @@ checks in a row, restarts Docker, removes `shuffle-workers` and restarts orborus
 10 minutes). Test 2026-12-12: suspend/resume → repaired by itself 2.5 minutes after resume.
 Log: `journalctl -t soar-watchdog`.
 
+**Auto-backfill after a repair:** the ~2-3 minutes of alerts Shuffle drops during the outage are
+replayed automatically. The watchdog records the last healthy moment (`/var/lib/soar-watchdog/last-ok`)
+and, right after `repair done`, SSHes to a dedicated `soarbackfill` account on SIEM01 using a private
+key held only on SOAR01 (RSA-3072 — SIEM01 runs sshd in FIPS mode, which rejects Ed25519). That
+account can run nothing but a forced command that accepts two UTC timestamps and replays the alerts
+in that window through `/var/ossec/integrations/shuffle` (the same path integratord uses; the
+webhook stays in a root-only file on SIEM01). Installed by
+`scripts/setup-soar-backfill.py` (`status`, `test <since> <until>`);
+the manual counterpart stays [`scripts/soar-backfill.py`](../scripts/soar-backfill.py). Log line:
+`soar-backfill` on both hosts. Verified 2026-12-13: replay sent a level-12 alert end to end, and the
+forced command rejects any other command or an injected timestamp.
+
 **Vulnerability findings** (group `vulnerability-detector`, one alert per CVE per host, 1,659 in
 one minute for a DC01 scan) are skipped by the workflow: they belong to vulnerability management,
 and each would be a Shuffle run ([false-positive review](../reports/false-positive-review-2026-12-12.md)).

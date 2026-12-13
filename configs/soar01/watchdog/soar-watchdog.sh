@@ -10,8 +10,37 @@
 # Every decision goes to syslog with tag soar-watchdog (journalctl -t soar-watchdog).
 set -u
 STATE=/run/soar-watchdog
-mkdir -p "$STATE"
+PERSIST=/var/lib/soar-watchdog           # survives reboot; holds the last-OK timestamp
+mkdir -p "$STATE" "$PERSIST"
 log() { logger -t soar-watchdog "$*"; }
+
+# Auto-backfill: after a repair, replay the alerts SIEM01 raised while Shuffle was down.
+SIEM=10.10.30.10
+BFKEY=/root/.ssh/soar_backfill_rsa
+BFUSER=soarbackfill
+backfill() {
+    local last now since until
+    last=$(cat "$PERSIST/last-ok" 2>/dev/null || echo 0)
+    now=$(date +%s)
+    if [ "$last" -le 0 ] || [ $(( now - last )) -lt 90 ]; then
+        log "backfill skipped: gap $(( now - last )) s (need the last-OK mark and a >90 s gap)"
+        return
+    fi
+    if [ ! -f "$BFKEY" ]; then
+        log "backfill skipped: $BFKEY missing (run setup-soar-backfill.py)"
+        return
+    fi
+    # one minute of slack each side so an alert on the boundary is not missed
+    since=$(date -u -d "@$(( last - 60 ))" +%Y-%m-%dT%H:%M:%S)
+    until=$(date -u -d "@$(( now + 60 ))" +%Y-%m-%dT%H:%M:%S)
+    log "backfill: replay SIEM01 alerts $since .. $until (gap $(( now - last )) s)"
+    if out=$(ssh -i "$BFKEY" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                 -o ConnectTimeout=10 "$BFUSER@$SIEM" "$since $until" 2>&1); then
+        log "backfill done: $(echo "$out" | head -1)"
+    else
+        log "backfill failed: $(echo "$out" | head -1)"
+    fi
+}
 
 ip=$(hostname -I | awk '{print $1}')
 check() {
@@ -29,6 +58,7 @@ systemctl is-active -q docker || { log "docker not active, skip"; exit 0; }
 if check; then
     [ -f "$STATE/fails" ] && log "Shuffle and IRIS answer again"
     rm -f "$STATE/fails"
+    date +%s > "$PERSIST/last-ok"   # remember the last healthy moment for the next backfill
     exit 0
 fi
 
@@ -52,7 +82,13 @@ docker service rm shuffle-workers >/dev/null 2>&1 && log "removed service shuffl
 docker restart shuffle-orborus >/dev/null 2>&1 && log "restarted shuffle-orborus"
 
 for _ in $(seq 1 18); do
-    if check; then log "repair done: Shuffle and IRIS answer"; rm -f "$STATE/fails"; exit 0; fi
+    if check; then
+        log "repair done: Shuffle and IRIS answer"
+        rm -f "$STATE/fails"
+        backfill
+        date +%s > "$PERSIST/last-ok"
+        exit 0
+    fi
     sleep 10
 done
 log "repair did not help: Shuffle or IRIS still down after 3 min, needs an operator"
