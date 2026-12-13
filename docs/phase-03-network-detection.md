@@ -37,7 +37,7 @@
 **IDS và IPS:**
 - **IDS** (Intrusion *Detection*) chỉ báo, không chặn. Lab dùng IDS (`mode pcap`): Suricata nhận *bản sao* gói tin.
 - **IPS** (Intrusion *Prevention*) chặn luôn. Một rule sai có thể chặn nhầm traffic thật.
-- Thực tế, rule mới thường chạy ở IDS một thời gian để đo báo nhầm, rồi mới bật IPS.
+- Lab giữ IDS: rule mới (gồm rule riêng sid 1000510/1000511) chạy ở chế độ chỉ báo để đo báo nhầm; chỉ chuyển sang IPS khi tỉ lệ báo nhầm đã biết.
 
 ---
 
