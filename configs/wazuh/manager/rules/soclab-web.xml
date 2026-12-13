@@ -1,0 +1,40 @@
+<!--
+  Web attack tuning for WEB01 (nginx access.log in front of OWASP Juice Shop).
+
+  Stock 31103 flags a SQL-injection *attempt* at level 7, and 31106 then downgrades it to level 6
+  when the response is 200. A UNION-based injection that returns 200 is not a probe: it is data
+  exfiltration. On 2026-12-13 the Juice Shop product-search endpoint was made to dump 24 user
+  password hashes with
+    /rest/products/search?q=qwert'))UNION SELECT id,email,password,... FROM Users--
+  and the only alert was 31106 at level 6 - below the SOAR threshold (level 10), so no case and no
+  analyst. These rules raise a UNION SELECT to level 10, and a UNION that reads a credential table
+  to level 12. The url field is URL-encoded, so the space between keywords is '+' or %20.
+
+  Blind spot recorded, not fixed here: the SQL-injection login bypass (POST /rest/user/login) carries
+  its payload in the JSON body, which nginx access.log does not record, so none of these URL-based
+  rules can see it. Detecting it needs the application log or a WAF in front of Juice Shop.
+-->
+<group name="web,accesslog,attack,sqlinjection,">
+
+  <rule id="100540" level="10">
+    <if_sid>31103,31106,31164</if_sid>
+    <url type="pcre2">(?i)union(\+|%20|%09|\s|/\*)+?select</url>
+    <description>UNION-based SQL injection (data exfiltration) from $(srcip) on $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>sqlinjection,</group>
+  </rule>
+
+  <rule id="100541" level="12">
+    <if_sid>100540</if_sid>
+    <url type="pcre2">(?i)from(\+|%20|%09|\s)+['"`\[]?\w*(user|cred|account|member|login|password|passwd)</url>
+    <description>UNION SQL injection reading a credential table from $(srcip) on $(url) (credentials dumped)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1555</id>
+    </mitre>
+    <group>sqlinjection,</group>
+  </rule>
+
+</group>

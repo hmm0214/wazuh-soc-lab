@@ -36,6 +36,8 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100526 | 13 | LSASS dump via `rundll32 comsvcs.dll, MiniDump` | T1003.001, T1218.011 | Sysmon 1 | Atomic Red Team T1003.001-2 (Defender-off fallback) |
 | 100527 | 12 | rundll32 running script code through `mshtml,RunHTMLApplication` | T1218.011, T1059.005 | Sysmon 1 | Atomic Red Team T1218.011-2 (Defender-off fallback) |
 | 100528 | 13 | lsass opened with a PROCESS_VM_READ mask by rundll32 or a shell/script host | T1003.001 | Sysmon 10 | complements stock 92900 |
+| 100540 | 10 | UNION-based SQL injection in the URL (stock tops out at L6 on a 200) | T1190 | WEB01 nginx access.log | Juice Shop UNION SQLi |
+| 100541 | 12 | UNION SQL injection reading a credential table (data exfiltration) | T1190, T1555 | WEB01 nginx access.log | Juice Shop credential dump |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules

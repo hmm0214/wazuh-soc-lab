@@ -14,7 +14,9 @@
 | Sửa agent làm rơi log | ✅ | `client_buffer disabled` cho nhóm `windows` |
 | EICAR qua HTTP (WEB01 → WS01) | ✅ | Defender + Sysmon bắt, Suricata không có chữ ký ([phase-03](phase-03-network-detection.md)) |
 
-Mở rộng: Atomic Red Team trên WS01 đã chạy 2026-12-12 (6 kỹ thuật, Defender bật, [báo cáo](../reports/atomic-red-team-ws01.md)). Còn có thể làm: tấn công web có xác thực vào WEB01 (SQLi, upload webshell).
+Mở rộng:
+- Atomic Red Team trên WS01 (2026-12-12): 6 kỹ thuật, Defender bật ([báo cáo](../reports/atomic-red-team-ws01.md)).
+- Tấn công web vào WEB01 (Juice Shop) từ KALI01 (2026-12-13): SQLi login bypass + UNION SQLi dump 24 credential ([báo cáo](../reports/web-attack-web01.md)). Phát hiện: stock chỉ L6 (31106 hạ cấp khi trả 200) → thêm rule 100540 L10 / 100541 L12 cho UNION SQLi; login-bypass (payload ở body POST) là điểm mù của pipeline chỉ dựa nginx access.log.
 
 ---
 

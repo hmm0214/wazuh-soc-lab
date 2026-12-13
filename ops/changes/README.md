@@ -22,6 +22,7 @@
 | [CHG-20261212-06](CHG-20261212-06.md) | 2026-12-12 | FW01: SSH chỉ bằng khoá, Suricata sid 1000511 (WinRM); SIEM01: 100511, tuning 100521–100523/100312/100530, 100524; SOAR01: bỏ qua quét lỗ hổng; WS01: Atomic Red Team | FW01, SIEM01, SOAR01, WS01 | Verified | Test 34/34; ART 5/6 có alert, 1 điểm mù đã vá |
 | [CHG-20261213-01](CHG-20261213-01.md) | 2026-12-13 | SIEM01: rule 100525 (mô tả Defender), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, lsass VM_READ); Sigma/SPL | SIEM01, WS01 | Verified | Test 44/44; thử thật: Defender chặn, rule là tầng dự phòng |
 | [CHG-20261213-02](CHG-20261213-02.md) | 2026-12-13 | Auto-backfill SOAR: watchdog lưu last-ok, SSH khoá RSA forced-command tới SIEM01 replay alert khoảng mất ra Shuffle | SOAR01, SIEM01 | Verified | Replay thật gửi 100525; forced-command chặn lệnh lạ |
+| [CHG-20261213-03](CHG-20261213-03.md) | 2026-12-13 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | SIEM01, WEB01, KALI01 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
