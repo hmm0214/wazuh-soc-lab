@@ -1,0 +1,2 @@
+source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image="*\\rundll32.exe" ((CommandLine="*comsvcs*" AND (CommandLine="*MiniDump*" OR CommandLine="*#24*")) OR CommandLine="*vbscript:*" OR CommandLine="*javascript:*" OR CommandLine="*mshtml,RunHTMLApplication*")
+| table _time ComputerName User Image CommandLine ParentImage

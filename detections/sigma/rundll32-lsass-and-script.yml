@@ -1,0 +1,41 @@
+title: rundll32 LSASS Dump And Script Execution LOLBins
+id: 2a9c4e7b-5d18-4f6a-8c21-9b0e3a7d6c42
+status: test
+description: >
+    rundll32.exe used for two offensive LOLBin patterns Defender blocks by default but that
+    remain visible in process telemetry when Defender is off or evaded: (1) dumping LSASS with
+    comsvcs.dll MiniDump (export or ordinal #24), and (2) running VBScript/JScript through
+    mshtml,RunHTMLApplication. Atomic Red Team T1003.001-2 and T1218.011-2.
+references:
+    - https://attack.mitre.org/techniques/T1003/001/
+    - https://attack.mitre.org/techniques/T1218/011/
+author: hmm0214
+date: 2026-12-13
+tags:
+    - attack.credential-access
+    - attack.stealth
+    - attack.execution
+    - attack.t1003.001
+    - attack.t1218.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\rundll32.exe'
+    selection_comsvcs:
+        CommandLine|contains: 'comsvcs'
+        CommandLine|contains:
+            - 'MiniDump'
+            - '#24'
+    selection_script:
+        CommandLine|contains:
+            - 'vbscript:'
+            - 'javascript:'
+            - 'mshtml,RunHTMLApplication'
+            - 'mshtml.dll,RunHTMLApplication'
+    condition: selection_img and (selection_comsvcs or selection_script)
+falsepositives:
+    - Legitimate rundll32 control panel or shell invocations do not contain these tokens
+level: high
+# Wazuh equivalent: rules 100526 (comsvcs MiniDump) and 100527 (mshtml script); 100528 covers the Sysmon 10 lsass access.

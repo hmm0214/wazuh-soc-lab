@@ -32,6 +32,10 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100510 | 12 | Kerberos user enumeration (Suricata sid 1000510) | T1087.002, T1589.002 | FW01 Suricata EVE (KRB-ERROR 6) | 2 |
 | 100511 | 12 | WinRM attempt into CORP from outside the SOC zone (Suricata sid 1000511) | T1021.006 | FW01 Suricata EVE | source of WinRM sessions (host logs have none) |
 | 100524 | 10 | Scheduled task created that runs a shell or script host | T1053.005 | Sysmon 1 | Atomic Red Team T1053.005-2 gap |
+| 100525 | 12 | Defender detection with the threat name/severity/action in the description | T1204 | Defender 1116 (child of 62123) | Atomic Red Team blocked tests |
+| 100526 | 13 | LSASS dump via `rundll32 comsvcs.dll, MiniDump` | T1003.001, T1218.011 | Sysmon 1 | Atomic Red Team T1003.001-2 (Defender-off fallback) |
+| 100527 | 12 | rundll32 running script code through `mshtml,RunHTMLApplication` | T1218.011, T1059.005 | Sysmon 1 | Atomic Red Team T1218.011-2 (Defender-off fallback) |
+| 100528 | 13 | lsass opened with a PROCESS_VM_READ mask by rundll32 or a shell/script host | T1003.001 | Sysmon 10 | complements stock 92900 |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules

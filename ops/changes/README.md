@@ -20,6 +20,7 @@
 | [CHG-20261212-04](CHG-20261212-04.md) | 2026-12-12 | SOAR01: thông báo Discord cho case High, 100510 lấy `dest_ip` làm nguồn, restart Docker sau resume | SOAR01 | Verified | Case #36 → chat sent |
 | [CHG-20261212-05](CHG-20261212-05.md) | 2026-12-12 | SOAR01: watchdog systemd tự sửa Docker sau suspend/resume | SOAR01 | Verified | Thử resume → tự chạy lại sau 2,5 phút |
 | [CHG-20261212-06](CHG-20261212-06.md) | 2026-12-12 | FW01: SSH chỉ bằng khoá, Suricata sid 1000511 (WinRM); SIEM01: 100511, tuning 100521–100523/100312/100530, 100524; SOAR01: bỏ qua quét lỗ hổng; WS01: Atomic Red Team | FW01, SIEM01, SOAR01, WS01 | Verified | Test 34/34; ART 5/6 có alert, 1 điểm mù đã vá |
+| [CHG-20261213-01](CHG-20261213-01.md) | 2026-12-13 | SIEM01: rule 100525 (mô tả Defender), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, lsass VM_READ); Sigma/SPL | SIEM01, WS01 | Verified | Test 44/44; thử thật: Defender chặn, rule là tầng dự phòng |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.

@@ -24,6 +24,18 @@ user, no LSASS dump file.
 
 Notes:
 - Defender detects the three blocked tests by their command lines, before the process starts
-  (Invoke-AtomicTest reports "Access is denied"). With Defender off they would need their own
-  rules (LSASS access by rundll32, rundll32 with `vbscript:`); not tested here.
-- 62123's description has an empty threat name; the name is in the event data.
+  (Invoke-AtomicTest reports "Access is denied").
+- 62123's description has an empty threat name; the name is in the event data. Rule **100525**
+  (child of 62123) now carries the threat name, severity and action in the description.
+- Fallback rules for when Defender is off or tampered with were added and unit-tested (44/44):
+  **100526** (rundll32 `comsvcs.dll, MiniDump`), **100527** (rundll32 `vbscript:`/`javascript:`
+  via `mshtml,RunHTMLApplication`), **100528** (Sysmon 10 lsass opened with a PROCESS_VM_READ
+  access mask by rundll32 or a shell/script host; complements stock 92900 which only matches
+  0x1010/0x40).
+- Live re-check 2026-12-13: with Tamper Protection on, Defender real-time protection cannot be
+  disabled by script, and both techniques were blocked at AMSI/execution (no Sysmon 1/10 event
+  produced), so 100526–100528 could not be exercised end-to-end on the hardened host — the
+  observed alert stays 62123/100525. The rules remain validated by injection and stand as the
+  layer for a host where Defender is disabled or evaded. Temporary rundll32/path exclusions used
+  for the attempt were removed and Defender was confirmed restored (RTP on, Tamper on, no
+  exclusions).
