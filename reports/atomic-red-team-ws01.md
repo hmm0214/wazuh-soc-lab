@@ -35,7 +35,9 @@ Notes:
 - Live re-check 2026-12-13: with Tamper Protection on, Defender real-time protection cannot be
   disabled by script, and both techniques were blocked at AMSI/execution (no Sysmon 1/10 event
   produced), so 100526–100528 could not be exercised end-to-end on the hardened host — the
-  observed alert stays 62123/100525. The rules remain validated by injection and stand as the
+  observed alert stays 62123/100525 — the FP re-run on 2026-12-13 caught 100525 firing live for
+  `HackTool:PowerShell/Lsassdump.A`, confirming the threat name reaches the description. The 100526–
+  100528 rules remain validated by injection and stand as the
   layer for a host where Defender is disabled or evaded. Temporary rundll32/path exclusions used
   for the attempt were removed and Defender was confirmed restored (RTP on, Tamper on, no
   exclusions).

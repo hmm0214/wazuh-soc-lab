@@ -33,6 +33,18 @@ New detection that came out of the review:
 - Live: admin WinRM session to DC01 → 100521 L8 only; WinRM attempt from KALI01 → 100511 L12.
 - After tuning, the only level ≥ 10 alerts outside attack windows would be the vulnerability findings (kept out of SOAR by the workflow).
 
+## Follow-up 2026-12-13 (post-tuning re-run)
+
+`wazuh-fp-review.py --since 1d` after the tuning deploy: 22 alerts at level ≥ 7 outside attack
+windows, no new false positive. All were expected — SCA/CIS benchmark summaries (19004/19005/19014),
+the tuned WinRM session rule 100521, a `netstat` port-change on the manager (533), and a pfSense
+multiple-block summary (87702). None reaches SOAR except the vulnerability findings already excluded.
+
+One level-12 entry was **100525** at 01:11 UTC: Defender detected `HackTool:PowerShell/Lsassdump.A`
+on WS01 — Defender catching the live LSASS-dump test from CHG-20261213-01. This is the rule firing on
+a genuine detection (not an injected event) and surfacing the threat name, severity and action in the
+description, which stock 62123 leaves blank.
+
 ## Limits
 
 - 7 days of a lab that is often suspended is not a normal business week; the review should be repeated with `wazuh-fp-review.py` after longer uptime.
