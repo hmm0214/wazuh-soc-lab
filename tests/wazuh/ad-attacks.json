@@ -1387,6 +1387,237 @@
     }
    ],
    "expect": "100525"
+  },
+  {
+   "name": "LSASS dump with comsvcs MiniDump",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "\"C:\\Windows\\System32\\rundll32.exe\" C:\\windows\\System32\\comsvcs.dll, MiniDump 712 C:\\Users\\admin.lab\\AppData\\Local\\Temp\\lsass-comsvcs.dmp full",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100526"
+  },
+  {
+   "name": "LSASS dump with comsvcs ordinal #24",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "rundll32.exe comsvcs.dll #24 712 C:\\temp\\x.dmp full",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100526"
+  },
+  {
+   "name": "rundll32 comsvcs without MiniDump is not a dump",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll,DllRegisterServer",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "not_expect": "100526"
+  },
+  {
+   "name": "rundll32 vbscript through mshtml",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "rundll32 vbscript:\"\\..\\mshtml,RunHTMLApplication \"+String(CreateObject(\"WScript.Shell\").Run(\"calc.exe\"),0)",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100527"
+  },
+  {
+   "name": "rundll32 javascript through mshtml",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "rundll32.exe javascript:\"\\..\\mshtml,RunHTMLApplication \";alert('x')",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100527"
+  },
+  {
+   "name": "rundll32 control panel applet is benign",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\rundll32.exe",
+      "CommandLine": "C:\\Windows\\system32\\rundll32.exe shell32.dll,Control_RunDLL desk.cpl",
+      "ParentImage": "C:\\Windows\\explorer.exe",
+      "ParentCommandLine": "C:\\Windows\\explorer.exe",
+      "User": "SOCLAB\\khanh.ngo",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "not_expect": "100527"
+  },
+  {
+   "name": "rundll32 opens lsass with full access (Sysmon 10)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "10",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "SourceProcessId": "4321",
+      "SourceImage": "C:\\Windows\\System32\\rundll32.exe",
+      "TargetProcessId": "712",
+      "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+      "GrantedAccess": "0x1FFFFF",
+      "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|UNKNOWN(00007FF8)",
+      "SourceUser": "SOCLAB\\admin.lab",
+      "TargetUser": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "100528"
+  },
+  {
+   "name": "PowerShell opens lsass with 0x1410 (Sysmon 10)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "10",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "SourceProcessId": "4321",
+      "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TargetProcessId": "712",
+      "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+      "GrantedAccess": "0x1410",
+      "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|UNKNOWN(00007FF8)",
+      "SourceUser": "SOCLAB\\admin.lab",
+      "TargetUser": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "100528"
+  },
+  {
+   "name": "svchost lsass query without VM_READ is ignored",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "10",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-13T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "SourceProcessId": "4321",
+      "SourceImage": "C:\\Windows\\System32\\svchost.exe",
+      "TargetProcessId": "712",
+      "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+      "GrantedAccess": "0x1000",
+      "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|UNKNOWN(00007FF8)",
+      "SourceUser": "SOCLAB\\admin.lab",
+      "TargetUser": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "not_expect": "100528"
   }
  ]
 }

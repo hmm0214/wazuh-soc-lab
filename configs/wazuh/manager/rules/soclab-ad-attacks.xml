@@ -204,6 +204,49 @@
     <group>malware,</group>
   </rule>
 
+  <!-- Credential dumping and LOLBin execution that Defender blocked in the Atomic Red Team run
+       (T1003.001-2, T1218.011-2). These rules are the layer for when Defender is off, tampered
+       with or misses a variant; tested live on WS01 with real-time protection briefly off.
+       Parents include stock siblings of 61603 that can claim a rundll32 process event first. -->
+  <rule id="100526" level="13">
+    <if_sid>61603,92032,92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs(\.dll)?["']?\s*[, ]\s*(MiniDump|#\s*24)\b</field>
+    <description>LSASS memory dump with comsvcs.dll MiniDump on $(win.system.computer) by $(win.eventdata.user): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>credential_access,</group>
+  </rule>
+
+  <rule id="100527" level="12">
+    <if_sid>61603,92032,92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vbscript|javascript)\s*:|mshtml\W+RunHTMLApplication</field>
+    <description>rundll32 running script code through mshtml on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1218.011</id>
+      <id>T1059.005</id>
+    </mitre>
+    <group>defense_evasion,execution,</group>
+  </rule>
+
+  <!-- Sysmon 10 on lsass: stock 92900 covers 0x1010/0x40 only; a full dump asks for more
+       (0x1FFFFF, 0x1410, 0x1438, 0x143A...). Any access with PROCESS_VM_READ (0x10) by rundll32 or a
+       shell/script host is a dump attempt; system services that read lsass are not in this list. -->
+  <rule id="100528" level="13">
+    <if_group>sysmon_event_10</if_group>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\lsass\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\(rundll32|powershell|pwsh|cmd|wscript|cscript|mshta|regsvr32)\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$</field>
+    <description>LSASS opened for reading by $(win.eventdata.sourceImage) (access $(win.eventdata.grantedAccess)) on $(win.system.computer): credential dump attempt</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+    <group>credential_access,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.
