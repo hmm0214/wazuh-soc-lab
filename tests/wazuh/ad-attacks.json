@@ -1360,6 +1360,33 @@
     }
    ],
    "not_expect": "100524"
+  },
+  {
+   "name": "Defender detection names the threat (1116)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Windows Defender",
+      "EventID": "1116",
+      "Level": "3",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-11T21:23:34.000000000Z",
+      "Channel": "Microsoft-Windows-Windows Defender/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Product Name": "Microsoft Defender Antivirus",
+      "Threat Name": "Trojan:Win32/Commandrob.A!ml",
+      "Severity Name": "Severe",
+      "Category Name": "Trojan",
+      "Path": "CmdLine:_C:\\Windows\\System32\\cmd.exe /c powershell.exe -exec bypass -noprofile ...",
+      "Detection User": "NT AUTHORITY\\SYSTEM",
+      "Action Name": "Not Applicable",
+      "Process Name": "Unknown"
+     }
+    }
+   ],
+   "expect": "100525"
   }
  ]
 }

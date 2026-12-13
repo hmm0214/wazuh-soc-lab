@@ -191,6 +191,19 @@
     <group>persistence,execution,</group>
   </rule>
 
+  <!-- Defender detection (1116): stock 62123 names $(win.eventdata.severityName) and processName,
+       but the event channel decoder keeps the spaces of the Defender field names ("threat Name",
+       "severity Name"), so the stock description reads "... software ()". Same level, readable text. -->
+  <rule id="100525" level="12">
+    <if_sid>62123</if_sid>
+    <field name="win.eventdata.threat Name">\S</field>
+    <description>Defender detected $(win.eventdata.threat Name) ($(win.eventdata.severity Name), action $(win.eventdata.action Name)) on $(win.system.computer): $(win.eventdata.path)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.
