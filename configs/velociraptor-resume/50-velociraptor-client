@@ -1,0 +1,8 @@
+#!/bin/sh
+# VMware Tools resume hook (/etc/vmware-tools/scripts/resume-vm-default.d/).
+# After a suspend, the Velociraptor client keeps its old TCP connection to SOAR01:8000; FW01 has
+# expired that state and drops the packets (100311), so the client stalls until restarted.
+# Restarting it opens a new connection at once (hunt H3).
+systemctl restart velociraptor-client.service >/dev/null 2>&1 || true
+logger -t soclab-resume "velociraptor-client restarted after resume"
+exit 0

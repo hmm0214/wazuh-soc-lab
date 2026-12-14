@@ -1,0 +1,30 @@
+title: PowerShell Script Block With A TCP Reverse Shell Pattern
+id: 9a41c7e2-5b8d-4f03-b6e1-2c8d0f7a3b95
+status: test
+description: A PowerShell script block that opens a TcpClient, reads its network stream and executes what it receives (Invoke-Expression or cmd). This is the structure of the common one-line PowerShell reverse shells.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://attack.mitre.org/techniques/T1095/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1095
+logsource:
+    product: windows
+    category: ps_script
+    definition: 'Requirements: Script Block Logging must be enabled'
+detection:
+    selection_client:
+        ScriptBlockText|contains: 'Net.Sockets.TcpClient'
+    selection_stream:
+        ScriptBlockText|contains: '.GetStream()'
+    selection_exec:
+        ScriptBlockText|re: '(?i)\biex\b|Invoke-Expression|\bcmd(\.exe)?\b'
+    condition: all of selection_*
+falsepositives:
+    - Unlikely; remote administration scripts do not execute text read from a raw socket
+level: high
+# Wazuh equivalent: rule 100534 (PowerShell/Operational 4104)

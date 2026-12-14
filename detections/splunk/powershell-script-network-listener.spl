@@ -1,0 +1,2 @@
+source="WinEventLog:Microsoft-Windows-PowerShell/Operational" EventCode=4104
+| regex ScriptBlockText="(?i)\\bNet\\.(Sockets\\.TcpListener|HttpListener)\\b|\\bTcpListener\\]::Create"

@@ -1,0 +1,12 @@
+[Unit]
+Description=SOC lab: drop INVALID packets from Docker bridges (DOCKER-USER)
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/soclab-docker-user.sh
+
+[Install]
+WantedBy=docker.service

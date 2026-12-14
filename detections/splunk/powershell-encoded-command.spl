@@ -1,0 +1,2 @@
+source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 (Image IN ("*\\powershell.exe", "*\\pwsh.exe"))
+| regex CommandLine="(?i)\\s[-/](e|ec|en[a-z]*)\\s+[\"']?[A-Za-z0-9+/]{20,}"

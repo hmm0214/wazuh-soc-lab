@@ -1,0 +1,20 @@
+[Unit]
+Description=Velociraptor server (DFIR, hunts on endpoints)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=velociraptor
+Group=velociraptor
+ExecStart=/usr/local/bin/velociraptor --config /etc/velociraptor/server.config.yaml frontend
+Restart=on-failure
+RestartSec=10
+LimitNOFILE=65536
+MemoryMax=768M
+NoNewPrivileges=yes
+ProtectSystem=full
+ReadWritePaths=/var/lib/velociraptor /var/log/velociraptor /tmp
+
+[Install]
+WantedBy=multi-user.target

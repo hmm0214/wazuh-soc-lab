@@ -1,0 +1,2 @@
+source="WinEventLog:Microsoft-Windows-PowerShell/Operational" EventCode=4104 ScriptBlockText="*Net.Sockets.TcpClient*" ScriptBlockText="*.GetStream()*"
+| regex ScriptBlockText="(?i)\\biex\\b|Invoke-Expression|\\bcmd(\\.exe)?\\b"

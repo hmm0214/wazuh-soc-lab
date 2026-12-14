@@ -1,0 +1,26 @@
+title: PowerShell Script Block Opens A Network Listener
+id: 6d2f4a8e-1c37-4b59-a0e2-7f3c5b9d1e84
+status: test
+description: A PowerShell script block creates a TcpListener or HttpListener. Scripts that accept inbound connections are rare on workstations and are a common bind-shell or staging technique. Found by the WS01 memory forensics exercise in the lab, where Script Block Logging recorded such a script and no alert fired.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://attack.mitre.org/techniques/T1571/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1571
+logsource:
+    product: windows
+    category: ps_script
+    definition: 'Requirements: Script Block Logging must be enabled'
+detection:
+    selection:
+        ScriptBlockText|re: '(?i)\bNet\.(Sockets\.TcpListener|HttpListener)\b|\bTcpListener\]::Create'
+    condition: selection
+falsepositives:
+    - Administrative or test scripts that serve files or health checks over HTTP
+level: medium
+# Wazuh equivalent: rule 100533 (PowerShell/Operational 4104)

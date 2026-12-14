@@ -1,0 +1,28 @@
+title: PowerShell Started With An Encoded Command
+id: 3b8e5c1d-7a24-4f6b-9e0c-2d5a8f1b6c47
+status: test
+description: powershell.exe or pwsh.exe with -EncodedCommand (or any prefix PowerShell accepts, -e, -ec, -en, -enc) followed by a base64 payload. Hides the real command from simple command-line review. Found by threat hunt H2 in the lab, where such a command had only a generic process-creation alert.
+references:
+    - https://attack.mitre.org/techniques/T1059/001/
+    - https://attack.mitre.org/techniques/T1027/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1027
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    selection_enc:
+        CommandLine|re: '(?i)\s[-/](e|ec|en[a-z]*)\s+["'']?[A-Za-z0-9+/]{20,}'
+    condition: all of selection_*
+falsepositives:
+    - Management tools that pass scripts as base64 (some RMM agents, SCCM); stack by parent process and allow-list
+level: medium
+# Wazuh equivalent: rules 100529 (Sysmon event 1) and 100531 (Security 4688)
