@@ -14,7 +14,13 @@
      100551 L10  stopped, not in maintenance: the agent service shut down cleanly. A reboot does
                  this too (followed by 501/503 within minutes); stopping the service on a running
                  host is defence evasion (T1562.001). Level 10 -> SOAR case Medium, no page.
-     100552 L3   either message for an agent in maintenance: recorded, no case. -->
+     100552 L3   either message for an agent in maintenance: recorded, no case.
+
+     A clean stop never leads to 504: the manager marks the agent disconnected at once and
+     monitord only raises 504 for an agent that goes quiet without notice (suspend, crash,
+     network loss). Seen in the alert history and in the 2026-12-14 drill. So a stopped service
+     gives 100551 only; if it stays stopped, scripts/soc-healthcheck.py --notify pages after
+     15 minutes (agent and its sources turn red). A reboot comes back before that, no page. -->
 <group name="ossec,soclab_ops,">
 
   <rule id="100552" level="3">
