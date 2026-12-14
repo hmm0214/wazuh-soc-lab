@@ -10,7 +10,7 @@
 | [CHG-20261208-06](CHG-20261208-06.md) | 2026-12-08 | Tắt buffer agent Wazuh Windows | DC01, WS01 | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
 | [CHG-20261208-07](CHG-20261208-07.md) | 2026-12-08 | KALI01 boot không GUI | KALI01 | Verified | Ghi bù |
 | [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Closed | Ghi bù. Đóng 2026-12-14: WEB01 resume cho CHG-20261213-03; suspend sau đó theo dõi bằng `maintenance` (CHG-20261214-01) |
-| [CHG-20261208-09](CHG-20261208-09.md) | 2026-12-08 | Snapshot DC01, WS01 trước Phase 4 | DC01, WS01 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
+| [CHG-20261208-09](CHG-20261208-09.md) | 2026-12-08 | Snapshot DC01, WS01 trước Phase 4 | DC01, WS01 | Verified | Ghi bù. Giữ làm điểm khôi phục, xem lại sau Phase 9 |
 | [CHG-20261210-01](CHG-20261210-01.md) | 2026-12-10 | Rule phát hiện tấn công AD 100500–100520 | SIEM01 | Verified | 18/18 test qua; 100500–100504 bắn trên tấn công thật |
 | [CHG-20261210-02](CHG-20261210-02.md) | 2026-12-10 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | SIEM01 | Verified | Phòng ngừa OPS-INC-20261210-01 |
 | [CHG-20261211-01](CHG-20261211-01.md) | 2026-12-11 | SOAR01 (Shuffle + DFIR-IRIS), integration Wazuh → Shuffle | SOAR01, SIEM01 | Verified | `wazuh-manager` dừng ~1 phút ở lần chèn integration đầu (rollback từ backup) |
@@ -35,5 +35,5 @@ Việc tồn đọng từ các change ghi bù:
 - [x] Xuất cấu hình FW01 đã che bí mật: `configs/opnsense/config-2026-12-15.xml` (thay cho bản phase 4; gồm mọi change tới nay) (2026-12-15).
 - [x] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05): 10/10 kết quả đúng thiết kế, ghi ở `docs/ip-plan.md` (2026-12-15).
 - [x] Resume WEB01, đóng CHG-08 (2026-12-14).
-- [ ] Quyết định giữ/xóa snapshot DC01, WS01 sau Phase 4 (CHG-09).
+- [x] Snapshot DC01, WS01 (CHG-09): giữ cả hai mỗi máy làm điểm khôi phục sạch cho Phase 8–9; xem lại sau Phase 9. Ổ C còn 125 GB (2026-12-15).
 - [x] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (2026-12-15).
