@@ -29,6 +29,8 @@ CHAT = "$chat_webhook"
 # Phase 5 AD detections and decoy-account rules: always High.
 HIGH_RULES = {"100500", "100501", "100502", "100503", "100504", "100505", "100506",
               "100507", "100508", "100509", "100510"}
+# IRIS severity ids (GET /api/v2/manage/severities): the case severity field follows the priority.
+SEVERITY = {"High": 5, "Medium": 1}
 # Rules on a server's answer (Suricata alert from server to client): the actor is the destination.
 ACTOR_IS_DEST = {"100510"}
 
@@ -133,7 +135,8 @@ if open_cases:
         cur = requests.get(f"{IRIS}/api/v2/cases/{cid}", headers=H, verify=False, timeout=20).json()
         name = cur.get("case_name", "")
         if "[Medium]" in name:
-            u = requests.put(f"{IRIS}/api/v2/cases/{cid}", json={"case_name": name.replace("[Medium]", "[High]", 1)},
+            u = requests.put(f"{IRIS}/api/v2/cases/{cid}", json={"case_name": name.replace("[Medium]", "[High]", 1),
+                                                                 "severity_id": SEVERITY["High"]},
                              headers=H, verify=False, timeout=20)
             result = "duplicate, escalated to High" if u.ok else f"duplicate, escalate error {u.status_code}"
             if u.ok:
@@ -172,6 +175,10 @@ else:
         if ids and ids[0] < out.get("case_id", 0):
             requests.delete(f"{IRIS}/api/v2/cases/{out['case_id']}", headers=H, verify=False, timeout=20)
             result, out = "duplicate (parallel run)", {"case_id": ids[0]}
+    if result == "created":
+        # IRIS ignores severity_id on create (always Low): set it right after.
+        requests.put(f"{IRIS}/api/v2/cases/{out['case_id']}", json={"severity_id": SEVERITY[priority]},
+                     headers=H, verify=False, timeout=20)
     chat = "off"
     if result == "created" and priority == "High":
         chat = post_chat(f"[High] IRIS case #{out.get('case_id')}: Wazuh {rid} (L{level}) {rule.get('description', '')[:150]}\n"
