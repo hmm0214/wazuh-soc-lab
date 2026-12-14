@@ -5,8 +5,9 @@ The indexer is a single node, so a replica can never be assigned. The ISM plugin
 own indices (.opendistro-ism-config, ism-managed-index-history-*, job-scheduler-lock) with one
 replica, which leaves the cluster yellow. The script sets the history indices to 0 replicas and
 makes new ones start with 0 (CHG-20261214-01). .opendistro-ism-config and
-.opendistro-job-scheduler-lock are protected system indices: the admin user gets 403, only the
-indexer admin certificate can change them, so they are left as they are (yellow, no data at risk).
+.opendistro-job-scheduler-lock are protected system indices: the admin user gets 403, so those two
+are changed with the indexer admin certificate (/etc/wazuh-indexer/certs/admin.pem, root only on
+SIEM01; approved by the lab owner 2026-12-14).
 
 usage: python wazuh-ism.py
 """
@@ -50,6 +51,20 @@ def main() -> None:
     r = api("PUT", ".opendistro-ism-managed-index-history-*/_settings?expand_wildcards=all",
             {"index": {"number_of_replicas": 0}})
     print("ism history indices replicas 0:", r.get("acknowledged", r))
+    # protected system indices: only the admin certificate may change their settings.
+    # Box.sudo wraps the command in repr() quotes, so the command itself carries no quotes:
+    # the JSON body goes up as a file.
+    sftp = b.c.open_sftp()
+    with sftp.open("/tmp/soclab-replicas0.json", "w") as fh:
+        fh.write(json.dumps({"index": {"number_of_replicas": 0}}))
+    sftp.close()
+    cert = "/etc/wazuh-indexer/certs"
+    for idx in (".opendistro-ism-config", ".opendistro-job-scheduler-lock"):
+        out = b.sudo(f"curl -sk --cert {cert}/admin.pem --key {cert}/admin-key.pem -X PUT "
+                     f"-H Content-Type:application/json https://localhost:9200/{idx}/_settings "
+                     "--data-binary @/tmp/soclab-replicas0.json")
+        print(idx, "replicas 0:", json.loads(out or "{}").get("acknowledged", out[:200]))
+    b.sudo("rm -f /tmp/soclab-replicas0.json")
     print("cluster:", api("GET", "_cluster/health").get("status"))
     for line in api("GET", "_cat/indices/wazuh-*?format=json&s=index"):
         print(f"  {line['index']:<40} {line['docs.count']:>9} docs {line['store.size']:>8}")
