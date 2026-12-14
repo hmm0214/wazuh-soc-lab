@@ -52,6 +52,12 @@ if ! dpkg -s wazuh-agent >/dev/null 2>&1; then
     apt-get install -y -qq wazuh-agent=4.14.8-1 >/dev/null
   apt-mark hold wazuh-agent >/dev/null      # agent must never be newer than the manager
 fi
+# journald: resume from the saved position after an agent stop/restart instead of reading only
+# new events (default). Without it, everything logged while the agent was down is lost
+# (game day GD-20261215-01, OPS-INC-20261215-01).
+F=/var/ossec/etc/ossec.conf
+grep -q '<only-future-events>no</only-future-events>' $F || \
+  sed -i 's#^\(\s*\)<location>journald</location>#&\n\1<only-future-events>no</only-future-events>#' $F
 systemctl daemon-reload
 systemctl enable --now wazuh-agent >/dev/null 2>&1
 systemctl restart wazuh-agent

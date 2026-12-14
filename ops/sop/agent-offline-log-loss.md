@@ -5,7 +5,7 @@
 | Tín hiệu | Nguồn | Nghĩa |
 |---|---|---|
 | Case High "Log loss: Wazuh agent X disconnected for 15 minutes" (rule 100550 L12) + tin chat | SIEM → SOAR | Agent im bặt không báo trước: máy suspend/treo/mất mạng, hoặc agent bị giết |
-| Case Medium "Wazuh agent X stopped outside planned maintenance" (100551 L10) | SIEM → SOAR | Dịch vụ agent dừng gọn: khởi động lại máy, hoặc ai đó dừng dịch vụ (T1562.001) |
+| Case High + chat "Wazuh agent X stopped outside planned maintenance" (100551 L12, trước GD-20261215-01 là L10 không gọi người) | SIEM → SOAR | Dịch vụ agent dừng gọn: khởi động lại máy, hoặc ai đó dừng dịch vụ (T1562.001) |
 | Tin chat "[Health check] 🔴 MỚI Agent · X" / "Nguồn log · X · kênh" | `soc-healthcheck.py --notify` | Agent mất kết nối khi máy vẫn chạy, hoặc một kênh log ngừng gửi trong khi agent vẫn sống |
 
 Đã diễn tập thật 2026-12-14 (CHG-20261214-02): tắt kênh Sysmon DC01 → health check phát hiện sau 16 phút 44 giây; suspend DC01 → 100550 sau 17 phút 30 giây → case High + chat; dừng agent → 100551 ngay, health check nhắn khi kéo dài.

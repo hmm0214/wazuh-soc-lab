@@ -11,16 +11,20 @@
 
      100550 L12  disconnected, not in maintenance: no event from the agent for 15 minutes, its
                  logs are being lost now. Level 12 -> SOAR case High + chat message.
-     100551 L10  stopped, not in maintenance: the agent service shut down cleanly. A reboot does
+     100551 L12  stopped, not in maintenance: the agent service shut down cleanly. A reboot does
                  this too (followed by 501/503 within minutes); stopping the service on a running
-                 host is defence evasion (T1562.001). Level 10 -> SOAR case Medium, no page.
+                 host is defence evasion (T1562.001). Level 12 -> SOAR case High + chat message.
+                 Was level 10 (case Medium, no page) until game day GD-20261215-01: the rule fired
+                 4 s after the stop but nobody was called, and the agent's journald events while
+                 stopped were never sent (OPS-INC-20261215-01). A reboot outside maintenance now
+                 pages too, which is wanted: hosts are rebooted under a change.
      100552 L3   either message for an agent in maintenance: recorded, no case.
 
      A clean stop never leads to 504: the manager marks the agent disconnected at once and
      monitord only raises 504 for an agent that goes quiet without notice (suspend, crash,
      network loss). Seen in the alert history and in the 2026-12-14 drill. So a stopped service
-     gives 100551 only; if it stays stopped, scripts/soc-healthcheck.py --notify pages after
-     15 minutes (agent and its sources turn red). A reboot comes back before that, no page. -->
+     gives 100551 only, which pages at once; scripts/soc-healthcheck.py --notify adds a red
+     item if it stays stopped. -->
 <group name="ossec,soclab_ops,">
 
   <rule id="100552" level="3">
@@ -40,7 +44,7 @@
     <group>log_loss,agent_offline,</group>
   </rule>
 
-  <rule id="100551" level="10">
+  <rule id="100551" level="12">
     <if_sid>506</if_sid>
     <list field="extra_data" lookup="not_match_key">etc/lists/soclab-maintenance</list>
     <description>Wazuh agent $(extra_data) stopped outside planned maintenance (reboot or service stopped)</description>

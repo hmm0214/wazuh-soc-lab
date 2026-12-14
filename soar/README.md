@@ -25,6 +25,7 @@ of a raw alert.
 | SOAR01 | Shuffle | 3001 / 3443 | Receive alerts, run enrichment + response workflows |
 | SOAR01 | DFIR-IRIS (v3.0.0-beta.1, repo default) | 443 | Case management (one case per investigation); self-signed cert from `setup.sh` |
 | SOAR01 | Uptime Kuma 1.23.16 (OPS O4, `scripts/setup-uptime-kuma.py`) | 3005 | Service uptime checks, chat on DOWN, health check heartbeat |
+| SOAR01 | Escalation: a High alert joining an open `[Medium]` case renames it `[High]` and pages once (CHG-20261215-02) | - | No silent duplicates |
 | SIEM01 | Wazuh `shuffle` integration | - | Push alerts level >= 10 to the Shuffle webhook |
 | external | AbuseIPDB, VirusTotal | 443 | Free-tier IP / file reputation |
 

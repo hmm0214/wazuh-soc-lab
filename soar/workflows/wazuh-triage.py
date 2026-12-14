@@ -111,9 +111,36 @@ def open_case_ids():
     return sorted(c["case_id"] for c in found if not c.get("close_date"))
 
 
+def post_chat(msg):
+    if not CHAT.startswith("https://"):
+        return "off"
+    try:
+        # Discord reads "content", Telegram sendMessage reads "text"; each ignores the other.
+        c = requests.post(CHAT, json={"content": msg, "text": msg}, timeout=15)
+        return "sent" if c.ok else f"error {c.status_code}"
+    except requests.RequestException as e:
+        return f"error {type(e).__name__}"
+
+
 open_cases = open_case_ids()
 if open_cases:
-    print(json.dumps({"result": "duplicate", "case_id": open_cases[0], "soc_id": soc_id}))
+    # A High alert joining an open Medium case escalates it: rename to [High] and page once.
+    # Without this a rule raised to High (100551 after GD-20261215-01) stays silent while an
+    # older Medium case of the same host is open.
+    result, chat = "duplicate", "off"
+    if priority == "High":
+        cid = open_cases[0]
+        cur = requests.get(f"{IRIS}/api/v2/cases/{cid}", headers=H, verify=False, timeout=20).json()
+        name = cur.get("case_name", "")
+        if "[Medium]" in name:
+            u = requests.put(f"{IRIS}/api/v2/cases/{cid}", json={"case_name": name.replace("[Medium]", "[High]", 1)},
+                             headers=H, verify=False, timeout=20)
+            result = "duplicate, escalated to High" if u.ok else f"duplicate, escalate error {u.status_code}"
+            if u.ok:
+                chat = post_chat(f"[High] IRIS case #{cid} escalated from Medium: Wazuh {rid} (L{level}) "
+                                 f"{rule.get('description', '')[:150]}\nHost {agent.get('name', '-')}\n"
+                                 f"{IRIS}/case?cid={cid}")
+    print(json.dumps({"result": result, "case_id": open_cases[0], "soc_id": soc_id, "chat": chat}))
 else:
     mitre = ", ".join(rule.get("mitre", {}).get("id", []) or [])
     lines = [
@@ -146,15 +173,9 @@ else:
             requests.delete(f"{IRIS}/api/v2/cases/{out['case_id']}", headers=H, verify=False, timeout=20)
             result, out = "duplicate (parallel run)", {"case_id": ids[0]}
     chat = "off"
-    if result == "created" and priority == "High" and CHAT.startswith("https://"):
-        msg = (f"[High] IRIS case #{out.get('case_id')}: Wazuh {rid} (L{level}) {rule.get('description', '')[:150]}\n"
-               f"Host {agent.get('name', '-')} | account {user or '-'} | source {src or '-'}\n"
-               f"Enrichment: {json.dumps(enrich)[:300]}\n{IRIS}/case?cid={out.get('case_id')}")
-        try:
-            # Discord reads "content", Telegram sendMessage reads "text"; each ignores the other.
-            c = requests.post(CHAT, json={"content": msg, "text": msg}, timeout=15)
-            chat = "sent" if c.ok else f"error {c.status_code}"
-        except requests.RequestException as e:
-            chat = f"error {type(e).__name__}"
+    if result == "created" and priority == "High":
+        chat = post_chat(f"[High] IRIS case #{out.get('case_id')}: Wazuh {rid} (L{level}) {rule.get('description', '')[:150]}\n"
+                         f"Host {agent.get('name', '-')} | account {user or '-'} | source {src or '-'}\n"
+                         f"Enrichment: {json.dumps(enrich)[:300]}\n{IRIS}/case?cid={out.get('case_id')}")
     print(json.dumps({"result": result, "case_id": out.get("case_id"), "soc_id": soc_id,
                       "priority": priority, "enrichment": enrich, "chat": chat}))

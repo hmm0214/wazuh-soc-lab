@@ -1,0 +1,8 @@
+[Unit]
+Description=WEB01 watchdog: restart Docker when docker0 lost its IPv4 after resume
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/web-watchdog.sh
+TimeoutStartSec=3min
