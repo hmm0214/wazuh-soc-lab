@@ -9,7 +9,7 @@
 | [CHG-20261208-05](CHG-20261208-05.md) | 2026-12-08 | Luật FW: laptop → KALI01:22 | FW01 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn |
 | [CHG-20261208-06](CHG-20261208-06.md) | 2026-12-08 | Tắt buffer agent Wazuh Windows | DC01, WS01 | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
 | [CHG-20261208-07](CHG-20261208-07.md) | 2026-12-08 | KALI01 boot không GUI | KALI01 | Verified | Ghi bù |
-| [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Implemented | Ghi bù. Đóng khi WEB01 resume |
+| [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Closed | Ghi bù. Đóng 2026-12-14: WEB01 resume cho CHG-20261213-03; suspend sau đó theo dõi bằng `maintenance` (CHG-20261214-01) |
 | [CHG-20261208-09](CHG-20261208-09.md) | 2026-12-08 | Snapshot DC01, WS01 trước Phase 4 | DC01, WS01 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
 | [CHG-20261210-01](CHG-20261210-01.md) | 2026-12-10 | Rule phát hiện tấn công AD 100500–100520 | SIEM01 | Verified | 18/18 test qua; 100500–100504 bắn trên tấn công thật |
 | [CHG-20261210-02](CHG-20261210-02.md) | 2026-12-10 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | SIEM01 | Verified | Phòng ngừa OPS-INC-20261210-01 |
@@ -23,11 +23,12 @@
 | [CHG-20261213-01](CHG-20261213-01.md) | 2026-12-13 | SIEM01: rule 100525 (mô tả Defender), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, lsass VM_READ); Sigma/SPL | SIEM01, WS01 | Verified | Test 44/44; thử thật: Defender chặn, rule là tầng dự phòng |
 | [CHG-20261213-02](CHG-20261213-02.md) | 2026-12-13 | Auto-backfill SOAR: watchdog lưu last-ok, SSH khoá RSA forced-command tới SIEM01 replay alert khoảng mất ra Shuffle | SOAR01, SIEM01 | Verified | Replay thật gửi 100525; forced-command chặn lệnh lạ |
 | [CHG-20261213-03](CHG-20261213-03.md) | 2026-12-13 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | SIEM01, WEB01, KALI01 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
+| [CHG-20261214-01](CHG-20261214-01.md) | 2026-12-14 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index lịch sử, sửa lỗi quote URL trong wazuh-ism.py | SIEM01 | Verified | 25🟢 10🟡 1🔴 (chưa backup); 2 replica index hệ thống chờ duyệt |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
 - [ ] Xuất `configs/opnsense/config-phase4.xml` (đã che mật khẩu) sau CHG-05.
 - [ ] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05).
-- [ ] Resume WEB01, đóng CHG-08.
+- [x] Resume WEB01, đóng CHG-08 (2026-12-14).
 - [ ] Quyết định giữ/xóa snapshot DC01, WS01 sau Phase 4 (CHG-09).
 - [ ] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (nếu chưa có).
