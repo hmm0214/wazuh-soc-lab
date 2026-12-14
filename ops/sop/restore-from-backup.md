@@ -22,6 +22,8 @@ Dùng để chứng minh bản backup dùng được, hoặc để xem thay đ�
   `diff` chỉ ra những gì đã đổi kể từ lúc backup; `-t` phải đạt.
 - SOAR01: `pg_restore --list iris-db.dump` (trong container DB) phải liệt kê được các bảng.
 
+Cả ba máy một lần, có đo RTO/RPO và báo cáo: `python scripts/soc-restore-drill.py` → `ops/reports/restore-drill-YYYY-MM-DD.md` (SIEM01 vào `/tmp/restore-drill`; IRIS DB vào một container PostgreSQL tạm cùng image, không mạng, so số dòng mọi bảng; workflow Shuffle so với API; FW01 so với cấu hình đang chạy). Làm hằng tháng.
+
 ## 3. Khôi phục thật
 Mở CHG loại Emergency (hoặc Normal nếu có kế hoạch) trước khi làm.
 - **FW01:** `python scripts/opnsense-config.py restore <backup>/fw01/config.xml`. Không vào được GUI: console option 13 (restore a backup), hoặc revert snapshot `FW01 - zones+rules` rồi restore. Sau đó kiểm 5 test firewall (`scripts/test-firewall-from-corp.ps1`) và syslog về SIEM01.
@@ -34,3 +36,4 @@ Chạy `python scripts/soc-healthcheck.py` (Drift phải 🟢: khôi phục từ
 ## Đã làm thật
 - 2026-12-14: thử khôi phục SIEM01 vào vùng tạm: không có khác biệt, `analysisd -t` đạt (CHG-20261214-03).
 - Phase 1: áp cấu hình FW01 bằng `opnsense-config.py restore` khi dựng firewall.
+- 2026-12-15: diễn tập khôi phục có đo (`soc-restore-drill.py`, bản `2026-12-15_0654`): SIEM01 2 s (`analysisd -t` đạt, 0 file khác, `client.keys` trùng), SOAR01 28 s (133 bảng khớp, 45 case), FW01 1 s (13 luật, 4 alias trùng). RPO lúc thử 5 phút; thiết kế ≤ 24 giờ. [Báo cáo](../reports/restore-drill-2026-12-15.md).
