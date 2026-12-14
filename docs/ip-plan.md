@@ -50,7 +50,9 @@ Nếu máy chậm: giảm SIEM01 xuống 6 GB, WS01 xuống 3 GB.
 |---|---|---|---|---|---|
 | CORP | — | HTTP/HTTPS | Wazuh 1514/1515 | ❌ | ✅ |
 | DMZ | ❌ | — | Wazuh 1514/1515 | ❌ | ✅ (update) |
-| SOC | ✅ (quản trị, IR) | ✅ | — | ❌ | ✅ |
+| SOC | ✅ (quản trị, IR) | ✅ | — | ❌ (trừ laptop 10.10.30.1 → KALI01 TCP 22) | ✅ |
 | ATTACK | ✅ *(cố ý cho phép để mô phỏng tấn công)* | ✅ | ❌ | — | ✅ |
 
 Ghi chú: ATTACK → CORP được mở để giả lập attacker đã vào được mạng nội bộ. Khi không tấn công, tắt KALI01.
+
+Ngoại lệ duy nhất của SOC → ATTACK: laptop quản trị 10.10.30.1 SSH vào KALI01 (10.10.40.10:22) để chạy kịch bản tấn công; luật nằm trên luật chặn SOC → ATTACK (CHG-20261208-05). Kiểm 2026-12-15: laptop → KALI01:22 mở; SIEM01 → KALI01:22 bị chặn; KALI01 → SIEM01 (22, 443, 514, 1514), SOAR01 (443, 3005), FW01 (22, 443), laptop đều bị chặn; KALI01 → Internet mở.

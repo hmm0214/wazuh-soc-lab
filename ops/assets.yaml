@@ -85,6 +85,7 @@ assets:
     collection: Wazuh agent 003, groups linux + linux-dmz
     wazuh_agent: WEB01
     probe: ["10.10.20.10:22", "10.10.20.10:80"]
+    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM"}
     expected_logs:
       - {source: /var/log/nginx/access.log, max_silence_min: null}
       - {source: /var/log/audit/audit.log, max_silence_min: 15}

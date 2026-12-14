@@ -6,7 +6,7 @@
 | [CHG-20261208-02](CHG-20261208-02.md) | 2026-12-08 | FW01 gửi syslog về SIEM01 | FW01, SIEM01 | Verified | Ghi bù |
 | [CHG-20261208-03](CHG-20261208-03.md) | 2026-12-08 | Wazuh: syslog, decoder Suricata, level theo severity | SIEM01 | Verified | Ghi bù |
 | [CHG-20261208-04](CHG-20261208-04.md) | 2026-12-08 | Rule 100310/100311 (DMZ → CORP/SOC bị chặn) | SIEM01 | Verified | Ghi bù |
-| [CHG-20261208-05](CHG-20261208-05.md) | 2026-12-08 | Luật FW: laptop → KALI01:22 | FW01 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn |
+| [CHG-20261208-05](CHG-20261208-05.md) | 2026-12-08 | Luật FW: laptop → KALI01:22 | FW01 | Verified | Ghi bù. Kiểm chiều chặn 10/10 và xuất config ngày 2026-12-15 |
 | [CHG-20261208-06](CHG-20261208-06.md) | 2026-12-08 | Tắt buffer agent Wazuh Windows | DC01, WS01 | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
 | [CHG-20261208-07](CHG-20261208-07.md) | 2026-12-08 | KALI01 boot không GUI | KALI01 | Verified | Ghi bù |
 | [CHG-20261208-08](CHG-20261208-08.md) | 2026-12-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | WEB01 | Closed | Ghi bù. Đóng 2026-12-14: WEB01 resume cho CHG-20261213-03; suspend sau đó theo dõi bằng `maintenance` (CHG-20261214-01) |
@@ -31,9 +31,9 @@
 | [CHG-20261215-02](CHG-20261215-02.md) | 2026-12-15 | Sau game day GD-20261215-01: 100551 lên L12 (gọi người trực), case trùng mức High nâng case Medium, journald WEB01 đọc tiếp sau khi agent dừng, watchdog Docker WEB01 | SIEM01, SOAR01, WEB01 | Verified | Case #45 nâng [High]; 5/5 đăng nhập trong lúc agent dừng được gửi bù; watchdog tự sửa docker0 sau ~2 phút |
 
 Việc tồn đọng từ các change ghi bù:
-- [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
-- [ ] Xuất `configs/opnsense/config-phase4.xml` (đã che mật khẩu) sau CHG-05.
-- [ ] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05).
+- [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).
+- [x] Xuất cấu hình FW01 đã che bí mật: `configs/opnsense/config-2026-12-15.xml` (thay cho bản phase 4; gồm mọi change tới nay) (2026-12-15).
+- [x] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05): 10/10 kết quả đúng thiết kế, ghi ở `docs/ip-plan.md` (2026-12-15).
 - [x] Resume WEB01, đóng CHG-08 (2026-12-14).
 - [ ] Quyết định giữ/xóa snapshot DC01, WS01 sau Phase 4 (CHG-09).
-- [ ] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (nếu chưa có).
+- [x] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (2026-12-15).
