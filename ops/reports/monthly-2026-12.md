@@ -1,0 +1,98 @@
+# Báo cáo vận hành tháng 2026-12 — khách hàng SOCLAB
+
+Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 11:09 (+07) (tháng đang chạy, số liệu tới 2026-12-14 11:09). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
+
+## 1. Tóm tắt cho quản lý
+- Giám sát 6 tài sản (3 có agent Wazuh, 1 gửi syslog); 2 tài sản ngoài phạm vi.
+- 101,598 alert trong 8 ngày có dữ liệu; 459 alert mức 12–15, 3,742 mức 10–11.
+- 3 sự cố vận hành (2 SEV1), tất cả đã đóng.
+- 24 thay đổi có bản ghi, 2 rollback; 4 chưa kiểm chứng xong (mục 7).
+- Dung lượng: đĩa SIEM01 dùng 45%, alert tăng ~12 MiB/ngày, còn ~1680 ngày tới ngưỡng 85 %.
+
+## 2. Phạm vi giám sát
+| Chỉ số | Tháng này |
+|---|---|
+| Tài sản trong phạm vi / có agent hoặc syslog | 6 / 4 |
+| Nguồn log dự kiến / có ngưỡng im lặng (đo được) | 16 / 6 |
+| Ngoài phạm vi | KALI01, laptop |
+
+## 3. Tính sẵn sàng
+Chưa đo uptime % (cần giám sát uptime: giám sát uptime liên tục). Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
+
+Health check trong tháng:
+- healthcheck-2026-12-14.md: 🟢 25 · 🟡 10 · 🔴 0.
+
+## 4. Sự cố vận hành
+| ID | Mức | Tiêu đề | MTTD | MTTR | Log mất | Trạng thái |
+|---|---|---|---|---|---|---|
+| OPS-INC-20261208-01 | SEV3 | Mật khẩu OS của SIEM01 bị in ra output của script quản trị [GHI BÙ] | Vài giây | dưới 1 giờ (ước tính) |  | Closed |
+| OPS-INC-20261208-02 | SEV1 | Agent Wazuh trên DC01 làm rơi ~95.000 sự kiện trong lúc bị tấn công | ~12 phút (alert có ngay, người biết sau ~12 phút) | ~31 phút tính từ lúc bắt đầu, ~19 phút tính từ lúc phát hiện | ~95.000 sự kiện trong 21:23 – 21:35 UTC. **Không gửi bù được**: sự kiện bị bỏ khi buffer đ | Closed |
+| OPS-INC-20261210-01 | SEV1 | SIEM01 treo do hết RAM khi kiểm thử rule; mật khẩu OS hiện trên consol | ~1 phút | ~11 phút | Không: chỉ SIEM01 đang chạy, mọi agent và FW01 đều tắt | Closed |
+
+## 5. Thay đổi
+| ID | Tiêu đề | Trạng thái | Kết quả |
+|---|---|---|---|
+| CHG-20261208-01 | Bật Suricata IDS trên FW01 | Verified | Ghi bù. Kiểm thử đầu thất bại (HOME_NET), sửa trong cửa sổ |
+| CHG-20261208-02 | FW01 gửi syslog về SIEM01 | Verified | Ghi bù |
+| CHG-20261208-03 | Wazuh: syslog, decoder Suricata, level theo severity | Verified | Ghi bù |
+| CHG-20261208-04 | Rule 100310/100311 (DMZ → CORP/SOC bị chặn) | Verified | Ghi bù |
+| CHG-20261208-05 | Luật FW: laptop → KALI01:22 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn |
+| CHG-20261208-06 | Tắt buffer agent Wazuh Windows | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
+| CHG-20261208-07 | KALI01 boot không GUI | Verified | Ghi bù |
+| CHG-20261208-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | Closed | Ghi bù. Đóng 2026-12-14: WEB01 resume cho CHG-20261213-03; suspend sau đó theo dõi bằng `m |
+| CHG-20261208-09 | Snapshot DC01, WS01 trước Phase 4 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
+| CHG-20261210-01 | Rule phát hiện tấn công AD 100500–100520 | Verified | 18/18 test qua; 100500–100504 bắn trên tấn công thật |
+| CHG-20261210-02 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | Verified | Phòng ngừa OPS-INC-20261210-01 |
+| CHG-20261211-01 | SOAR01 (Shuffle + DFIR-IRIS), integration Wazuh → Shuffle | Verified | `wazuh-manager` dừng ~1 phút ở lần chèn integration đầu (rollback từ backup) |
+| CHG-20261212-01 | DC01: tài khoản mồi `svc_sqlreport`; SIEM01: rule 100507–100509, sửa 100506 | Verified | 100506 bị rule gốc 60159 che trên sự kiện thật, sửa trong change |
+| CHG-20261212-02 | DC01: sửa đồng hồ nhảy sau resume (w32time); SOAR01: restart Docker, sửa workflow; KALI01: xoá loot | Verified | Emergency (giờ DC); thêm kiểm lệch giờ DC vào health check |
+| CHG-20261212-03 | FW01: bật SSH (chỉ SOC), rule Suricata riêng sid 1000510 dò user Kerberos; SIEM01: rule 100510 | Verified | Đòn thật từ KALI01 → 100510 L12 |
+| CHG-20261212-04 | SOAR01: thông báo Discord cho case High, 100510 lấy `dest_ip` làm nguồn, restart Docker sau resume | Verified | Case #36 → chat sent |
+| CHG-20261212-05 | SOAR01: watchdog systemd tự sửa Docker sau suspend/resume | Verified | Thử resume → tự chạy lại sau 2,5 phút |
+| CHG-20261212-06 | FW01: SSH chỉ bằng khoá, Suricata sid 1000511 (WinRM); SIEM01: 100511, tuning 100521–100523/100312/100530, 100 | Verified | Test 34/34; ART 5/6 có alert, 1 điểm mù đã vá |
+| CHG-20261213-01 | SIEM01: rule 100525 (mô tả Defender), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, lsass VM_READ); Sigma/ | Verified | Test 44/44; thử thật: Defender chặn, rule là tầng dự phòng |
+| CHG-20261213-02 | Auto-backfill SOAR: watchdog lưu last-ok, SSH khoá RSA forced-command tới SIEM01 replay alert khoảng mất ra Sh | Verified | Replay thật gửi 100525; forced-command chặn lệnh lạ |
+| CHG-20261213-03 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
+| CHG-20261214-01 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index  | Verified | 25🟢 10🟡 1🔴 (chưa backup); 2 replica index hệ thống chờ duyệt |
+| CHG-20261214-02 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh | Implemented | Logtest 5/5; diễn tập DC01 chờ duyệt |
+| CHG-20261214-03 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | Implemented | Verify 6/6; khôi phục tạm khớp 100%, analysisd -t đạt; SOAR01 chờ |
+
+Tổng: 24 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
+
+## 6. Phát hiện và dung lượng
+| Mức | Số alert |
+|---|---|
+| 0-6 | 95,785 |
+| 7-9 | 1,612 |
+| 10-11 | 3,742 |
+| 12-15 | 459 |
+
+Trung bình 12,700 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
+
+Rule mức ≥ 10 nhiều nhất:
+| Rule | Mức | Số | Mô tả |
+|---|---|---|---|
+| 60204 | 10 | 2,261 | Multiple Windows Logon Failures |
+| 23505 | 10 | 1,406 | CVE-2026-70565 affects Microsoft Windows Server 2022 Standard Evaluation |
+| 92151 | 12 | 160 | Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by s |
+| 23506 | 13 | 89 | CVE-2026-69910 affects Microsoft Windows Server 2022 Standard Evaluation |
+| 92213 | 15 | 63 | Executable file dropped in folder commonly used by malware |
+| 100300 | 10 | 38 | Suricata (high): ET SCAN Nikto Web App Scan in Progress [10.10.30.1 -> 10.10.20.10:80] |
+| 61618 | 12 | 33 | Sysmon - Suspicious Process - svchost.exe |
+| 100503 | 13 | 26 | Successful logon for temp.contractor from 10.10.40.10 after multiple logon failures from t |
+| 100509 | 12 | 17 | Decoy account object read by SOCLAB\temp.contractor: directory enumeration (LDAP/BloodHoun |
+| 2502 | 10 | 16 | syslog: User missed the password more than one time |
+| 62123 | 12 | 10 | Windows Defender: Antimalware platform detected  potentially unwanted software () |
+| 92058 | 12 | 10 | Application Compatibility Database launched |
+
+Index alert: 8, tổng 86 MiB; trung bình 7 ngày gần nhất 12 MiB/ngày; đĩa 45% của 49.9 GiB.
+
+Case IRIS: SOAR01 không chạy lúc sinh báo cáo, chưa đếm.
+
+## 7. Kết quả, blocker, PIC, bước tiếp theo
+| Việc | Kết quả | Blocker | PIC | Bước tiếp theo |
+|---|---|---|---|---|
+| CHG-20261208-05: Luật FW: laptop → KALI01:22 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
+| CHG-20261208-09: Snapshot DC01, WS01 trước Phase 4 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
+| CHG-20261214-02: Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB  | Implemented | Logtest 5/5; diễn tập DC01 chờ duyệt | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
+| CHG-20261214-03: Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verif | Implemented | Verify 6/6; khôi phục tạm khớp 100%, analysisd -t đạt; SOAR01 chờ | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
