@@ -15,9 +15,10 @@ Everything is built from scripts and documented: zero-touch OS installs, firewal
 | **Network detection** | Suricata 8 in IDS mode on 3 zones, 13 ET Open rulesets, alerts shipped over syslog/TCP with a custom Wazuh decoder and severity-mapped rules |
 | **Adversary emulation** | 10 ATT&CK techniques from a Kali attacker: recon, user enumeration, AS-REP roasting, password spraying, BloodHound, Kerberoasting, DCSync, remote execution, lateral movement; plus 6 Atomic Red Team endpoint tests on WS01 ([report](reports/atomic-red-team-ws01.md)) |
 | **Detection results** | 3 techniques detected well, 3 partially, **4 detection gaps** (log present, no alert), documented in an [attack → log → alert matrix](reports/attack-matrix.md) |
-| **Detection engineering** | Wrote and tested detections that close the gaps (AS-REP roasting, Kerberoasting, DCSync, spraying-that-succeeded, service execution, privileged group changes): [36 Wazuh rules](configs/wazuh/manager/rules/) (AD/endpoint, firewall, Linux, Suricata correlation, web SQLi, log loss) + [Suricata rules](configs/opnsense/suricata/soclab-local.rules) for Kerberos user enumeration and WinRM from outside the management zone (no host log names the source) + [Sigma](detections/sigma/) + generated Splunk queries, a [51-case test harness](scripts/wazuh-ruletest.py); every rule has fired on real events |
+| **Detection engineering** | Wrote and tested detections that close the gaps (AS-REP roasting, Kerberoasting, DCSync, spraying-that-succeeded, service execution, privileged group changes): [36 Wazuh rules](configs/wazuh/manager/rules/) (AD/endpoint, firewall, Linux, Suricata correlation, web SQLi, log loss) + [Suricata rules](configs/opnsense/suricata/soclab-local.rules) for Kerberos user enumeration and WinRM from outside the management zone (no host log names the source) + [Sigma](detections/sigma/) + generated Splunk queries, a [51-case test harness](scripts/wazuh-ruletest.py); every rule has fired on real events except 100529 (the stock rule 92057 claims the one live case first) and the tuning rule 100532 (its trigger has not recurred), which are covered by tests |
 | **Deception** | A decoy service account (SPN, no pre-auth, read-audit SACL, unusable password) turns AD enumeration and BloodHound, which leave no default log, into alerts; also catches roasting aimed at it ([decoy follow-up](reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)) |
 | **SOAR & case management** | Wazuh alerts (level ≥ 10) → Shuffle → enrichment (AbuseIPDB for external IPs, VirusTotal for file hashes) → priority → one DFIR-IRIS case per rule/host/source, duplicates folded in even across parallel runs. Stack, workflow and SIEM integration deployed by script; the AD attack chain produced 53 alerts → 10 cases ([soar/](soar/)) |
+| **Threat hunting & DFIR** | Three hypothesis-driven [hunts](reports/hunts/) (persistence in the alert index, credential access and LOLBins, persistence on the hosts themselves with Velociraptor) that found one more detection gap (encoded PowerShell, now rules 100529/100531); Velociraptor server and clients on every endpoint; a memory forensics case on a 4 GiB workstation image with Volatility 3 that recovered every planted artefact (masquerading binary, orphaned implant, decoded command line, listener, an already-exited process) and showed that the decoded payload reached Script Block Logging but no alert |
 | **Tuning** | False-positive review over 7 days ([report](reports/false-positive-review-2026-12-12.md)): five benign sources tuned with narrow child rules, each with a negative test; vulnerability findings kept out of SOAR |
 | **Operations finding** | Found that the Windows SIEM agent **silently dropped ~95,000 events** (including the antivirus detections) during an attack; root-caused, fixed (≈50 → ≈280 events/s), and wrote it up as an incident ([case study](reports/case-study-agent-log-loss.md)) |
 | **Automation** | 30+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 12 scripted attack scenarios |
@@ -37,7 +38,10 @@ While the domain controller was under attack, the agent's send buffer overflowed
 **3. Network vs. endpoint visibility** · [reports/case-study-network-vs-endpoint.md](reports/case-study-network-vs-endpoint.md)
 Compared IDS and host telemetry on the same attacks: SYN scans are visible only on the network, SQL injection without a tool signature only in web logs, an EICAR download only on the endpoint, and same-subnet traffic never reaches the IDS at all.
 
-**4. Zone-aware detections**
+**4. Hunting what the alerts cannot show** · [reports/hunts/](reports/hunts/) · [reports/forensics/](reports/forensics/)
+The SIEM keeps alerts only, so a hunt over it answers "what did the rules see". Velociraptor collections from the hosts filled the rest (every user hive, WMI, systemd, SSH keys) and dated the cleanup of an earlier exercise from a registry timestamp. A memory image of the workstation, taken by suspending the VM, gave back the decoded payload of an encoded PowerShell implant from three places: the implant, Defender (AMSI) and the EventLog service. It also exposed a Wazuh limit: with a 1,000+ character argument the rule description was left unexpanded.
+
+**5. Zone-aware detections**
 Custom rules raise an alert when the firewall blocks DMZ → CORP or DMZ → SOC traffic: by design the web server never initiates those connections, so one attempt suggests a compromised DMZ host probing inward.
 
 ## Architecture
@@ -62,6 +66,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | Network | OPNsense 26.7, Suricata 8 (ET Open), syslog-ng |
 | Identity | Active Directory, Group Policy, Kerberos auditing |
 | SOAR / case management | Shuffle, DFIR-IRIS, AbuseIPDB and VirusTotal APIs, Docker |
+| Hunting / DFIR | Velociraptor (VQL), Volatility 3, YARA |
 | Adversary emulation | Kali Linux, Impacket, NetExec, BloodHound, John the Ripper, Nmap, Hydra |
 | Automation | Python (OPNsense/Wazuh REST APIs, WinRM via pypsrp, SSH via paramiko), PowerShell, Bash, unattended installs |
 | Framework | MITRE ATT&CK |
@@ -82,6 +87,8 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | [scripts/wazuh-alerts.py](scripts/wazuh-alerts.py) | Alert search and per-host/per-rule summaries from the indexer API |
 | [scripts/attack-scenarios/](scripts/attack-scenarios/) | 9 repeatable attack scenarios (10 techniques) run from the Kali VM, plus cleanup |
 | [scripts/setup-soar01.py](scripts/setup-soar01.py) · [setup-soar01-workflow.py](scripts/setup-soar01-workflow.py) · [setup-soar01-integration.py](scripts/setup-soar01-integration.py) | SOAR host bring-up (Shuffle + DFIR-IRIS), triage workflow built through the Shuffle API, Wazuh integration with config test and automatic rollback |
+| scripts/setup-velociraptor.py · velociraptor-collect.py | Velociraptor server and clients (release hash pinned), artifact collection to JSONL, ad-hoc VQL |
+| [scripts/forensics/](scripts/forensics/) | Memory forensics scenario and cleanup for WS01, Volatility 3 triage with a generated YARA rule and output hashes |
 
 ## Repository layout
 
@@ -89,7 +96,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 docs/       Build guides per phase (Vietnamese), IP plan, logging baseline, lab journal
 configs/    Sysmon, Wazuh (decoders, rules, agent groups), OPNsense, GPO, unattended installs
 scripts/    Build, deployment and API automation; attack-scenarios/
-reports/    Attack matrix and case studies (English)
+reports/    Attack matrix, case studies, hunts, forensics (English)
 detections/ Custom Wazuh rules, Sigma rules, generated Splunk queries, per-rule docs
 tests/      Event-injection test cases for the detection rules
 soar/       Triage workflow (Shuffle), playbooks, SOAR host notes

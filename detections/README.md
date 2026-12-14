@@ -13,7 +13,7 @@ Each detection has three forms:
 
 Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (34 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has fired on real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)).
+Status: 51/51 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)). 100531 on 2026-12-15 (memory forensics exercise). Not yet seen live, covered by tests only: 100529 (stock 92057 matches the same Sysmon event first) and 100532 (NGEN has not run again).
 
 ## Summary
 
