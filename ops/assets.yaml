@@ -112,6 +112,7 @@ assets:
     soc_pic: SOC Ops
     collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
     probe: ["10.10.30.20:22", "10.10.30.20:443"]
+    maintenance: {since: 2026-12-14, reason: "Luân phiên RAM"}
     uptime_targets: ["http://10.10.30.20:3001 (Shuffle)", "https://10.10.30.20 (DFIR-IRIS, cert tự ký)"]
     backup: chưa có (backup/khôi phục). Dựng lại được từ script (soar/README.md); case IRIS nằm trong volume Docker.
 
