@@ -1,6 +1,6 @@
 """Back up the SOC platform configuration to the laptop (OPS O6).
 
-usage: python soc-backup.py [--keep 10]
+usage: python soc-backup.py [--keep 10] [--scheduled]
        python soc-backup.py verify [DIR]       check a backup (default: newest) without restoring
 
 Writes ~/soclab-backups/YYYY-MM-DD_HHMM/ (outside the repo: the files hold password hashes,
@@ -13,6 +13,9 @@ agent keys and case data) with a manifest.json (sha256, size, what was skipped a
   soar01/shuffle-workflows.json Shuffle workflows (API export)
 A host that is not running is skipped and recorded in the manifest; the health check reads the
 age of the newest backup. Keeps the newest --keep backups.
+
+--scheduled (Task Scheduler, daily, pythonw): nothing to do while no lab VM runs; output goes
+to ~/soclab-ops-logs/backup.log. A run where every source is down leaves no folder behind.
 
 verify: sha256 against the manifest, config.xml parses as XML with <opnsense>, the tar lists
 ossec.conf and the rules, the IRIS dump starts with the PGDMP header, the workflows parse as JSON.
@@ -106,6 +109,29 @@ def backup_soar01(out):
     return {"soar01/iris-db.dump": dump, "soar01/shuffle-workflows.json": wf.content}
 
 
+LOG_DIR = os.path.join(os.path.expanduser("~"), "soclab-ops-logs")   # scheduled runs, outside the repo
+LAB_VMS = ("FW01-OPNsense", "SIEM01-Wazuh", "DC01", "WS01", "WEB01", "SOAR01")
+VMRUN = r"C:\Program Files\VMware\VMware Workstation\vmrun.exe"
+
+
+def lab_running():
+    """True when at least one lab VM runs (vmrun list). Lab off = nothing to monitor."""
+    import subprocess
+    try:
+        out = subprocess.run([VMRUN, "list"], capture_output=True, text=True, timeout=30,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True     # cannot tell: check anyway
+    return any(f"\\{v}\\" in out or f"/{v}/" in out for v in LAB_VMS)
+
+
+def scheduled_output(name):
+    """pythonw has no console: send stdout/stderr to a log file."""
+    os.makedirs(LOG_DIR, exist_ok=True)
+    if sys.stdout is None or sys.stderr is None:
+        sys.stdout = sys.stderr = open(os.path.join(LOG_DIR, name), "a", encoding="utf-8", buffering=1)
+
+
 SOURCES = [("FW01", "10.10.30.254", 443, backup_fw01),
            ("SIEM01", "10.10.30.10", 22, backup_siem01),
            ("SOAR01", "10.10.30.20", 22, backup_soar01)]
@@ -133,6 +159,10 @@ def run_backup(keep):
             open(path, "wb").write(data)
             manifest["files"][rel] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
             print(f"{host}: {rel} {len(data) / 1024:.0f} KiB")
+    if not manifest["files"]:
+        shutil.rmtree(out)
+        print("nothing backed up:", manifest["skipped"])
+        return None
     json.dump(manifest, open(os.path.join(out, "manifest.json"), "w"), indent=1)
     dirs = sorted(d for d in glob.glob(os.path.join(ROOT, "*_*")) if os.path.isdir(d))
     for old in dirs[:-keep]:
@@ -171,14 +201,21 @@ def verify(d):
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = sys.argv[1:]
+    if "--scheduled" in args:
+        scheduled_output("backup.log")
+        print(dt.datetime.now().isoformat(timespec="seconds"), "scheduled backup")
+        if not lab_running():
+            print("no lab VM running, skipped")
+            return 0
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if args and args[0] == "verify":
         d = args[1] if len(args) > 1 else max(glob.glob(os.path.join(ROOT, "*_*")))
         print("verify", d)
         return 0 if verify(d) else 1
     keep = int(args[args.index("--keep") + 1]) if "--keep" in args else 10
-    return 0 if verify(run_backup(keep)) else 1
+    out = run_backup(keep)
+    return 0 if out is None or verify(out) else 1
 
 
 if __name__ == "__main__":

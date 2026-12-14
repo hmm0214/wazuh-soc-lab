@@ -1,6 +1,6 @@
 """SOC health check for the SOCLAB customer (OPS O2).
 
-usage: python soc-healthcheck.py [--stdout] [--out PATH] [--notify] [--quiet]
+usage: python soc-healthcheck.py [--stdout] [--out PATH] [--notify] [--quiet] [--scheduled]
 
 Runs from the laptop (SOC zone), reads ops/assets.yaml and checks the live lab:
   hosts       TCP probe of each asset; a host that does not answer is red unless the asset
@@ -28,6 +28,11 @@ item appears and when it clears. The red items of the last run are kept in
 ~/.soclab-healthcheck-state.json (outside the repo), so a scheduled run every few minutes pages
 once per problem, not once per run. This covers what the SIEM cannot see by itself: a log source
 that goes silent while its agent is still connected (agent offline is rule 100550, O3).
+
+--scheduled (Windows Task Scheduler, every 15 minutes, pythonw): does nothing while no lab VM
+runs; otherwise behaves like --notify --quiet, writes the report to ~/soclab-ops-logs/ instead of
+the repo and logs one line per run to ~/soclab-ops-logs/healthcheck.log. A lab VM that is running
+but does not answer (SIEM01 hung) is still red.
 
 Limit: log freshness is read from the alerts index (logall is off on SIEM01), so a source is
 "seen" when one of its events raised an alert. Security and Sysmon on the Windows hosts alert
@@ -78,6 +83,27 @@ CERTS = [("SIEM01", "Dashboard Wazuh", "10.10.30.10", 443),
          ("SOAR01", "DFIR-IRIS", "10.10.30.20", 443)]
 SKEW_WARN, SKEW_CRIT = 10, 120      # seconds; Kerberos tolerates 300 s, timelines need far less
 PROTECTED = (".opendistro-ism-config", ".opendistro-job-scheduler-lock")
+LOG_DIR = os.path.join(os.path.expanduser("~"), "soclab-ops-logs")   # scheduled runs, outside the repo
+LAB_VMS = ("FW01-OPNsense", "SIEM01-Wazuh", "DC01", "WS01", "WEB01", "SOAR01")
+VMRUN = r"C:\Program Files\VMware\VMware Workstation\vmrun.exe"
+
+
+def lab_running():
+    """True when at least one lab VM runs (vmrun list). Lab off = nothing to monitor."""
+    import subprocess
+    try:
+        out = subprocess.run([VMRUN, "list"], capture_output=True, text=True, timeout=30,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True     # cannot tell: check anyway
+    return any(f"\\{v}\\" in out or f"/{v}/" in out for v in LAB_VMS)
+
+
+def scheduled_output(name):
+    """pythonw has no console: send stdout/stderr to a log file."""
+    os.makedirs(LOG_DIR, exist_ok=True)
+    if sys.stdout is None or sys.stderr is None:
+        sys.stdout = sys.stderr = open(os.path.join(LOG_DIR, name), "a", encoding="utf-8", buffering=1)
 STATE = os.path.join(os.path.expanduser("~"), ".soclab-healthcheck-state.json")
 WATERMARK = 0.85                    # indexer low disk watermark
 
@@ -489,8 +515,12 @@ def check_time(rep, siem, up):
         a = abs(off)
         st = R if a > SKEW_CRIT else Y if a > SKEW_WARN else G
         txt = f"{off:+.1f} s" if a < 3600 else f"{off / 3600:+.1f} giờ"
+        fix = {"FW01": "FW01 giữ giờ lúc suspend, ntpd có thể mất hơn 1 giờ mới chỉnh: "
+                       "`labssh.py fw01 \"configctl ntpd restart\"` (ops/sop/time-skew.md)",
+               "DC01": "`w32tm /resync /force` trên DC01, xem ops/sop/time-skew.md"}.get(
+            host, "Đồng bộ giờ (NTP), xem ops/sop/time-skew.md")
         rep.add("Thời gian", host, st, f"lệch {txt} so với laptop",
-                "" if st == G else "Đồng bộ giờ (NTP), kiểm sau mỗi lần resume; log của máy này mang giờ sai")
+                "" if st == G else fix + "; log của máy này mang giờ sai trong khoảng lệch")
     _, tc = siem.sh("timedatectl show -p NTPSynchronized --value; chronyc -n sources | grep -c '^\\^\\*' || true")
     synced, sel = (tc.split() + ["", "0"])[:2]
     if synced != "yes" or sel == "0":
@@ -499,7 +529,8 @@ def check_time(rep, siem, up):
 
 
 def check_backup(rep, now):
-    files = [p for p in glob.glob(os.path.join(BACKUP_DIR, "**", "*"), recursive=True) if os.path.isfile(p)]
+    files = [p for p in glob.glob(os.path.join(BACKUP_DIR, "**", "*"), recursive=True)
+             if os.path.isfile(p) and os.path.basename(p) != "manifest.json"]
     if not files:
         rep.add("Backup", "Lần gần nhất", R, "không có backup trong ~/soclab-backups",
                 "Làm O6: backup FW01, Wazuh, IRIS, Shuffle và thử khôi phục")
@@ -587,19 +618,27 @@ def notify(rep, now_local, path):
 
 
 def main():
+    if "--scheduled" in sys.argv:
+        scheduled_output("healthcheck.log")
+        if not lab_running():
+            return 0
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser()
     p.add_argument("--stdout", action="store_true", help="print the report, do not write a file")
     p.add_argument("--out")
     p.add_argument("--notify", action="store_true", help="chat message for new / cleared red items")
     p.add_argument("--quiet", action="store_true", help="print one summary line (scheduled runs)")
+    p.add_argument("--scheduled", action="store_true", help="Task Scheduler mode, see the docstring")
     a = p.parse_args()
+    if a.scheduled:
+        a.notify = a.quiet = True
     inv = yaml.safe_load(open(os.path.join(REPO, "ops", "assets.yaml"), encoding="utf-8"))
     assets = inv["assets"]
     OUT_OF_SCOPE.extend(inv.get("out_of_scope", []))
     now = dt.datetime.now(dt.timezone.utc)
     now_local = now.astimezone(dt.timezone(dt.timedelta(hours=7)))
-    path = a.out or os.path.join(REPO, "ops", "reports", f"healthcheck-{now_local:%Y-%m-%d}.md")
+    base = LOG_DIR if a.scheduled else os.path.join(REPO, "ops", "reports")
+    path = a.out or os.path.join(base, f"healthcheck-{now_local:%Y-%m-%d}.md")
 
     rep = Report()
     up = check_hosts(rep, assets)
@@ -639,7 +678,9 @@ def main():
             print(text.split("\n## Thay đổi")[0].split("| Nhóm")[0])
     if a.notify:
         print("notify:", notify(rep, now_local, path))
-    return {0: 0, 1: 1, 2: 2}[rep.worst()]
+    # Task Scheduler shows any non-zero code as a failed run: there, 0 means "ran to the end"
+    # and the colours live in the report and the chat message.
+    return 0 if a.scheduled else rep.worst()
 
 
 if __name__ == "__main__":
