@@ -444,8 +444,14 @@ def check_fw01(rep, siem, up, now):
                 "Chạy cập nhật ruleset (Download & Update)" if age > 14 else "")
     _, ss = siem.sh("ss -Htn state established '( sport = :514 )' | grep -c 10.10.30.254 || true")
     n = int(ss.strip() or 0)
-    rep.add("FW01", "Syslog TCP 514 tới SIEM01", G if n else R, f"{n} phiên đang mở",
-            "" if n else "FW01 không gửi syslog: kiểm System > Settings > Logging > Remote")
+    # Packets on the wire, not alert age: FW01 sends syslog continuously, but most lines
+    # (pass, single blocks) raise no alert, so a quiet network looks like a silent source.
+    _, pk = siem.sh("timeout 30 tcpdump -nn -i any -c 5 'tcp port 514 and src host 10.10.30.254 "
+                    "and tcp[tcpflags] & tcp-push != 0' 2>/dev/null | wc -l")
+    p = int(pk.strip() or 0)
+    st = G if n and p else R
+    rep.add("FW01", "Syslog TCP 514 tới SIEM01", st, f"{n} phiên đang mở, {p} gói dữ liệu trong 30 s",
+            "" if st == G else "FW01 không gửi syslog: kiểm System > Settings > Logging > Remote, mở OPS-INC")
 
 
 def check_certs(rep, up):

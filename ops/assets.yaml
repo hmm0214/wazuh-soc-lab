@@ -26,7 +26,9 @@ assets:
     expected_logs:
       - {source: suricata (EVE JSON alert), wazuh_match: "rule.groups:suricata", max_silence_min: null}   # chỉ có khi có tấn công
       - {source: filterlog, wazuh_match: "decoder.name:pf", max_silence_min: null}
-      - {source: syslog FW01, agent: wazuh-server, location: 10.10.30.254, max_silence_min: 30}
+      # syslog arrives all the time but raises alerts only when something is blocked/detected:
+      # liveness is measured on the wire by the health check (FW01 group), not by alert age
+      - {source: syslog FW01, agent: wazuh-server, location: 10.10.30.254, max_silence_min: null}
     uptime_targets: ["https://10.10.30.254 (web GUI)"]
     backup: config.xml qua scripts/opnsense-config.py; bản sạch trong configs/opnsense/
 
