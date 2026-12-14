@@ -11,9 +11,9 @@ Each detection has three forms:
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
 | Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
 
-Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (34 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
+Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (55 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 
-Status: 51/51 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)). 100531 on 2026-12-15 (memory forensics exercise). Not yet seen live, covered by tests only: 100529 (stock 92057 matches the same Sysmon event first) and 100532 (NGEN has not run again).
+Status: 55/55 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500–100504 on the live Phase 4 re-run (2026-12-10, [attack matrix](../reports/attack-matrix.md#phase-5-verification-2026-12-10)); 100505–100510 on 2026-12-12 (decoy account, Kerberos user enumeration through Suricata, planned service and group-change tests, see the [decoy follow-up](../reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)). 100531 on 2026-12-15 (memory forensics exercise). Not yet seen live, covered by tests only: 100529 (stock 92057 matches the same Sysmon event first) 100532 (NGEN has not run again), 100533 (added after the memory forensics exercise; matches its launcher script in the retro-hunt) and 100534.
 
 ## Summary
 
@@ -38,6 +38,8 @@ Status: 51/51 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500
 | 100528 | 13 | lsass opened with a PROCESS_VM_READ mask by rundll32 or a shell/script host | T1003.001 | Sysmon 10 | complements stock 92900 |
 | 100529 | 10 | Encoded PowerShell command (`-e`/`-ec`/`-EncodedCommand`) | T1059.001, T1027 | Sysmon 1 | hunt H2 gap |
 | 100531 | 10 | Encoded PowerShell command, same logic on Security 4688 | T1059.001, T1027 | Security 4688 | hunt H2 gap (hosts without Sysmon) |
+| 100533 | 10 | PowerShell script block opens a network listener (`TcpListener`, `HttpListener`) | T1059.001, T1571 | PowerShell/Operational 4104 | memory forensics gap |
+| 100534 | 12 | PowerShell script block with a TCP reverse shell pattern (TcpClient stream + `iex`/cmd) | T1059.001, T1095 | PowerShell/Operational 4104 | memory forensics gap |
 | 100540 | 10 | UNION-based SQL injection in the URL (stock tops out at L6 on a 200) | T1190 | WEB01 nginx access.log | Juice Shop UNION SQLi |
 | 100541 | 12 | UNION SQL injection reading a credential table (data exfiltration) | T1190, T1555 | WEB01 nginx access.log | Juice Shop credential dump |
 | 100550 | 12 | Log loss: agent disconnected 15 min, not in planned maintenance (`soclab-ops.xml`) | T1562.001 | Wazuh monitord (504) | Operations: agent offline |
@@ -120,6 +122,13 @@ Status: 51/51 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500
 - **Test:** 4 injection cases (2 per source, including a short-argument negative); over the 14-day alerts index the pattern matches only that one event.
 - **Known false positives:** management agents and installers that pass scripts as Base64.
 
+### 100533 / 100534 · PowerShell script block opens a socket
+- **Logic:** 4104 `ScriptBlockText`. 100533: `Net.Sockets.TcpListener`, `Net.HttpListener` or `[...TcpListener]::Create`. 100534: `Net.Sockets.TcpClient` and `.GetStream()` and `iex`/`Invoke-Expression`/`cmd` in the same block (listed first, so a block with both patterns is reported as the reverse shell). Stock 91802 has about 35 keyword children (91816 `$PID`/`$env:`, 91837 `IEX`, 91826 `Copy-Item` ...) and the first one that matches claims the event, so both rules hang off 91802 and every one of those children. Sigma: powershell-script-network-listener.yml, powershell-script-tcp-reverse-shell.yml.
+- **Why:** the WS01 memory forensics exercise (report) found a decoded implant opening a `TcpListener`; Script Block Logging recorded it and nothing alerted.
+- **Test:** 4 injection cases: the implant's decoded text (100533), a one-line reverse shell that also carries `$env:COMPUTERNAME` and `iex` (100534, would otherwise be claimed by 91816/91837), and a `TcpClient` port probe that must raise neither.
+- **Retro-hunt:** 1 match in 14 days (the exercise launcher script, claimed at the time by 91826 L4); no other past script block opens a socket.
+- **Known false positives:** admin or test scripts that serve HTTP (`HttpListener`). 100534 has no expected benign source.
+
 ### Tuning from the false-positive review (2026-12-12)
 [Report](../reports/false-positive-review-2026-12-12.md), tool: `scripts/wazuh-fp-review.py`.
 
@@ -134,6 +143,17 @@ Status: 51/51 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500
 
 ### 100520 · Tuning: Edge shortcut
 - **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.
+
+## Retro-hunt step
+
+Every new rule is run over the retention window before it is committed: `python scripts/wazuh-retrohunt.py RULE_ID [...] [--since 14d]`. The script reads the rule's `<field>`/`<match>`/`<regex>` conditions from the rule files, applies them to every alert in the index that carries those fields, and lists the past matches with the rule that claimed each one at the time. A past match is either a missed incident to investigate or a false positive to tune before deployment. Limit: the index holds alerts only, so an event that matched no rule at level 3 or more cannot be retro-hunted.
+
+| Rule | Past matches (14 days, 2026-12-15) | Claimed at the time by |
+|---|---|---|
+| 100529 | 1 (WS01, memory forensics exercise) | 92057 L12 |
+| 100531 | 2 (WS01: hunt H2 event 2026-12-07, memory forensics exercise) | 67027 L3, 100531 |
+| 100533 | 1 (WS01, exercise launcher script) | 91826 L4 |
+| 100534 | 0 | — |
 
 ## Not covered yet
 

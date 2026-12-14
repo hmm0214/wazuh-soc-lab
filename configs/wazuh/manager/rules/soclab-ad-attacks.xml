@@ -280,6 +280,36 @@
     <group>execution,defense_evasion,</group>
   </rule>
 
+  <!-- PowerShell script block (4104) that opens a network socket. Memory forensics on WS01
+       (2026-12-15) found a decoded implant that started a TcpListener: Script Block Logging
+       recorded it, no rule matched. Stock 91802 has ~35 keyword children (91816 $PID/$env,
+       91837 IEX, 91809 FromBase64String ...) and the first child that matches claims the event,
+       so these rules hang off 91802 and every one of those children. 100534 is listed first:
+       a script that has both patterns is reported as the reverse shell. -->
+  <rule id="100534" level="12">
+    <if_sid>91802,91803,91805,91806,91807,91809,91810,91811,91812,91815,91816,91818,91819,91822,91824,91825,91826,91827,91829,91830,91831,91832,91833,91834,91835,91836,91837,91838,91839,91840,91841,91842,91843,91845,91846</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?is)^(?=.*Net\.Sockets\.TcpClient)(?=.*\.GetStream\(\))(?=.*(\biex\b|Invoke-Expression|\bcmd(\.exe)?\b))</field>
+    <options>no_full_log</options>
+    <description>PowerShell script block with a TCP reverse shell pattern (TcpClient stream + command execution) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1095</id>
+    </mitre>
+    <group>execution,command_and_control,</group>
+  </rule>
+
+  <rule id="100533" level="10">
+    <if_sid>91802,91803,91805,91806,91807,91809,91810,91811,91812,91815,91816,91818,91819,91822,91824,91825,91826,91827,91829,91830,91831,91832,91833,91834,91835,91836,91837,91838,91839,91840,91841,91842,91843,91845,91846</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\bNet\.(Sockets\.TcpListener|HttpListener)\b|\bTcpListener\]::Create</field>
+    <options>no_full_log</options>
+    <description>PowerShell script block opens a network listener (TcpListener/HttpListener) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1571</id>
+    </mitre>
+    <group>execution,command_and_control,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.
