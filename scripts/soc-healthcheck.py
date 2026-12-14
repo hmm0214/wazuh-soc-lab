@@ -29,7 +29,8 @@ item appears and when it clears. The red items of the last run are kept in
 once per problem, not once per run. This covers what the SIEM cannot see by itself: a log source
 that goes silent while its agent is still connected (agent offline is rule 100550, O3).
 
---scheduled (Windows Task Scheduler, every 15 minutes, pythonw): does nothing while no lab VM
+--scheduled (Windows Task Scheduler, every 15 minutes, pythonw; pushes a heartbeat to Uptime Kuma,
+UPTIME_KUMA_PUSH_HEALTHCHECK in .env): does nothing while no lab VM
 runs; otherwise behaves like --notify --quiet, writes the report to ~/soclab-ops-logs/ instead of
 the repo and logs one line per run to ~/soclab-ops-logs/healthcheck.log. A lab VM that is running
 but does not answer (SIEM01 hung) is still red.
@@ -617,6 +618,20 @@ def notify(rep, now_local, path):
     return f"sent ({len(new)} new, {len(gone)} cleared)" if r.ok else f"error {r.status_code}"
 
 
+def heartbeat(rep) -> str:
+    """Push to Uptime Kuma (O4): a scheduled run that stops pushing = the health check is dead."""
+    url = wps.env().get("UPTIME_KUMA_PUSH_HEALTHCHECK", "")
+    if not url:
+        return "no UPTIME_KUMA_PUSH_HEALTHCHECK"
+    n = {s: sum(1 for r in rep.rows if r[2] == s) for s in (G, Y, R)}
+    try:
+        r = requests.get(url, params={"status": "up", "msg": f"green {n[G]} yellow {n[Y]} red {n[R]}",
+                                      "ping": ""}, timeout=10)
+        return "sent" if r.ok and r.json().get("ok") else f"error {r.status_code}"
+    except requests.RequestException as ex:   # SOAR01 suspended
+        return f"not reachable ({type(ex).__name__})"
+
+
 def main():
     if "--scheduled" in sys.argv:
         scheduled_output("healthcheck.log")
@@ -678,6 +693,8 @@ def main():
             print(text.split("\n## Thay đổi")[0].split("| Nhóm")[0])
     if a.notify:
         print("notify:", notify(rep, now_local, path))
+    if a.scheduled:
+        print("heartbeat:", heartbeat(rep))
     # Task Scheduler shows any non-zero code as a failed run: there, 0 means "ran to the end"
     # and the colours live in the report and the chat message.
     return 0 if a.scheduled else rep.worst()

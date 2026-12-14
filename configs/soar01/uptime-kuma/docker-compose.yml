@@ -1,0 +1,17 @@
+# Uptime Kuma on SOAR01 (OPS O4). Installed by scripts/setup-uptime-kuma.py into /opt/uptime-kuma.
+# Runs beside Shuffle/IRIS in the SOC zone; it does not watch the host it runs on from the inside.
+# Version pinned: monitors are created over the socket.io API of the 1.23 line.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "3005:3001"
+    volumes:
+      - kuma-data:/app/data
+    mem_limit: 384m
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+volumes:
+  kuma-data:

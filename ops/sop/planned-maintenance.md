@@ -7,7 +7,7 @@
 ## Trước khi tắt
 
 1. Kiểm máy không đang là bằng chứng của một case mở trong IRIS (đang điều tra thì không suspend).
-2. Đánh dấu bảo trì (sửa `assets.yaml` và đồng bộ danh sách trên SIEM01, manager restart khoảng 10 giây):
+2. Đánh dấu bảo trì (sửa `assets.yaml`, đồng bộ danh sách trên SIEM01, manager restart khoảng 10 giây; tạm dừng monitor Uptime Kuma của máy nếu SOAR01 đang chạy):
    ```
    python scripts/wazuh-maintenance.py set WS01 "Luân phiên RAM" [--change CHG-YYYYMMDD-NN]
    ```

@@ -1,14 +1,14 @@
 # Báo cáo vận hành tháng 2026-12 — khách hàng SOCLAB
 
-Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 12:04 (+07) (tháng đang chạy, số liệu tới 2026-12-14 12:04). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
+Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-15 00:28 (+07) (tháng đang chạy, số liệu tới 2026-12-15 00:28). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
 
 ## 1. Tóm tắt cho quản lý
 - Giám sát 6 tài sản (3 có agent Wazuh, 1 gửi syslog); 2 tài sản ngoài phạm vi.
-- 102,274 alert trong 8 ngày có dữ liệu; 460 alert mức 12–15, 3,742 mức 10–11.
+- 102,846 alert trong 8 ngày có dữ liệu; 460 alert mức 12–15, 3,743 mức 10–11.
 - 22 case mở trên DFIR-IRIS (14 High), 0 đã đóng.
 - 3 sự cố vận hành (2 SEV1), tất cả đã đóng.
-- 24 thay đổi có bản ghi, 2 rollback; 2 chưa kiểm chứng xong (mục 7).
-- Dung lượng: đĩa SIEM01 dùng 44%, alert tăng ~12 MiB/ngày, còn ~1709 ngày tới ngưỡng 85 %.
+- 26 thay đổi có bản ghi, 2 rollback; 2 chưa kiểm chứng xong (mục 7).
+- Dung lượng: đĩa SIEM01 dùng 44%, alert tăng ~13 MiB/ngày, còn ~1667 ngày tới ngưỡng 85 %.
 
 ## 2. Phạm vi giám sát
 | Chỉ số | Tháng này |
@@ -18,7 +18,23 @@ Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 12:04 (+07) (tháng 
 | Ngoài phạm vi | KALI01, laptop |
 
 ## 3. Tính sẵn sàng
-Chưa đo uptime % (cần giám sát uptime: giám sát uptime liên tục). Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
+Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-01). Uptime 30 ngày chỉ tính lúc Kuma chạy và monitor không tạm dừng; máy trong bảo trì có kế hoạch được tạm dừng, không tính là down.
+
+| Dịch vụ | Trạng thái | Uptime 24 h | Uptime 30 ngày |
+|---|---|---|---|
+| DC01 DNS soclab.internal | tạm dừng (bảo trì) | — | — |
+| DC01 LDAP 389 | tạm dừng (bảo trì) | — | — |
+| FW01 web GUI | UP | 100.00 % | 100.00 % |
+| Health check heartbeat | UP | 100.00 % | 100.00 % |
+| SIEM01 Wazuh dashboard | UP | 47.14 % | 47.14 % |
+| SIEM01 agent enrollment 1515 | UP | 100.00 % | 100.00 % |
+| SIEM01 agent events 1514 | UP | 100.00 % | 100.00 % |
+| SIEM01 syslog 514 | UP | 100.00 % | 100.00 % |
+| SOAR01 DFIR-IRIS | UP | 100.00 % | 100.00 % |
+| SOAR01 Shuffle | UP | 100.00 % | 100.00 % |
+| WEB01 Juice Shop | tạm dừng (bảo trì) | — | — |
+
+Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
 
 Health check trong tháng:
 - healthcheck-2026-12-14.md: 🟢 22 · 🟡 14 · 🔴 0.
@@ -54,21 +70,23 @@ Health check trong tháng:
 | CHG-20261213-01 | SIEM01: rule 100525 (mô tả Defender), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, lsass VM_READ); Sigma/ | Verified | Test 44/44; thử thật: Defender chặn, rule là tầng dự phòng |
 | CHG-20261213-02 | Auto-backfill SOAR: watchdog lưu last-ok, SSH khoá RSA forced-command tới SIEM01 replay alert khoảng mất ra Sh | Verified | Replay thật gửi 100525; forced-command chặn lệnh lạ |
 | CHG-20261213-03 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
-| CHG-20261214-01 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index  | Verified | 25🟢 10🟡 1🔴 (chưa backup); 2 replica index hệ thống chờ duyệt |
+| CHG-20261214-01 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index  | Verified | 25🟢 10🟡 1🔴 (chưa backup); sau đó cluster green (2 index hệ thống đổi bằng chứng chỉ admin) |
 | CHG-20261214-02 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh | Verified | Diễn tập: Sysmon im lặng MTTD 16m44s; agent DC01 im bặt → 100550 sau 17m30s → case #38 Hig |
 | CHG-20261214-03 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | Verified | Verify 10/10 (3 máy); khôi phục SIEM01 vào vùng tạm khớp 100%; pg_restore đọc được dump IR |
+| CHG-20261214-04 | Tác vụ định kỳ trên laptop: health check 15 phút, backup hằng ngày (`--scheduled`, bỏ qua khi lab tắt); FW01 r | Verified | Lượt đầu bắt FW01 lệch -5,2 giờ → sửa → tin "đã hết" |
+| CHG-20261215-01 | Uptime Kuma trên SOAR01: 11 monitor từ `assets.yaml`, chat khi DOWN, heartbeat của health check, uptime % cho  | Verified | Dừng dashboard → DOWN sau 74 s, chat; health check cũng báo |
 
-Tổng: 24 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
+Tổng: 26 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
 
 ## 6. Phát hiện và dung lượng
 | Mức | Số alert |
 |---|---|
-| 0-6 | 96,458 |
-| 7-9 | 1,614 |
-| 10-11 | 3,742 |
+| 0-6 | 97,028 |
+| 7-9 | 1,615 |
+| 10-11 | 3,743 |
 | 12-15 | 460 |
 
-Trung bình 12,784 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
+Trung bình 12,856 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
 
 Rule mức ≥ 10 nhiều nhất:
 | Rule | Mức | Số | Mô tả |
@@ -86,7 +104,7 @@ Rule mức ≥ 10 nhiều nhất:
 | 62123 | 12 | 10 | Windows Defender: Antimalware platform detected  potentially unwanted software () |
 | 92058 | 12 | 10 | Application Compatibility Database launched |
 
-Index alert: 8, tổng 87 MiB; trung bình 7 ngày gần nhất 12 MiB/ngày; đĩa 44% của 49.9 GiB.
+Index alert: 8, tổng 88 MiB; trung bình 7 ngày gần nhất 13 MiB/ngày; đĩa 44% của 49.9 GiB.
 
 Case IRIS mở trong tháng: 22 (14 High), đã đóng 0.
 

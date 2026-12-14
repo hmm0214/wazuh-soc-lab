@@ -11,6 +11,8 @@ disconnected / stopped messages), makes sure ossec.conf loads the list, checks t
 wazuh-analysisd -t and restarts the manager only when the list changed (CDB lists are read at
 start). Rules: configs/wazuh/manager/rules/soclab-ops.xml (100550-100552).
 
+Then pauses/resumes the host's Uptime Kuma monitors on SOAR01 (setup-uptime-kuma.py sync).
+
 Mark a host before suspending it, clear it after resume; otherwise its agent going offline
 raises 100550 (level 12, SOAR case High + chat).
 """
@@ -96,6 +98,20 @@ def main() -> None:
     elif args:
         raise SystemExit(__doc__)
     sync()
+    sync_uptime()
+
+
+def sync_uptime() -> None:
+    """Pause/resume the host's Uptime Kuma monitors (setup-uptime-kuma.py sync), when reachable."""
+    import subprocess
+    try:
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "setup-uptime-kuma.py"), "sync"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=120)
+        lines = [x for x in r.stdout.splitlines() if "pause" in x or "resume" in x]
+        print("uptime kuma:", "; ".join(lines) or ("no change" if r.returncode == 0 else "sync failed"))
+    except Exception as ex:  # SOAR01 suspended: health check still covers the host
+        print("uptime kuma: not reachable,", type(ex).__name__)
 
 
 if __name__ == "__main__":

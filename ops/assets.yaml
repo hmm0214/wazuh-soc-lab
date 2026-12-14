@@ -29,7 +29,8 @@ assets:
       # syslog arrives all the time but raises alerts only when something is blocked/detected:
       # liveness is measured on the wire by the health check (FW01 group), not by alert age
       - {source: syslog FW01, agent: wazuh-server, location: 10.10.30.254, max_silence_min: null}
-    uptime_targets: ["https://10.10.30.254 (web GUI)"]
+    uptime:  # Uptime Kuma on SOAR01 (scripts/setup-uptime-kuma.py)
+      - {name: FW01 web GUI, type: http, url: "https://10.10.30.254", ignore_tls: true}
     backup: config.xml qua scripts/opnsense-config.py; bản sạch trong configs/opnsense/
 
   - name: DC01
@@ -51,7 +52,9 @@ assets:
       - {source: Directory Service, max_silence_min: null}
       - {source: DNS Server, max_silence_min: null}
       - {source: Microsoft-Windows-Windows Defender/Operational, max_silence_min: null}
-    uptime_targets: ["dns 10.10.10.10 soclab.internal", "tcp 10.10.10.10:389"]
+    uptime:
+      - {name: DC01 DNS soclab.internal, type: dns, hostname: soclab.internal, server: 10.10.10.10}
+      - {name: DC01 LDAP 389, type: port, hostname: 10.10.10.10, port: 389}
 
   - name: WS01
     ip: 10.10.10.21
@@ -87,7 +90,8 @@ assets:
       - {source: /var/log/nginx/access.log, max_silence_min: null}
       - {source: /var/log/audit/audit.log, max_silence_min: 15}
       - {source: journald, max_silence_min: 60}
-    uptime_targets: ["http://10.10.20.10 (keyword: Juice Shop)"]
+    uptime:
+      - {name: WEB01 Juice Shop, type: keyword, url: "http://10.10.20.10", keyword: "OWASP Juice Shop"}
 
   - name: SIEM01
     ip: 10.10.30.10
@@ -99,7 +103,11 @@ assets:
     soc_pic: SOC Ops
     collection: tự giám sát (wazuh-manager local logs) + health check (health check)
     probe: ["10.10.30.10:443", "10.10.30.10:1514", "10.10.30.10:55000"]
-    uptime_targets: ["https://10.10.30.10 (dashboard, cảnh báo chứng chỉ)", "tcp 10.10.30.10:1514", "tcp 10.10.30.10:1515", "tcp 10.10.30.10:514"]
+    uptime:
+      - {name: SIEM01 Wazuh dashboard, type: http, url: "https://10.10.30.10", ignore_tls: true, cert_expiry: true}
+      - {name: SIEM01 agent events 1514, type: port, hostname: 10.10.30.10, port: 1514}
+      - {name: SIEM01 agent enrollment 1515, type: port, hostname: 10.10.30.10, port: 1515}
+      - {name: SIEM01 syslog 514, type: port, hostname: 10.10.30.10, port: 514}
     backup: chưa có (backup/khôi phục). VM không có snapshot từ khi mở rộng đĩa 2026-12-07.
 
   - name: SOAR01
@@ -112,8 +120,9 @@ assets:
     soc_pic: SOC Ops
     collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
     probe: ["10.10.30.20:22", "10.10.30.20:443"]
-    maintenance: {since: 2026-12-14, reason: "Luân phiên RAM"}
-    uptime_targets: ["http://10.10.30.20:3001 (Shuffle)", "https://10.10.30.20 (DFIR-IRIS, cert tự ký)"]
+    uptime:  # same host as Uptime Kuma: the laptop health check probes SOAR01 from outside
+      - {name: SOAR01 Shuffle, type: http, url: "http://10.10.30.20:3001"}
+      - {name: SOAR01 DFIR-IRIS, type: http, url: "https://10.10.30.20", ignore_tls: true}
     backup: chưa có (backup/khôi phục). Dựng lại được từ script (soar/README.md); case IRIS nằm trong volume Docker.
 
 out_of_scope:

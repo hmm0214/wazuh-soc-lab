@@ -27,6 +27,7 @@
 | [CHG-20261214-02](CHG-20261214-02.md) | 2026-12-14 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh-maintenance.py`), health check `--notify` ra chat; watchdog SOAR01 đợi worker trước khi backfill | SIEM01, SOAR01 | Verified | Diễn tập: Sysmon im lặng MTTD 16m44s; agent DC01 im bặt → 100550 sau 17m30s → case #38 High + chat; sửa lỗi auto-backfill gửi trước khi Shuffle worker sẵn sàng |
 | [CHG-20261214-03](CHG-20261214-03.md) | 2026-12-14 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | FW01, SIEM01, SOAR01 (chỉ đọc) | Verified | Verify 10/10 (3 máy); khôi phục SIEM01 vào vùng tạm khớp 100%; pg_restore đọc được dump IRIS |
 | [CHG-20261214-04](CHG-20261214-04.md) | 2026-12-14 | Tác vụ định kỳ trên laptop: health check 15 phút, backup hằng ngày (`--scheduled`, bỏ qua khi lab tắt); FW01 restart ntpd sau resume | Laptop, FW01 | Verified | Lượt đầu bắt FW01 lệch -5,2 giờ → sửa → tin "đã hết" |
+| [CHG-20261215-01](CHG-20261215-01.md) | 2026-12-15 | Uptime Kuma trên SOAR01: 11 monitor từ `assets.yaml`, chat khi DOWN, heartbeat của health check, uptime % cho báo cáo tháng | SOAR01, SIEM01, laptop | Verified | Dừng dashboard → DOWN sau 74 s, chat; health check cũng báo |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.

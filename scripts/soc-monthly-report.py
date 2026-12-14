@@ -13,7 +13,8 @@ that already exist, so every number can be traced back:
   health       ops/reports/healthcheck-*.md of the month
   capacity     index size per day, disk, from the indexer
   open items   changes of the month not yet Verified/Closed -> section 7
-Availability (uptime %) needs O4 (Uptime Kuma) and is reported as not measured.
+  availability Uptime Kuma on SOAR01 (O4, setup-uptime-kuma.py): 30-day uptime per monitor,
+               when SOAR01 is running
 A month in progress is labelled as such.
 """
 import argparse
@@ -163,11 +164,22 @@ def health_reports(month):
     return out
 
 
+def availability():
+    """Uptime Kuma snapshot, or None when SOAR01 / Kuma is not reachable."""
+    if not up("10.10.30.20", 3005):
+        return None
+    import asyncio
+    try:
+        return asyncio.run(_load("kuma", "setup-uptime-kuma.py").snapshot())
+    except Exception:
+        return None
+
+
 def gib(b):
     return f"{b / 2**30:.1f} GiB" if b >= 2**30 else f"{b / 2**20:.0f} MiB"
 
 
-def render(month, now, inv, inc, chg, det, cap, cs, hc):
+def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
     assets = inv["assets"]
     agents = [a for a in assets if a.get("wazuh_agent")]
     syslog = [a for a in assets if "syslog" in (a.get("collection") or "")]
@@ -202,10 +214,18 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc):
           f"| Nguồn log dự kiến / có ngưỡng im lặng (đo được) | {sources} / {timed} |",
           f"| Ngoài phạm vi | {', '.join(o['name'] for o in inv.get('out_of_scope', []))} |"]
 
-    L += ["", "## 3. Tính sẵn sàng",
-          "Chưa đo uptime % (cần O4: giám sát uptime liên tục). Lab bật VM theo nhu cầu do giới hạn RAM; "
-          "các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).",
-          "", "Health check trong tháng:"]
+    L += ["", "## 3. Tính sẵn sàng"]
+    if av is None:
+        L.append("Uptime Kuma (SOAR01) không chạy lúc sinh báo cáo: chưa có số uptime.")
+    else:
+        pct = lambda v: f"{v * 100:.2f} %" if v is not None else "—"  # noqa: E731
+        L += ["Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-01). Uptime 30 ngày chỉ tính lúc Kuma "
+              "chạy và monitor không tạm dừng; máy trong bảo trì có kế hoạch được tạm dừng, không tính là down.",
+              "", "| Dịch vụ | Trạng thái | Uptime 24 h | Uptime 30 ngày |", "|---|---|---|---|"]
+        L += [f"| {m['name']} | {m['state']} | {pct(m['up24'])} | {pct(m['up720'])} |" if m["active"]
+              else f"| {m['name']} | tạm dừng (bảo trì) | — | — |" for m in av]
+    L += ["", "Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng "
+          "`maintenance` trong `assets.yaml` (CHG-20261214-01).", "", "Health check trong tháng:"]
     L += [f"- {n}: {s}" for n, s in hc] or ["- (không có)"]
 
     L += ["", "## 4. Sự cố vận hành", "| ID | Mức | Tiêu đề | MTTD | MTTR | Log mất | Trạng thái |",
@@ -255,7 +275,7 @@ def main():
         siem = Siem()
         det, cap = detection(siem, start, end), capacity(siem)
     text = render(a.month, now, inv, incidents(a.month), changes(a.month), det, cap,
-                  cases(start, end), health_reports(a.month))
+                  cases(start, end), health_reports(a.month), availability())
     if a.stdout:
         print(text)
     else:
