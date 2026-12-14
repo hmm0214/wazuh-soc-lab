@@ -25,6 +25,7 @@
 | [CHG-20261213-03](CHG-20261213-03.md) | 2026-12-13 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | SIEM01, WEB01, KALI01 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
 | [CHG-20261214-01](CHG-20261214-01.md) | 2026-12-14 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index lịch sử, sửa lỗi quote URL trong wazuh-ism.py | SIEM01 | Verified | 25🟢 10🟡 1🔴 (chưa backup); 2 replica index hệ thống chờ duyệt |
 | [CHG-20261214-02](CHG-20261214-02.md) | 2026-12-14 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh-maintenance.py`), health check `--notify` ra chat | SIEM01 | Implemented | Logtest 5/5; diễn tập DC01 chờ duyệt |
+| [CHG-20261214-03](CHG-20261214-03.md) | 2026-12-14 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | FW01, SIEM01, SOAR01 (chỉ đọc) | Implemented | Verify 6/6; khôi phục tạm khớp 100%, analysisd -t đạt; SOAR01 chờ |
 
 Việc tồn đọng từ các change ghi bù:
 - [ ] Thư mục backup cấu hình cố định (thay cho thư mục tạm), backup/khôi phục.
