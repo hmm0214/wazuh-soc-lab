@@ -1,13 +1,14 @@
 # Báo cáo vận hành tháng 2026-12 — khách hàng SOCLAB
 
-Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 11:09 (+07) (tháng đang chạy, số liệu tới 2026-12-14 11:09). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
+Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 12:04 (+07) (tháng đang chạy, số liệu tới 2026-12-14 12:04). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
 
 ## 1. Tóm tắt cho quản lý
 - Giám sát 6 tài sản (3 có agent Wazuh, 1 gửi syslog); 2 tài sản ngoài phạm vi.
-- 101,598 alert trong 8 ngày có dữ liệu; 459 alert mức 12–15, 3,742 mức 10–11.
+- 102,274 alert trong 8 ngày có dữ liệu; 460 alert mức 12–15, 3,742 mức 10–11.
+- 22 case mở trên DFIR-IRIS (14 High), 0 đã đóng.
 - 3 sự cố vận hành (2 SEV1), tất cả đã đóng.
-- 24 thay đổi có bản ghi, 2 rollback; 4 chưa kiểm chứng xong (mục 7).
-- Dung lượng: đĩa SIEM01 dùng 45%, alert tăng ~12 MiB/ngày, còn ~1680 ngày tới ngưỡng 85 %.
+- 24 thay đổi có bản ghi, 2 rollback; 2 chưa kiểm chứng xong (mục 7).
+- Dung lượng: đĩa SIEM01 dùng 44%, alert tăng ~12 MiB/ngày, còn ~1709 ngày tới ngưỡng 85 %.
 
 ## 2. Phạm vi giám sát
 | Chỉ số | Tháng này |
@@ -20,7 +21,7 @@ Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-14 11:09 (+07) (tháng 
 Chưa đo uptime % (cần giám sát uptime: giám sát uptime liên tục). Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
 
 Health check trong tháng:
-- healthcheck-2026-12-14.md: 🟢 25 · 🟡 10 · 🔴 0.
+- healthcheck-2026-12-14.md: 🟢 22 · 🟡 14 · 🔴 0.
 
 ## 4. Sự cố vận hành
 | ID | Mức | Tiêu đề | MTTD | MTTR | Log mất | Trạng thái |
@@ -54,20 +55,20 @@ Health check trong tháng:
 | CHG-20261213-02 | Auto-backfill SOAR: watchdog lưu last-ok, SSH khoá RSA forced-command tới SIEM01 replay alert khoảng mất ra Sh | Verified | Replay thật gửi 100525; forced-command chặn lệnh lạ |
 | CHG-20261213-03 | Tấn công web Juice Shop từ KALI01; rule 100540/100541 nâng UNION SQLi lên L10/L12 | Verified | UNION dump 24 cred → 100541 L12; login-bypass là điểm mù |
 | CHG-20261214-01 | Health check health check (`soc-healthcheck.py`), trường probe/agent/maintenance trong assets; ISM: replica 0 cho index  | Verified | 25🟢 10🟡 1🔴 (chưa backup); 2 replica index hệ thống chờ duyệt |
-| CHG-20261214-02 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh | Implemented | Logtest 5/5; diễn tập DC01 chờ duyệt |
-| CHG-20261214-03 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | Implemented | Verify 6/6; khôi phục tạm khớp 100%, analysisd -t đạt; SOAR01 chờ |
+| CHG-20261214-02 | Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB list bảo trì sinh từ assets.yaml (`wazuh | Verified | Diễn tập: Sysmon im lặng MTTD 16m44s; agent DC01 im bặt → 100550 sau 17m30s → case #38 Hig |
+| CHG-20261214-03 | Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verify), thử khôi phục SIEM01 vào vùng tạm | Verified | Verify 10/10 (3 máy); khôi phục SIEM01 vào vùng tạm khớp 100%; pg_restore đọc được dump IR |
 
 Tổng: 24 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
 
 ## 6. Phát hiện và dung lượng
 | Mức | Số alert |
 |---|---|
-| 0-6 | 95,785 |
-| 7-9 | 1,612 |
+| 0-6 | 96,458 |
+| 7-9 | 1,614 |
 | 10-11 | 3,742 |
-| 12-15 | 459 |
+| 12-15 | 460 |
 
-Trung bình 12,700 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
+Trung bình 12,784 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
 
 Rule mức ≥ 10 nhiều nhất:
 | Rule | Mức | Số | Mô tả |
@@ -75,7 +76,7 @@ Rule mức ≥ 10 nhiều nhất:
 | 60204 | 10 | 2,261 | Multiple Windows Logon Failures |
 | 23505 | 10 | 1,406 | CVE-2026-70565 affects Microsoft Windows Server 2022 Standard Evaluation |
 | 92151 | 12 | 160 | Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by s |
-| 23506 | 13 | 89 | CVE-2026-69910 affects Microsoft Windows Server 2022 Standard Evaluation |
+| 23506 | 13 | 89 | CVE-2026-83888 affects Microsoft Windows Server 2022 Standard Evaluation |
 | 92213 | 15 | 63 | Executable file dropped in folder commonly used by malware |
 | 100300 | 10 | 38 | Suricata (high): ET SCAN Nikto Web App Scan in Progress [10.10.30.1 -> 10.10.20.10:80] |
 | 61618 | 12 | 33 | Sysmon - Suspicious Process - svchost.exe |
@@ -85,14 +86,12 @@ Rule mức ≥ 10 nhiều nhất:
 | 62123 | 12 | 10 | Windows Defender: Antimalware platform detected  potentially unwanted software () |
 | 92058 | 12 | 10 | Application Compatibility Database launched |
 
-Index alert: 8, tổng 86 MiB; trung bình 7 ngày gần nhất 12 MiB/ngày; đĩa 45% của 49.9 GiB.
+Index alert: 8, tổng 87 MiB; trung bình 7 ngày gần nhất 12 MiB/ngày; đĩa 44% của 49.9 GiB.
 
-Case IRIS: SOAR01 không chạy lúc sinh báo cáo, chưa đếm.
+Case IRIS mở trong tháng: 22 (14 High), đã đóng 0.
 
 ## 7. Kết quả, blocker, PIC, bước tiếp theo
 | Việc | Kết quả | Blocker | PIC | Bước tiếp theo |
 |---|---|---|---|---|
 | CHG-20261208-05: Luật FW: laptop → KALI01:22 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
 | CHG-20261208-09: Snapshot DC01, WS01 trước Phase 4 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
-| CHG-20261214-02: Cảnh báo mất log: decoder agent disconnected, rule 100550–100552, CDB  | Implemented | Logtest 5/5; diễn tập DC01 chờ duyệt | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
-| CHG-20261214-03: Backup cấu hình FW01, SIEM01, SOAR01 ra laptop (`soc-backup.py`, verif | Implemented | Verify 6/6; khôi phục tạm khớp 100%, analysisd -t đạt; SOAR01 chờ | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |

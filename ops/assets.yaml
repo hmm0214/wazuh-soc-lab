@@ -43,6 +43,7 @@ assets:
     collection: Wazuh agent 001, groups windows + windows-dc (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: DC01
     probe: ["10.10.10.10:5985", "10.10.10.10:389"]
+    maintenance: {since: 2026-12-14, reason: "Luân phiên RAM"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -111,7 +112,6 @@ assets:
     soc_pic: SOC Ops
     collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
     probe: ["10.10.30.20:22", "10.10.30.20:443"]
-    maintenance: {since: 2026-12-13, reason: "Luân phiên RAM: VM chỉ bật khi có việc"}
     uptime_targets: ["http://10.10.30.20:3001 (Shuffle)", "https://10.10.30.20 (DFIR-IRIS, cert tự ký)"]
     backup: chưa có (backup/khôi phục). Dựng lại được từ script (soar/README.md); case IRIS nằm trong volume Docker.
 

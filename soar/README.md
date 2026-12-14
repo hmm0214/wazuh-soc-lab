@@ -134,7 +134,11 @@ webhook stays in a root-only file on SIEM01). Installed by
 [`scripts/setup-soar-backfill.py`](../scripts/setup-soar-backfill.py) (`status`, `test <since> <until>`);
 the manual counterpart stays [`scripts/soar-backfill.py`](../scripts/soar-backfill.py). Log line:
 `soar-backfill` on both hosts. Verified 2026-12-13: replay sent a level-12 alert end to end, and the
-forced command rejects any other command or an injected timestamp.
+forced command rejects any other command or an injected timestamp. Fixed 2026-12-14 (drill): a
+replay sent right after the repair was accepted by the webhook and dropped, because the Shuffle
+worker was not back yet; the watchdog now waits for a `shuffle-workers` container running for 30 s,
+and keeps an unsent window in `/var/lib/soar-watchdog/backfill-pending` for the next healthy check
+(CHG-20261214-02).
 
 **Vulnerability findings** (group `vulnerability-detector`, one alert per CVE per host, 1,659 in
 one minute for a DC01 scan) are skipped by the workflow: they belong to vulnerability management,
