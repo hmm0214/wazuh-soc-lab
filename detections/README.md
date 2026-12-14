@@ -40,6 +40,8 @@ Status: 55/55 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500
 | 100531 | 10 | Encoded PowerShell command, same logic on Security 4688 | T1059.001, T1027 | Security 4688 | hunt H2 gap (hosts without Sysmon) |
 | 100533 | 10 | PowerShell script block opens a network listener (`TcpListener`, `HttpListener`) | T1059.001, T1571 | PowerShell/Operational 4104 | memory forensics gap |
 | 100534 | 12 | PowerShell script block with a TCP reverse shell pattern (TcpClient stream + `iex`/cmd) | T1059.001, T1095 | PowerShell/Operational 4104 | memory forensics gap |
+| 100536 | 10 | Script host (PowerShell, cmd, WSH, mshta, rundll32) listening on a TCP port | T1571, T1059 | agent command `soclab listening ports` (WS01) | memory forensics gap |
+| 100535 | 7 | Set of listening TCP ports changed (`check_diff`) | T1571 | agent command `soclab listening ports` (WS01) | Windows counterpart of stock 533 |
 | 100540 | 10 | UNION-based SQL injection in the URL (stock tops out at L6 on a 200) | T1190 | WEB01 nginx access.log | Juice Shop UNION SQLi |
 | 100541 | 12 | UNION SQL injection reading a credential table (data exfiltration) | T1190, T1555 | WEB01 nginx access.log | Juice Shop credential dump |
 | 100550 | 12 | Log loss: agent disconnected 15 min, not in planned maintenance (`soclab-ops.xml`) | T1562.001 | Wazuh monitord (504) | Operations: agent offline |
@@ -128,6 +130,13 @@ Status: 55/55 injection cases pass on SIEM01 (Wazuh 4.14.8). Real events: 100500
 - **Test:** 4 injection cases: the implant's decoded text (100533), a one-line reverse shell that also carries `$env:COMPUTERNAME` and `iex` (100534, would otherwise be claimed by 91816/91837), and a `TcpClient` port probe that must raise neither.
 - **Retro-hunt:** 1 match in 14 days (the exercise launcher script, claimed at the time by 91826 L4); no other past script block opens a socket.
 - **Known false positives:** admin or test scripts that serve HTTP (`HttpListener`). 100534 has no expected benign source.
+
+### 100535 / 100536 · Listening ports on Windows endpoints
+- **Logic:** the agent group `windows-ws` runs `Get-NetTCPConnection -State Listen` every 5 minutes (`full_command`, alias `soclab listening ports`) and prints `LISTEN <process> <address>:<port>`; ports 49152 and above are left out unless a script host owns them (RPC dynamic ports change at every boot). 100536: a line owned by powershell, pwsh, cmd, wscript, cscript, mshta, rundll32 or regsvr32 (`ignore=3600`: once an hour while it keeps listening). 100535: the output differs from the previous run (`check_diff`). Children of stock 530. The agent needs `logcollector.remote_commands=1` (configs/ws01/endpoint-hardening.ps1).
+- **Why:** Sysmon 3 records outbound connections only; the memory forensics implant listened on 4444 with no alert.
+- **Test:** live, 2026-12-14 22:13 UTC: the forensics scenario re-run raised 100536 10 s after the listener opened; the cleanup closed the port and the next run raised 100535. No injection case: the harness feeds the Windows event channel only.
+- **Known false positives:** admin tools that open a listener from PowerShell (for example a temporary HTTP server). 100535 fires on any install that adds a service port.
+- **Cost:** each run is a 32-bit `powershell.exe` (child of `wazuh-agent.exe`) plus `conhost.exe`, about 2 level-3 process-creation alerts (67027) per run, ~580 a day on WS01.
 
 ### Tuning from the false-positive review (2026-12-12)
 [Report](../reports/false-positive-review-2026-12-12.md), tool: `scripts/wazuh-fp-review.py`.

@@ -310,6 +310,33 @@
     <group>execution,command_and_control,</group>
   </rule>
 
+  <!-- Listening TCP ports reported by the agent command "soclab listening ports" (group
+       windows-ws, every 5 minutes; ports >= 49152 only when a script host owns them).
+       100535: the set of listening ports changed (check_diff), the Windows counterpart of stock
+       533 for Linux netstat. 100536 (child): the change includes a port owned by a script host
+       (PowerShell, cmd, WSH, mshta, rundll32, regsvr32), the memory forensics implant case.
+       100536 is a child, not a sibling: a sibling that matched first would keep check_diff from
+       storing that output, and the next change (the port closing) would go unseen. One alert
+       when the listener appears, one (100535) when it goes away. -->
+  <rule id="100535" level="7">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'soclab listening ports'</match>
+    <check_diff />
+    <description>Listening TCP ports changed on a Windows endpoint (new port opened or closed)</description>
+    <group>command_and_control,</group>
+  </rule>
+
+  <rule id="100536" level="10">
+    <if_sid>100535</if_sid>
+    <regex type="pcre2">(?i)\bLISTEN (powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32) </regex>
+    <description>Script host (PowerShell, cmd, WSH, mshta, rundll32) listening on a TCP port</description>
+    <mitre>
+      <id>T1571</id>
+      <id>T1059</id>
+    </mitre>
+    <group>command_and_control,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.
