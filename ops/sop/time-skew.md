@@ -22,7 +22,7 @@
 2. **Vừa resume?** Linux và DC01 thường tự đúng trong vài phút: chờ 5 phút rồi đo lại, về 🟢 thì ghi vào báo cáo. FW01 thì sửa ngay (bước 3), vì có lần hơn 1 giờ vẫn chưa tự đúng.
 3. **Vẫn lệch, theo từng máy:**
    - Windows (DC01, WS01): `w32tm /query /status`, `w32tm /query /source`; xem Event Log System, nguồn Time-Service (event 34/36/129). Sửa: `w32tm /resync /force`. Nếu event 34 (lệch quá giới hạn) trên DC thì áp dụng cấu hình của CHG-20261212-02 (`UtilizeSslTimeData=0`, phase correction không giới hạn, peer NTP thủ công), restart `w32time`. WS01 lấy giờ từ DC01, nên sửa DC01 trước.
-   - FW01 (OPNsense): `ntpq -pn` (cột `reach` = 0 nghĩa là chưa liên lạc được nguồn nào). Sửa ngay, không chờ ntpd tự chỉnh: `python scripts/labssh.py fw01 "configctl ntpd restart"` (ntpd chạy với `-g`, nhảy giờ ngay khi khởi động; lần 2026-12-14 đúng giờ tức thì). Kiểm WAN và DNS của FW01 nếu `reach` vẫn bằng 0.
+   - FW01 (OPNsense): `ntpq -pn` (cột `reach` = 0 nghĩa là chưa liên lạc được nguồn nào). Sửa ngay, không chờ ntpd tự chỉnh: `python scripts/labssh.py fw01 "pluginctl -s ntpd restart"` (ntpd chạy với `-g`: sau khi pool trả đủ mẫu, thường ~3 phút, nhảy giờ một lần). `configctl ntpd restart` không tồn tại trên OPNsense 26.7. Kiểm WAN và DNS của FW01 nếu `reach` vẫn bằng 0.
    - Linux (SIEM01, WEB01, SOAR01): `timedatectl`, `chronyc -n sources` (cần một dòng `^*`). Sửa: `chronyc makestep`.
 4. **Đo lại** bằng health check; mục "Thời gian" phải 🟢.
 5. **Đánh giá ảnh hưởng tới log:** xác định khoảng thời gian máy bị lệch. Sự kiện trong khoảng đó có giờ nội bộ sai: khi dựng timeline, dùng `timestamp` của Wazuh (giờ nhận) cho khoảng này và ghi chú vào case liên quan.

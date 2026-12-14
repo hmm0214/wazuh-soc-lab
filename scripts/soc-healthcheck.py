@@ -516,7 +516,7 @@ def check_time(rep, siem, up):
         st = R if a > SKEW_CRIT else Y if a > SKEW_WARN else G
         txt = f"{off:+.1f} s" if a < 3600 else f"{off / 3600:+.1f} giờ"
         fix = {"FW01": "FW01 giữ giờ lúc suspend, ntpd có thể mất hơn 1 giờ mới chỉnh: "
-                       "`labssh.py fw01 \"configctl ntpd restart\"` (ops/sop/time-skew.md)",
+                       "`labssh.py fw01 \"pluginctl -s ntpd restart\"` (ops/sop/time-skew.md)",
                "DC01": "`w32tm /resync /force` trên DC01, xem ops/sop/time-skew.md"}.get(
             host, "Đồng bộ giờ (NTP), xem ops/sop/time-skew.md")
         rep.add("Thời gian", host, st, f"lệch {txt} so với laptop",
