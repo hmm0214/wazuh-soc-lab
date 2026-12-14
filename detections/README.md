@@ -38,6 +38,9 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100528 | 13 | lsass opened with a PROCESS_VM_READ mask by rundll32 or a shell/script host | T1003.001 | Sysmon 10 | complements stock 92900 |
 | 100540 | 10 | UNION-based SQL injection in the URL (stock tops out at L6 on a 200) | T1190 | WEB01 nginx access.log | Juice Shop UNION SQLi |
 | 100541 | 12 | UNION SQL injection reading a credential table (data exfiltration) | T1190, T1555 | WEB01 nginx access.log | Juice Shop credential dump |
+| 100550 | 12 | Log loss: agent disconnected 15 min, not in planned maintenance (`soclab-ops.xml`) | T1562.001 | Wazuh monitord (504) | Operations: agent offline |
+| 100551 | 10 | Agent stopped outside planned maintenance (reboot or service stopped) | T1562.001 | Wazuh monitord (506) | Operations: agent offline |
+| 100552 | 3 | Agent offline during planned maintenance (list from `ops/assets.yaml`) | - | Wazuh monitord (504/506) | Operations: suppression |
 | 100520 | 3 | Tuning: Edge update recreating its desktop shortcut (from 92207 L12) | — | Sysmon 11 | false positive in row 10 |
 
 ## Rules

@@ -1,0 +1,12 @@
+<!-- Wazuh monitord writes "ossec: Agent disconnected: 'WS01-any'." when an agent has not
+     reported for agents_disconnection_time (15m here). The stock decoders split "Agent started"
+     and "Agent stopped" ('WS01->any') into extra_data, but leave "Agent disconnected" undecoded,
+     so no rule can tell which agent it was. This child of the stock `ossec` decoder puts the
+     agent name alone into extra_data, for the maintenance list lookup in soclab-ops.xml. -->
+<decoder name="soclab-ossec-agent-disconnected">
+  <parent>ossec</parent>
+  <type>ossec</type>
+  <prematch offset="after_parent">^Agent disconnected:</prematch>
+  <regex offset="after_prematch">^ '(\S+)-any'</regex>
+  <order>extra_data</order>
+</decoder>

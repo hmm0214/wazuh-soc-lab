@@ -1,0 +1,47 @@
+<!-- SOC operations: log loss from an agent that stops reporting (OPS O3).
+
+     Stock 504 (agent disconnected) and 506 (agent stopped) are level 3: nobody is told when a
+     monitored host stops sending logs. Here they are raised, except for agents in planned
+     maintenance. The list etc/lists/soclab-maintenance is generated from the `maintenance`
+     entries of ops/assets.yaml by scripts/wazuh-maintenance.py, so the health check and the SIEM
+     share one record of which host is down on purpose (lab VMs are suspended in turn to fit RAM).
+
+     Keys: "WS01" (from the soclab-ossec-agent-disconnected decoder) and "WS01->any" (stock
+     ossec-agent-stop decoder); the script writes both.
+
+     100550 L12  disconnected, not in maintenance: no event from the agent for 15 minutes, its
+                 logs are being lost now. Level 12 -> SOAR case High + chat message.
+     100551 L10  stopped, not in maintenance: the agent service shut down cleanly. A reboot does
+                 this too (followed by 501/503 within minutes); stopping the service on a running
+                 host is defence evasion (T1562.001). Level 10 -> SOAR case Medium, no page.
+     100552 L3   either message for an agent in maintenance: recorded, no case. -->
+<group name="ossec,soclab_ops,">
+
+  <rule id="100552" level="3">
+    <if_sid>504,506</if_sid>
+    <list field="extra_data" lookup="match_key">etc/lists/soclab-maintenance</list>
+    <description>Wazuh agent $(extra_data) offline during planned maintenance</description>
+    <group>agent_maintenance,</group>
+  </rule>
+
+  <rule id="100550" level="12">
+    <if_sid>504</if_sid>
+    <list field="extra_data" lookup="not_match_key">etc/lists/soclab-maintenance</list>
+    <description>Log loss: Wazuh agent $(extra_data) disconnected for 15 minutes, not in planned maintenance</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>log_loss,agent_offline,</group>
+  </rule>
+
+  <rule id="100551" level="10">
+    <if_sid>506</if_sid>
+    <list field="extra_data" lookup="not_match_key">etc/lists/soclab-maintenance</list>
+    <description>Wazuh agent $(extra_data) stopped outside planned maintenance (reboot or service stopped)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>log_loss,agent_stopped,</group>
+  </rule>
+
+</group>

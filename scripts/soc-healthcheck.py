@@ -1,6 +1,6 @@
 """SOC health check for the SOCLAB customer (OPS O2).
 
-usage: python soc-healthcheck.py [--stdout] [--out PATH]
+usage: python soc-healthcheck.py [--stdout] [--out PATH] [--notify] [--quiet]
 
 Runs from the laptop (SOC zone), reads ops/assets.yaml and checks the live lab:
   hosts       TCP probe of each asset; a host that does not answer is red unless the asset
@@ -23,6 +23,12 @@ Writes ops/reports/healthcheck-YYYY-MM-DD.md (local date) with the template of
 ops/templates/healthcheck-report.md and the changes since the previous report.
 Exit code: 0 all green, 1 warnings only, 2 at least one red item.
 
+--notify posts to the chat webhook (CHAT_WEBHOOK_URL in .env, the channel SOAR uses) when a red
+item appears and when it clears. The red items of the last run are kept in
+~/.soclab-healthcheck-state.json (outside the repo), so a scheduled run every few minutes pages
+once per problem, not once per run. This covers what the SIEM cannot see by itself: a log source
+that goes silent while its agent is still connected (agent offline is rule 100550, O3).
+
 Limit: log freshness is read from the alerts index (logall is off on SIEM01), so a source is
 "seen" when one of its events raised an alert. Security and Sysmon on the Windows hosts alert
 every few minutes; quieter sources have max_silence_min: null and are not timed.
@@ -41,6 +47,7 @@ import ssl
 import sys
 import time
 
+import requests
 import yaml
 from cryptography import x509
 
@@ -71,6 +78,7 @@ CERTS = [("SIEM01", "Dashboard Wazuh", "10.10.30.10", 443),
          ("SOAR01", "DFIR-IRIS", "10.10.30.20", 443)]
 SKEW_WARN, SKEW_CRIT = 10, 120      # seconds; Kerberos tolerates 300 s, timelines need far less
 PROTECTED = (".opendistro-ism-config", ".opendistro-job-scheduler-lock")
+STATE = os.path.join(os.path.expanduser("~"), ".soclab-healthcheck-state.json")
 WATERMARK = 0.85                    # indexer low disk watermark
 
 
@@ -548,11 +556,37 @@ def render(rep, now_local, running, path):
 OUT_OF_SCOPE = []
 
 
+def notify(rep, now_local, path):
+    """Chat message for red items that are new since the last run, and for those that cleared."""
+    reds = {f"{g} · {i}": f"{d} → {a}" if a else d for g, i, st, d, a in rep.rows if st == R}
+    try:
+        before = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        before = {}
+    new = {k: v for k, v in reds.items() if k not in before}
+    gone = [k for k in before if k not in reds]
+    json.dump(reds, open(STATE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if not new and not gone:
+        return "no change"
+    lines = [f"[Health check SOCLAB {now_local:%Y-%m-%d %H:%M}] {len(reds)} mục đỏ"]
+    lines += [f"🔴 MỚI {k}: {v}"[:300] for k, v in new.items()]
+    lines += [f"✅ HẾT {k}" for k in gone]
+    lines.append(f"Báo cáo: ops/reports/{os.path.basename(path)}")
+    url = wps.env().get("CHAT_WEBHOOK_URL", "")
+    if not url.startswith("https://"):
+        return "no CHAT_WEBHOOK_URL"
+    msg = "\n".join(lines)[:1900]
+    r = requests.post(url, json={"content": msg, "text": msg}, timeout=15)
+    return f"sent ({len(new)} new, {len(gone)} cleared)" if r.ok else f"error {r.status_code}"
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser()
     p.add_argument("--stdout", action="store_true", help="print the report, do not write a file")
     p.add_argument("--out")
+    p.add_argument("--notify", action="store_true", help="chat message for new / cleared red items")
+    p.add_argument("--quiet", action="store_true", help="print one summary line (scheduled runs)")
     a = p.parse_args()
     inv = yaml.safe_load(open(os.path.join(REPO, "ops", "assets.yaml"), encoding="utf-8"))
     assets = inv["assets"]
@@ -591,8 +625,14 @@ def main():
     else:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, "w", encoding="utf-8", newline="\n").write(text)
-        print(f"wrote {os.path.relpath(path, REPO)}")
-        print(text.split("\n## Thay đổi")[0].split("| Nhóm")[0])
+        if a.quiet:
+            print(f"{now_local:%Y-%m-%d %H:%M} " + " ".join(
+                f"{s}{sum(1 for r in rep.rows if r[2] == s)}" for s in (G, Y, R)))
+        else:
+            print(f"wrote {os.path.relpath(path, REPO)}")
+            print(text.split("\n## Thay đổi")[0].split("| Nhóm")[0])
+    if a.notify:
+        print("notify:", notify(rep, now_local, path))
     return {0: 0, 1: 1, 2: 2}[rep.worst()]
 
 
