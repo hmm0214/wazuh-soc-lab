@@ -1,5 +1,5 @@
 # Tài sản trong phạm vi giám sát của khách hàng SOCLAB.
-# Cập nhật tay. scripts/soc-inventory.py (inventory) sẽ đọc file này và so với trạng thái thật
+# Cập nhật tay. scripts/soc-inventory.py (inventory) đọc file này và so với trạng thái thật
 # (Wazuh API + indexer) để tìm agent thiếu và nguồn log im lặng.
 #
 # criticality: critical | high | medium | low
