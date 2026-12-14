@@ -8,7 +8,7 @@ Runs from the laptop (SOC zone), reads ops/assets.yaml and checks the live lab:
   coverage    computers in AD (DC01) that are not in assets.yaml
   agents      Wazuh agent status and version against the manager
   log sources last alert of each expected source (`max_silence_min`), only for hosts that are up
-  agent buffer alerts 202/203/204 (agent queue full / flooded) in the last 24 h
+  agent buffer alerts in the last 24 h: 203/204 (events dropped) red, 202 alone (90 % full) yellow
   manager     Wazuh daemons, analysisd events_dropped, remoted discarded messages
   indexer     cluster health, unassigned shards, heap, disk use and days left before the
               85 % low watermark at the current daily growth
@@ -329,12 +329,18 @@ def check_buffer(rep, siem):
          "aggs": {"a": {"terms": {"field": "agent.name", "size": 20},
                         "aggs": {"r": {"terms": {"field": "rule.id"}}}}}}
     res = siem.es("wazuh-alerts-*/_search", q)
-    hits = []
+    hits, dropped = [], False
     for b in res["aggregations"]["a"]["buckets"]:
         hits.append(b["key"] + ": " + ", ".join(f"{r['key']}×{r['doc_count']}" for r in b["r"]["buckets"]))
-    if hits:
+        dropped |= any(r["key"] in ("203", "204") for r in b["r"]["buckets"])
+    if dropped:
+        # 203 = queue full, 204 = flooded: events were dropped on the agent.
         rep.add("Agent", "Buffer agent (202/203/204, 24 h)", R, "; ".join(hits),
                 "Agent đã rơi sự kiện: xem OPS-INC-20261208-02, kiểm EPS/client_buffer")
+    elif hits:
+        # 202 alone = queue reached 90 %, no events dropped (usually a backlog after resume).
+        rep.add("Agent", "Buffer agent (202/203/204, 24 h)", Y, "; ".join(hits),
+                "Hàng đợi chạm 90 %, chưa rơi sự kiện: đối chiếu thời điểm (resume, cập nhật gói); lặp lại thì kiểm EPS")
     else:
         rep.add("Agent", "Buffer agent (202/203/204, 24 h)", G, "không có cảnh báo đầy hàng đợi")
 
