@@ -130,6 +130,7 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100523 | 3 | 92058 L12 | `sdbinst.exe -m -bg` started by svchost |
 | 100312 | 3 | 87701 / 100311 | firewall drop of agent traffic to SIEM01:1514 (stale TCP state after suspend); no longer counted by 87702 |
 | 100530 | 3 | 80710 L10 | Docker interfaces (`veth*`, `docker0`, `br-*`) entering promiscuous mode |
+| 100532 | 3 | 92151 L12 | `mscorsvw.exe` (.NET native image generation) in the .NET framework folder, run as SYSTEM; 154 alerts in 14 days (2026-12-15) |
 
 ### 100520 · Tuning: Edge shortcut
 - **Logic:** child of 92207 (executable dropped in `Users\Public`, level 12) only when the file is `Users\Public\Desktop\Microsoft Edge.lnk` and the writer is an Edge binary. Kept at level 3 so it stays searchable; any other file or writer still raises 92207.

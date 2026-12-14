@@ -114,15 +114,16 @@ assets:
     ip: 10.10.30.20
     zone: SOC
     os: Ubuntu 24.04.5
-    role: SOAR + case management (Shuffle, DFIR-IRIS trong Docker), hạ tầng của MSSP
+    role: SOAR + case management (Shuffle, DFIR-IRIS trong Docker), Velociraptor server (DFIR endpoint, systemd), hạ tầng của MSSP
     criticality: high
     owner: SOC Ops (nội bộ)
     soc_pic: SOC Ops
     collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
-    probe: ["10.10.30.20:22", "10.10.30.20:443"]
+    probe: ["10.10.30.20:22", "10.10.30.20:443", "10.10.30.20:8000"]
     uptime:  # same host as Uptime Kuma: the laptop health check probes SOAR01 from outside
       - {name: SOAR01 Shuffle, type: http, url: "http://10.10.30.20:3001"}
       - {name: SOAR01 DFIR-IRIS, type: http, url: "https://10.10.30.20", ignore_tls: true}
+      - {name: SOAR01 Velociraptor frontend 8000, type: port, hostname: 10.10.30.20, port: 8000}
     backup: chưa có (backup/khôi phục). Dựng lại được từ script (soar/README.md); case IRIS nằm trong volume Docker.
 
 out_of_scope:

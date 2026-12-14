@@ -29,6 +29,7 @@
 | [CHG-20261214-04](CHG-20261214-04.md) | 2026-12-14 | Tác vụ định kỳ trên laptop: health check 15 phút, backup hằng ngày (`--scheduled`, bỏ qua khi lab tắt); FW01 restart ntpd sau resume | Laptop, FW01 | Verified | Lượt đầu bắt FW01 lệch -5,2 giờ → sửa → tin "đã hết" |
 | [CHG-20261215-01](CHG-20261215-01.md) | 2026-12-15 | Uptime Kuma trên SOAR01: 11 monitor từ `assets.yaml`, chat khi DOWN, heartbeat của health check, uptime % cho báo cáo tháng | SOAR01, SIEM01, laptop | Verified | Dừng dashboard → DOWN sau 74 s, chat; health check cũng báo |
 | [CHG-20261215-02](CHG-20261215-02.md) | 2026-12-15 | Sau game day GD-20261215-01: 100551 lên L12 (gọi người trực), case trùng mức High nâng case Medium, journald WEB01 đọc tiếp sau khi agent dừng, watchdog Docker WEB01 | SIEM01, SOAR01, WEB01 | Verified | Case #45 nâng [High]; 5/5 đăng nhập trong lúc agent dừng được gửi bù; watchdog tự sửa docker0 sau ~2 phút |
+| CHG-20261215-03 | 2026-12-15 | Velociraptor v0.77.4: server SOAR01 (systemd), client DC01/WS01/WEB01, firewall CORP/DMZ → SOAR01:8000; tinh chỉnh 92151 cho mscorsvw (100532) | SOAR01, FW01, DC01, WS01, WEB01, SIEM01 | Verified | 3 client đăng ký; thu thập thử WS01 xong; từ WS01 chỉ 8000 mở |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).

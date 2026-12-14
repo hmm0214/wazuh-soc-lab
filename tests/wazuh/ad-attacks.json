@@ -1168,6 +1168,59 @@
    "expect": "100521"
   },
   {
+   "name": ".NET native image service (mscorsvw, SYSTEM) loads the PowerShell library (tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "7",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-14T19:31:01.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "technique_id=T1059.001,technique_name=PowerShell",
+      "Image": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe",
+      "ImageLoaded": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_32\\System.Management.Automation.ni.dll",
+      "Description": "System.Management.Automation",
+      "OriginalFileName": "System.Management.Automation.dll",
+      "Signed": "false",
+      "User": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "100532"
+  },
+  {
+   "name": "mscorsvw.exe outside the .NET folder loads the PowerShell library (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "7",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-14T19:31:01.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "technique_id=T1059.001,technique_name=PowerShell",
+      "Image": "C:\\Users\\Public\\mscorsvw.exe",
+      "ImageLoaded": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_32\\System.Management.Automation.ni.dll",
+      "Description": "System.Management.Automation",
+      "OriginalFileName": "System.Management.Automation.dll",
+      "Signed": "false",
+      "User": "NT AUTHORITY\\SYSTEM"
+     }
+    }
+   ],
+   "expect": "92151",
+   "not_expect": "100532"
+  },
+  {
    "name": "Other process loads the PowerShell library (not tuned)",
    "events": [
     {

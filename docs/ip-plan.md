@@ -48,11 +48,13 @@ Nếu máy chậm: giảm SIEM01 xuống 6 GB, WS01 xuống 3 GB.
 ## Ma trận firewall (OPNsense)
 | Từ \ Đến | CORP | DMZ | SOC | ATTACK | Internet |
 |---|---|---|---|---|---|
-| CORP | — | HTTP/HTTPS | Wazuh 1514/1515 | ❌ | ✅ |
-| DMZ | ❌ | — | Wazuh 1514/1515 | ❌ | ✅ (update) |
+| CORP | — | HTTP/HTTPS | Wazuh 1514/1515, Velociraptor 10.10.30.20:8000 | ❌ | ✅ |
+| DMZ | ❌ | — | Wazuh 1514/1515, Velociraptor 10.10.30.20:8000 | ❌ | ✅ (update) |
 | SOC | ✅ (quản trị, IR) | ✅ | — | ❌ (trừ laptop 10.10.30.1 → KALI01 TCP 22) | ✅ |
 | ATTACK | ✅ *(cố ý cho phép để mô phỏng tấn công)* | ✅ | ❌ | — | ✅ |
 
 Ghi chú: ATTACK → CORP được mở để giả lập attacker đã vào được mạng nội bộ. Khi không tấn công, tắt KALI01.
+
+Velociraptor (CHG-20261215-03): client trên DC01, WS01, WEB01 gọi về frontend SOAR01 TCP 8000 (luật seq 105 CORP, 205 DMZ). GUI 8889 và API 8001 không mở cho CORP/DMZ. Kiểm 2026-12-15 từ WS01: 10.10.30.20:8000 mở; 8889, 8001, 443, 22, 3001, 3005 bị chặn.
 
 Ngoại lệ duy nhất của SOC → ATTACK: laptop quản trị 10.10.30.1 SSH vào KALI01 (10.10.40.10:22) để chạy kịch bản tấn công; luật nằm trên luật chặn SOC → ATTACK (CHG-20261208-05). Kiểm 2026-12-15: laptop → KALI01:22 mở; SIEM01 → KALI01:22 bị chặn; KALI01 → SIEM01 (22, 443, 514, 1514), SOAR01 (443, 3005), FW01 (22, 443), laptop đều bị chặn; KALI01 → Internet mở.
