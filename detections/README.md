@@ -36,6 +36,8 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 | 100526 | 13 | LSASS dump via `rundll32 comsvcs.dll, MiniDump` | T1003.001, T1218.011 | Sysmon 1 | Atomic Red Team T1003.001-2 (Defender-off fallback) |
 | 100527 | 12 | rundll32 running script code through `mshtml,RunHTMLApplication` | T1218.011, T1059.005 | Sysmon 1 | Atomic Red Team T1218.011-2 (Defender-off fallback) |
 | 100528 | 13 | lsass opened with a PROCESS_VM_READ mask by rundll32 or a shell/script host | T1003.001 | Sysmon 10 | complements stock 92900 |
+| 100529 | 10 | Encoded PowerShell command (`-e`/`-ec`/`-EncodedCommand`) | T1059.001, T1027 | Sysmon 1 | hunt H2 gap |
+| 100531 | 10 | Encoded PowerShell command, same logic on Security 4688 | T1059.001, T1027 | Security 4688 | hunt H2 gap (hosts without Sysmon) |
 | 100540 | 10 | UNION-based SQL injection in the URL (stock tops out at L6 on a 200) | T1190 | WEB01 nginx access.log | Juice Shop UNION SQLi |
 | 100541 | 12 | UNION SQL injection reading a credential table (data exfiltration) | T1190, T1555 | WEB01 nginx access.log | Juice Shop credential dump |
 | 100550 | 12 | Log loss: agent disconnected 15 min, not in planned maintenance (`soclab-ops.xml`) | T1562.001 | Wazuh monitord (504) | Operations: agent offline |
@@ -111,6 +113,12 @@ Status: 34/34 injection cases pass on SIEM01 (Wazuh 4.14.8), and every rule has 
 - **Logic:** Sysmon 1 for `schtasks.exe` with `/create` and a `/tr` action that is cmd, PowerShell, pwsh, wscript, cscript, mshta, rundll32, regsvr32, certutil or bitsadmin. Child of 61603 and of 92032/92052 (cmd-related rules that can claim the event). Sigma: [schtasks-shell-action.yml](sigma/schtasks-shell-action.yml).
 - **Test:** 2 injection cases; Atomic Red Team T1053.005-2 on WS01 ([report](../reports/atomic-red-team-ws01.md)) raised only 92154 L4 before, 100524 L10 after.
 - **Known false positives:** installers that register a maintenance task running a script.
+
+### 100529 / 100531 · Encoded PowerShell command
+- **Logic:** `powershell.exe` or `pwsh.exe` with `-e`, `-ec` or any `-en…` prefix of `-EncodedCommand` (also `/` form) followed by a Base64 run of 20+ characters. 100529 on Sysmon 1 (children of 61603/92032/92052), 100531 on Security 4688 (child of 67027). Sigma: powershell-encoded-command.yml.
+- **Why:** hunt H2 (report) found `powershell -NoProfile -EncodedCommand` on WS01 (2026-12-07) that raised only 67027 L3.
+- **Test:** 4 injection cases (2 per source, including a short-argument negative); over the 14-day alerts index the pattern matches only that one event.
+- **Known false positives:** management agents and installers that pass scripts as Base64.
 
 ### Tuning from the false-positive review (2026-12-12)
 [Report](../reports/false-positive-review-2026-12-12.md), tool: `scripts/wazuh-fp-review.py`.

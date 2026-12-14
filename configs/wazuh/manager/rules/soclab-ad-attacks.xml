@@ -247,6 +247,35 @@
     <group>credential_access,</group>
   </rule>
 
+  <!-- Encoded PowerShell (T1059.001 + T1027). Found by hunt H2 (reports/hunts/H2-credential-access-lolbins.md):
+       a "powershell -EncodedCommand" on WS01 had only 67027 L3; the gap was noted in Phase 2 and never
+       closed. PowerShell accepts any prefix of -EncodedCommand (-e, -ec, -en, -enc ...) and "/" as well
+       as "-". Two rules: Sysmon 1 (image) and Security 4688 (newProcessName), so it fires with either
+       source. Decode the payload during triage: [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String(...)) -->
+  <rule id="100529" level="10">
+    <if_sid>61603,92032,92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|ec|en[a-z]*)\s+["']?[A-Za-z0-9+/]{20,}</field>
+    <description>Encoded PowerShell command on $(win.system.computer) by $(win.eventdata.user): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>execution,defense_evasion,</group>
+  </rule>
+
+  <rule id="100531" level="10">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|ec|en[a-z]*)\s+["']?[A-Za-z0-9+/]{20,}</field>
+    <description>Encoded PowerShell command on $(win.system.computer) by $(win.eventdata.subjectUserName) (4688): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>execution,defense_evasion,</group>
+  </rule>
+
   <!-- Tuning: Microsoft Edge updates recreate the public desktop shortcut, which matches
        92207 (level 12) on every update. Kept at level 3 so it stays searchable. Only the
        exact shortcut written by an Edge binary is excluded.

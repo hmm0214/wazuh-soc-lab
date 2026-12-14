@@ -1618,6 +1618,118 @@
     }
    ],
    "not_expect": "100528"
+  },
+  {
+   "name": "Encoded PowerShell (Sysmon 1, -enc)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-15T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -nop -w hidden -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHMAbwBjAGwAYQBiACAAcABoAGEAcwBlADIAIABlAG4AYwBvAGQAZQBkACAAdABlAHMAdAAnADsAIAB3AGgAbwBhAG0AaQAgAC8AcAByAGkAdgA=",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "ParentCommandLine": "cmd.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "expect": "100529"
+  },
+  {
+   "name": "PowerShell -ExecutionPolicy Bypass -File is not encoded (Sysmon 1)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-15T10:00:00.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -ExecutionPolicy Bypass -File C:\\scripts\\inventory.ps1",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+      "ParentCommandLine": "cmd.exe",
+      "User": "SOCLAB\\admin.lab",
+      "IntegrityLevel": "High"
+     }
+    }
+   ],
+   "not_expect": "100529"
+  },
+  {
+   "name": "Encoded PowerShell (4688, -EncodedCommand, hunt H2 event)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4688",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-15T10:00:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-5-21-1-2-3-500",
+      "SubjectUserName": "Administrator",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8f5676",
+      "NewProcessId": "0x1070",
+      "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TokenElevationType": "%%1936",
+      "ProcessId": "0x96c",
+      "CommandLine": "\"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHMAbwBjAGwAYQBiACAAcABoAGEAcwBlADIAIABlAG4AYwBvAGQAZQBkACAAdABlAHMAdAAnADsAIAB3AGgAbwBhAG0AaQAgAC8AcAByAGkAdgA=",
+      "TargetUserSid": "S-1-0-0",
+      "ParentProcessName": "C:\\Windows\\System32\\wsmprovhost.exe",
+      "MandatoryLabel": "S-1-16-12288"
+     }
+    }
+   ],
+   "expect": "100531"
+  },
+  {
+   "name": "PowerShell -Command is not encoded (4688)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Security-Auditing",
+      "EventID": "4688",
+      "Level": "0",
+      "Keywords": "0x8020000000000000",
+      "TimeCreated": "2026-12-15T10:00:00.000000000Z",
+      "Channel": "Security",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "SubjectUserSid": "S-1-5-21-1-2-3-500",
+      "SubjectUserName": "Administrator",
+      "SubjectDomainName": "SOCLAB",
+      "SubjectLogonId": "0x8f5676",
+      "NewProcessId": "0x1070",
+      "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "TokenElevationType": "%%1936",
+      "ProcessId": "0x96c",
+      "CommandLine": "powershell.exe -NoProfile -Command Get-Service WinRM",
+      "TargetUserSid": "S-1-0-0",
+      "ParentProcessName": "C:\\Windows\\System32\\wsmprovhost.exe",
+      "MandatoryLabel": "S-1-16-12288"
+     }
+    }
+   ],
+   "not_expect": "100531"
   }
  ]
 }
