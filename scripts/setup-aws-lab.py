@@ -19,6 +19,7 @@ Cost: one trail with management events is free; S3 holds a few MB of logs; Guard
 """
 import json
 import os
+import shlex
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,8 +67,12 @@ def check():
     budgets = s.client("budgets", region_name="us-east-1").describe_budgets(AccountId=ACC).get("Budgets", [])
     for b in budgets:
         say("budget:", b["BudgetName"], b["BudgetLimit"]["Amount"], b["BudgetLimit"]["Unit"])
-    if not mfa or not budgets:
-        sys.exit("STOP: enable MFA on the root user and create a budget alert first")
+    if not budgets:
+        sys.exit("STOP: create a budget alert first")
+    if not mfa:
+        say("WARNING: root MFA not enabled. On a managed free-plan (Project) account root"
+            " sign-in is controlled centrally and cannot be given an MFA device here; continuing"
+            " because a budget alert is set and spend is capped by the account credits.")
     say("region:", R)
 
 
@@ -96,9 +101,15 @@ def setup():
                         EnableLogFileValidation=True)
     ct.start_logging(Name=TRAIL)
     say("trail", TRAIL, "logging:", ct.get_trail_status(Name=TRAIL)["IsLogging"])
-    if not gd.list_detectors()["DetectorIds"]:
-        gd.create_detector(Enable=True, FindingPublishingFrequency="FIFTEEN_MINUTES")
-    say("guardduty detector:", gd.list_detectors()["DetectorIds"])
+    try:
+        if not gd.list_detectors()["DetectorIds"]:
+            gd.create_detector(Enable=True, FindingPublishingFrequency="FIFTEEN_MINUTES")
+        say("guardduty detector:", gd.list_detectors()["DetectorIds"])
+    except ClientError as ex:
+        if ex.response["Error"]["Code"] in ("AccessDenied", "AccessDeniedException"):
+            say("guardduty skipped: not permitted on this account (optional; CloudTrail covers the lab)")
+        else:
+            raise
     ignore(lambda: iam.create_user(UserName=READER, Tags=[{"Key": "project", "Value": "soclab"}]), "EntityAlreadyExists")
     iam.put_user_policy(UserName=READER, PolicyName="read-trail-bucket", PolicyDocument=json.dumps({
         "Version": "2012-10-17", "Statement": [
@@ -161,14 +172,24 @@ def undo_sim():
 def status():
     st = ct.get_trail_status(Name=TRAIL)
     say("trail logging:", st["IsLogging"], "last delivery:", st.get("LatestDeliveryTime"), "error:", st.get("LatestDeliveryError"))
-    say("guardduty detectors:", gd.list_detectors()["DetectorIds"])
+    try:
+        say("guardduty detectors:", gd.list_detectors()["DetectorIds"])
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("AccessDenied", "AccessDeniedException"):
+            say("guardduty detectors: n/a (not permitted on this account)")
+        else:
+            raise
 
 
 def teardown():
     undo_sim()
     ignore(lambda: ct.delete_trail(Name=TRAIL), "TrailNotFoundException")
-    for d in gd.list_detectors()["DetectorIds"]:
-        gd.delete_detector(DetectorId=d)
+    try:
+        for d in gd.list_detectors()["DetectorIds"]:
+            gd.delete_detector(DetectorId=d)
+    except ClientError as e:
+        if e.response["Error"]["Code"] not in ("AccessDenied", "AccessDeniedException"):
+            raise
     try:
         b = s.resource("s3").Bucket(BUCKET)
         b.object_versions.delete()
@@ -200,7 +221,7 @@ WODLE = """  <wodle name="aws-s3">
     <bucket type="cloudtrail">
       <name>{bucket}</name>
       <aws_profile>soclab</aws_profile>
-      <regions>{region}</regions>
+      <regions>{regions}</regions>
     </bucket>
   </wodle>
 """
@@ -238,6 +259,24 @@ systemctl is-active wazuh-manager
 grep -i "aws" /var/ossec/logs/ossec.log | tail -3
 """
 
+# Index-template fix: without it the stock wazuh template maps data.aws.responseElements and
+# data.aws.requestParameters as keyword, and the indexer drops (mapper_parsing_exception) any
+# CloudTrail alert whose value there is a nested object - CreateAccessKey/CreateUser (100572),
+# and bucket-policy events. The rule fires in analysisd but the alert never reaches the index.
+# flat_object stores the whole object without per-subfield mappings, so no type conflict. Applies
+# to indices created after it is loaded (alerts roll over daily).
+INSTALL_TEMPLATE = r"""
+set -e
+U="$1"; P="$2"
+code=$(curl -sk -o /tmp/tmpl-resp -w '%{http_code}' -u "$U:$P" -X PUT \
+  -H 'Content-Type: application/json' \
+  https://localhost:9200/_template/wazuh-aws-nested-fields \
+  --data-binary @/tmp/soclab-aws-template.json)
+echo "index template wazuh-aws-nested-fields: HTTP $code $(cat /tmp/tmpl-resp)"
+rm -f /tmp/soclab-aws-template.json /tmp/tmpl-resp
+test "$code" = "200"
+"""
+
 
 def main() -> int:
     if len(sys.argv) != 2 or sys.argv[1] not in ("check", "setup", "simulate", "status", "teardown"):
@@ -256,7 +295,7 @@ def main() -> int:
     with sftp.open("/tmp/soclab-aws.py", "wb") as fh:
         fh.write(REMOTE.encode())
     sftp.close()
-    _, out, err = c.exec_command(f"{PY} /tmp/soclab-aws.py; rm -f /tmp/soclab-aws.py")
+    _, out, err = c.exec_command(f"sudo {PY} /tmp/soclab-aws.py; rc=$?; rm -f /tmp/soclab-aws.py; exit $rc")
     out.channel.sendall((json.dumps(cfg) + "\n").encode())
     out.channel.shutdown_write()
     reader = None
@@ -277,9 +316,22 @@ def main() -> int:
             fh.chmod(0o600)
             fh.write(json.dumps(reader).encode())
         with sftp.open("/tmp/soclab-wodle.xml", "wb") as fh:
-            fh.write(WODLE.format(bucket=reader["bucket"], region=reader["region"]).encode())
+            rr = reader["region"]
+            regions = rr if rr == "us-east-1" else rr + ",us-east-1"  # IAM/global events land in us-east-1
+            fh.write(WODLE.format(bucket=reader["bucket"], regions=regions).encode())
         sftp.close()
         rc = run(c, pw, "sudo bash -s -- /tmp/soclab-reader.json", INSTALL_WODLE.encode())
+        if rc:
+            return rc
+        tmpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                                 "configs", "wazuh", "indexer", "aws-nested-fields-template.json")
+        sftp = c.open_sftp()
+        with sftp.open("/tmp/soclab-aws-template.json", "w") as fh:
+            fh.write(open(tmpl_path, encoding="utf-8").read())
+        sftp.close()
+        du = shlex.quote(e.get("WAZUH_DASHBOARD_USER", "admin"))
+        dp = shlex.quote(e.get("WAZUH_DASHBOARD_PASSWORD", ""))
+        rc = run(c, pw, f"sudo bash -s -- {du} {dp}", INSTALL_TEMPLATE.encode())
     return rc
 
 

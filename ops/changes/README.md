@@ -35,6 +35,7 @@
 | [CHG-20261215-06](CHG-20261215-06.md) | 2026-12-15 | Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100537 L3) | SIEM01 | Implemented | Retro-hunt 78/80; test 58/58; chờ lần boot WS01 kế tiếp để thấy trên sự kiện thật |
 | [CHG-20261215-07](CHG-20261215-07.md) | 2026-12-15 | Rule backlog H4 (100538, 100539, 100560–100565), lệnh agent Linux, audit `history_tamper`, rule CloudTrail 100570–100576; workflow bỏ qua test log thô | SIEM01, WEB01, SOAR01 | Verified | Test 89/89; mọi rule Linux bắn trên sự kiện thật WEB01; 0 case mới từ test |
 | [CHG-20261215-08](CHG-20261215-08.md) | 2026-12-15 | Capstone IR-20261215-01: chuỗi tấn công AD, containment block FW01 (gỡ sau), sửa race chống trùng SOAR (case DCSync bị mất) | FW01, SOAR01, IRIS, DC01/WS01/KALI01 | Verified | Mọi bước có alert; DCSync L14; cửa hậu bị Defender chặn, lateral bị firewall chặn; fix: 1 case DCSync sống sót |
+| [CHG-20261215-09](CHG-20261215-09.md) | 2026-12-15 | Phase 7 chạy thật: CloudTrail → wodle aws-s3 → Wazuh; sửa 2 lỗi (wodle bỏ sót vùng us-east-1 của IAM global; index template map AWS object thành flat_object để alert không bị rớt); AWS teardown | AWS (tạm), SIEM01, setup-aws-lab.py | Verified | 5/5 rule bắn trong analysisd; 100570/571/573/574 lên dashboard; 100572 xác minh qua logtest + bơm trực tiếp; billing về 0 |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).

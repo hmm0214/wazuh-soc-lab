@@ -1,0 +1,21 @@
+{
+  "order": 50,
+  "index_patterns": ["wazuh-alerts-4.x-*", "wazuh-archives-4.x-*"],
+  "mappings": {
+    "properties": {
+      "data": {
+        "properties": {
+          "aws": {
+            "properties": {
+              "responseElements": { "type": "flat_object" },
+              "requestParameters": { "type": "flat_object" },
+              "serviceEventDetails": { "type": "flat_object" },
+              "additionalEventData": { "type": "flat_object" },
+              "resources": { "type": "flat_object" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
