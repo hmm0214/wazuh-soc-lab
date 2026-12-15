@@ -377,6 +377,22 @@
     <group>tuning,</group>
   </rule>
 
+  <!-- 61618 tuning (2026-12-15): services started at boot, before the Sysmon driver is loaded, are
+       logged with an all-zero ParentProcessGuid and no ParentImage, so stock 61619 (parent
+       services.exe) cannot apply and every boot raised 61618 level 12 (80 alerts in 14 days on WS01,
+       IRIS cases #53, #55, #71, #72). Tuned only for the genuine System32 binary running as a
+       service host (-k group) under a service account; svchost.exe anywhere else, with a known
+       parent, or under a user account stays 61618. -->
+  <rule id="100537" level="3">
+    <if_sid>61618</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\+Windows\\+System32\\+svchost\.exe$</field>
+    <field name="win.eventdata.parentProcessGuid" type="pcre2">^\{0{8}-0{4}-0{4}-0{4}-0{12}\}$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^C:\\+Windows\\+System32\\+svchost\.exe -k [A-Za-z]+( -p)?( -s [A-Za-z0-9_]+)?$</field>
+    <field name="win.eventdata.user" type="pcre2">(?i)^NT AUTHORITY\\+(SYSTEM|LOCAL SERVICE|NETWORK SERVICE)$</field>
+    <description>Service host started at boot before Sysmon on $(win.system.computer): $(win.eventdata.commandLine) (tuned from 61618)</description>
+    <group>tuning,</group>
+  </rule>
+
   <!-- Tuning from the false-positive review of 2026-12-12 (scripts/wazuh-fp-review.py).
        PowerShell writes and deletes __PSScriptPolicyTest_<8>.<3>.ps1 in a temp folder every time
        it starts, to test AppLocker/WDAC policy. On these hosts the 32-bit PowerShell run by the

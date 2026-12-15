@@ -2,7 +2,7 @@
 
 **TL;DR.** A small company network built from scripts (OPNsense firewall with four zones, Active Directory, a Windows 11 workstation, a public web server), monitored by Wazuh, Suricata and Velociraptor, with alerts triaged automatically through Shuffle into DFIR-IRIS cases. The network was attacked with real tooling mapped to MITRE ATT&CK; the default rules missed 4 of 10 AD techniques, and each gap was closed with a tested custom detection. Along the way the lab caught its own SIEM agent silently dropping ~95,000 events under attack, and that became an incident write-up.
 
-**7 VMs · 4 network zones · 10 AD attack techniques + 6 Atomic Red Team tests · 40 custom Wazuh rules · 55 rule test cases · 13 scripted attack scenarios · 4 threat hunts · 1 memory forensics case · 50+ automation scripts**
+**7 VMs · 4 network zones · 10 AD attack techniques + 6 Atomic Red Team tests · 41 custom Wazuh rules · 58 rule test cases · 13 scripted attack scenarios · 4 threat hunts · 1 memory forensics case · 50+ automation scripts**
 
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
@@ -13,7 +13,7 @@
 | **Environment** | 7 VMs in CORP, DMZ, SOC and ATTACK zones behind OPNsense; AD domain with 54 users, OUs, groups and GPOs. Every host is built unattended from [scripts/](scripts/). |
 | **Telemetry** | Windows Security (audit policy via GPO), Sysmon, PowerShell 4103/4104, Defender, auditd, nginx, firewall log and Suricata EVE, all in Wazuh. [Logging baseline](docs/logging-baseline.md) |
 | **Attack vs. detection** | 10 AD techniques from Kali plus 6 Atomic Red Team tests: 3 detected, 3 partial, 4 gaps. [Attack matrix](reports/attack-matrix.md) · [Atomic report](reports/atomic-red-team-ws01.md) |
-| **Detection engineering** | [40 Wazuh rules](configs/wazuh/manager/rules/), [Suricata rules](configs/opnsense/suricata/soclab-local.rules), [Sigma](detections/sigma/) and generated Splunk queries, a [55-case test harness](scripts/wazuh-ruletest.py) and a retro-hunt before each deployment. A decoy AD account turns enumeration and roasting into alerts. [detections/](detections/) |
+| **Detection engineering** | [41 Wazuh rules](configs/wazuh/manager/rules/), [Suricata rules](configs/opnsense/suricata/soclab-local.rules), [Sigma](detections/sigma/) and generated Splunk queries, a [58-case test harness](scripts/wazuh-ruletest.py) and a retro-hunt before each deployment. A decoy AD account turns enumeration and roasting into alerts. [detections/](detections/) |
 | **SOAR** | Level ≥ 10 alerts → Shuffle → AbuseIPDB / VirusTotal enrichment → one DFIR-IRIS case per rule, host and source, with duplicates folded in. [soar/](soar/) |
 | **Hunting & DFIR** | Four hypothesis-driven [hunts](reports/hunts/), including Splunk [BOTSv3](reports/hunts/H4-splunk-botsv3.md); Velociraptor on every endpoint; a Volatility 3 [memory case](reports/forensics/WS01-memory-2026-12-15.md) that recovered every planted artefact. |
 | **Operations** | [Health check](scripts/soc-healthcheck.py) with chat alerts, Uptime Kuma, log-loss alerting tied to the [asset inventory](ops/assets.yaml), daily [backups](scripts/soc-backup.py) with a measured [restore drill](ops/reports/restore-drill-2026-12-15.md), a [game day](ops/incidents/OPS-INC-20261215-01.md), an [HA design](ops/ha-design.md), [SOPs](ops/sop/) and a [monthly report](ops/reports/monthly-2026-12.md). |

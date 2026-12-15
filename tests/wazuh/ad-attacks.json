@@ -1910,6 +1910,121 @@
     }
    ],
    "not_expect": "100533"
+  },
+  {
+   "name": "svchost service host started at boot before Sysmon (no parent recorded, tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-14T22:58:27.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "-",
+      "UtcTime": "2026-12-14 22:58:27.158",
+      "ProcessGuid": "{4f1e7a2b-3e43-693f-3c00-000000000700}",
+      "ProcessId": "2316",
+      "Image": "C:\\Windows\\System32\\svchost.exe",
+      "FileVersion": "10.0.26100.1 (WinBuild.160101.0800)",
+      "Description": "Host Process for Windows Services",
+      "Product": "Microsoft® Windows® Operating System",
+      "Company": "Microsoft Corporation",
+      "OriginalFileName": "svchost.exe",
+      "CommandLine": "C:\\WINDOWS\\system32\\svchost.exe -k LocalServiceNetworkRestricted -p -s Wcmsvc",
+      "CurrentDirectory": "C:\\Windows\\system32\\",
+      "User": "NT AUTHORITY\\LOCAL SERVICE",
+      "LogonId": "0x3e5",
+      "TerminalSessionId": "0",
+      "IntegrityLevel": "System",
+      "ParentProcessGuid": "{00000000-0000-0000-0000-000000000000}",
+      "ParentProcessId": "804"
+     }
+    }
+   ],
+   "expect": "100537"
+  },
+  {
+   "name": "svchost.exe outside System32 with no parent recorded (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-14T22:58:27.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "-",
+      "UtcTime": "2026-12-14 22:58:27.158",
+      "ProcessGuid": "{4f1e7a2b-3e43-693f-3c00-000000000700}",
+      "ProcessId": "2316",
+      "Image": "C:\\ProgramData\\svchost.exe",
+      "FileVersion": "10.0.26100.1 (WinBuild.160101.0800)",
+      "Description": "Host Process for Windows Services",
+      "Product": "Microsoft® Windows® Operating System",
+      "Company": "Microsoft Corporation",
+      "OriginalFileName": "svchost.exe",
+      "CommandLine": "\"C:\\ProgramData\\svchost.exe\" -k netsvcs",
+      "CurrentDirectory": "C:\\Windows\\system32\\",
+      "User": "NT AUTHORITY\\SYSTEM",
+      "LogonId": "0x3e5",
+      "TerminalSessionId": "0",
+      "IntegrityLevel": "System",
+      "ParentProcessGuid": "{00000000-0000-0000-0000-000000000000}",
+      "ParentProcessId": "804"
+     }
+    }
+   ],
+   "expect": "61618",
+   "not_expect": "100537"
+  },
+  {
+   "name": "System32 svchost.exe started by PowerShell under a user account (not tuned)",
+   "events": [
+    {
+     "System": {
+      "Provider": "Microsoft-Windows-Sysmon",
+      "EventID": "1",
+      "Level": "4",
+      "Keywords": "0x8000000000000000",
+      "TimeCreated": "2026-12-14T22:58:27.000000000Z",
+      "Channel": "Microsoft-Windows-Sysmon/Operational",
+      "Computer": "WS01.soclab.internal"
+     },
+     "EventData": {
+      "RuleName": "-",
+      "UtcTime": "2026-12-14 22:58:27.158",
+      "ProcessGuid": "{4f1e7a2b-3e43-693f-3c00-000000000700}",
+      "ProcessId": "2316",
+      "Image": "C:\\Windows\\System32\\svchost.exe",
+      "FileVersion": "10.0.26100.1 (WinBuild.160101.0800)",
+      "Description": "Host Process for Windows Services",
+      "Product": "Microsoft® Windows® Operating System",
+      "Company": "Microsoft Corporation",
+      "OriginalFileName": "svchost.exe",
+      "CommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs",
+      "CurrentDirectory": "C:\\Windows\\system32\\",
+      "User": "SOCLAB\\labadmin",
+      "LogonId": "0x3e5",
+      "TerminalSessionId": "0",
+      "IntegrityLevel": "System",
+      "ParentProcessGuid": "{4f1e7a2b-3e40-693f-2a00-000000000700}",
+      "ParentProcessId": "804",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+     }
+    }
+   ],
+   "expect": "61618",
+   "not_expect": "100537"
   }
  ]
 }
