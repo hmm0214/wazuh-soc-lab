@@ -41,4 +41,18 @@
     <group>tuning,</group>
   </rule>
 
+  <!-- WEB01 runs Juice Shop in Docker (bridge 172.17.0.0/16). After a VM resume docker0 can lose
+       its address until the watchdog repairs it (~2 min); meanwhile the host has no route to the
+       bridge and sends container traffic (nginx -> 172.17.0.2:3000) to its default gateway, where
+       FW01 blocks it. 12 such SYNs raised 87702 L10 four times (2026-12-08, 12-14 x2, 12-15; IRIS #104).
+       The bridge range is not routed anywhere in the lab, so a block to it is host misrouting, not
+       a scan. As the final rule it is not counted by 87702. -->
+  <rule id="100313" level="3">
+    <if_sid>87701</if_sid>
+    <srcip>10.10.20.0/24</srcip>
+    <dstip>172.17.0.0/16</dstip>
+    <description>Firewall dropped DMZ host traffic to its own Docker bridge $(srcip) -> $(dstip):$(dstport) (docker0 down after resume; watchdog repairs it)</description>
+    <group>tuning,</group>
+  </rule>
+
 </group>

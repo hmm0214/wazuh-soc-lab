@@ -1,0 +1,98 @@
+{
+ "description": "FW01 filterlog lines (OPNsense, syslog to SIEM01). Rule 87701 (single block) is no_log, so cases check the lab's child rules and that tuned blocks are not counted by 87702.",
+ "cases": [
+  {
+   "name": "WEB01 SYN to its own Docker bridge blocked at FW01 (docker0 down after resume)",
+   "events": [
+    {
+     "log": "Dec 16 09:00:00 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44000,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44020,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    }
+   ],
+   "expect": "100313"
+  },
+  {
+   "name": "20 such blocks in a few seconds do not raise 87702 (multiple blocks from one source)",
+   "events": [
+    {
+     "log": "Dec 16 09:00:00 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44000,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44020,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:01 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44001,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44021,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:02 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44002,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44022,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:03 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44003,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44023,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:04 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44004,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44024,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:05 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44005,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44025,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:06 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44006,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44026,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:07 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44007,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44027,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:08 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44008,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44028,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:09 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44009,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44029,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:10 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44010,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44030,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:11 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44011,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44031,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:12 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44012,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44032,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:13 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44013,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44033,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:14 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44014,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44034,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:15 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44015,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44035,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:16 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44016,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44036,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:17 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44017,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44037,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:18 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44018,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44038,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    },
+    {
+     "log": "Dec 16 09:00:19 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,44019,0,DF,6,tcp,60,10.10.20.10,172.17.0.2,44039,3000,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    }
+   ],
+   "not_expect": "87702"
+  },
+  {
+   "name": "DMZ -> CORP block still raises 100310",
+   "events": [
+    {
+     "log": "Dec 16 09:00:30 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,45000,0,DF,6,tcp,60,10.10.20.10,10.10.10.10,45010,445,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    }
+   ],
+   "expect": "100310"
+  },
+  {
+   "name": "DMZ -> SOC block (not 1514) still raises 100311",
+   "events": [
+    {
+     "log": "Dec 16 09:00:31 fw01.soclab.internal filterlog[44547]: 11,,,02f4bab031b57d1e30553ce08e0ec131,em3,match,block,in,4,0x0,,64,45001,0,DF,6,tcp,60,10.10.20.10,10.10.30.10,45011,22,0,S,1689084149,,64240,,mss;sackOK;TS;nop;wscale"
+    }
+   ],
+   "expect": "100311"
+  }
+ ]
+}
