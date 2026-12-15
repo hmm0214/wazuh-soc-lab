@@ -44,7 +44,7 @@ assets:
     collection: Wazuh agent 001, groups windows + windows-dc (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: DC01
     probe: ["10.10.10.10:5985", "10.10.10.10:389"]
-    maintenance: {since: 2026-12-15, reason: "Tạm dừng sau khi chụp ảnh giao diện"}
+    maintenance: {since: 2026-12-15, reason: "Capstone: luân phiên RAM, resume SOAR01 chạy backfill rồi quay lại"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -67,7 +67,7 @@ assets:
     collection: Wazuh agent 002, groups windows + windows-ws (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: WS01
     probe: ["10.10.10.21:5985"]
-    maintenance: {since: 2026-12-13, reason: "Luân phiên RAM: VM chỉ bật khi có việc"}
+    maintenance: {since: 2026-12-15, reason: "Capstone: lateral tới WS01 bị chặn, nhường RAM cho SOAR01/Velociraptor điều tra"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -85,6 +85,7 @@ assets:
     collection: Wazuh agent 003, groups linux + linux-dmz
     wazuh_agent: WEB01
     probe: ["10.10.20.10:22", "10.10.20.10:80"]
+    maintenance: {since: 2026-12-15, reason: "Capstone Phase 9: nhường RAM cho DC01/WS01/KALI01"}
     expected_logs:
       - {source: /var/log/nginx/access.log, max_silence_min: null}
       - {source: /var/log/audit/audit.log, max_silence_min: 15}
@@ -119,6 +120,7 @@ assets:
     soc_pic: SOC Ops
     collection: chưa có agent; nhận alert từ SIEM01 qua integration shuffle (CHG-20261211-01)
     probe: ["10.10.30.20:22", "10.10.30.20:443", "10.10.30.20:8000"]
+    maintenance: {since: 2026-12-15, reason: "Capstone Phase 9: suspend trong lúc tấn công, resume sau để backfill"}
     uptime:  # same host as Uptime Kuma: the laptop health check probes SOAR01 from outside
       - {name: SOAR01 Shuffle, type: http, url: "http://10.10.30.20:3001"}
       - {name: SOAR01 DFIR-IRIS, type: http, url: "https://10.10.30.20", ignore_tls: true}

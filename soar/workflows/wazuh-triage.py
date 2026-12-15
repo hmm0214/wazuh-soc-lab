@@ -172,11 +172,20 @@ else:
     # Shuffle runs executions in parallel, so two alerts for the same incident can both pass
     # the check above. Settle it after the fact: the lowest open case id wins, a later one
     # removes itself. Every racer reaches the same answer.
+    # IRIS case_soc_id search is eventually consistent: under a burst (e.g. 6 DCSync alerts in
+    # one second) several racers could each see a lower id and all delete themselves, leaving no
+    # case (IR-20261215-01). So after deleting self, re-check; if nothing is left for this soc_id,
+    # recreate — the one racer that ends up alone keeps its case.
     if r.status_code == 201:
         ids = open_case_ids()
         if ids and ids[0] < out.get("case_id", 0):
             requests.delete(f"{IRIS}/api/v2/cases/{out['case_id']}", headers=H, verify=False, timeout=20)
-            result, out = "duplicate (parallel run)", {"case_id": ids[0]}
+            if open_case_ids():
+                result, out = "duplicate (parallel run)", {"case_id": open_case_ids()[0]}
+            else:
+                r = requests.post(f"{IRIS}/api/v2/cases", json=case, headers=H, verify=False, timeout=20)
+                out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+                result = "created" if r.status_code == 201 else f"error {r.status_code}"
     if result == "created":
         # IRIS ignores severity_id on create (always Low): set it right after.
         requests.put(f"{IRIS}/api/v2/cases/{out['case_id']}", json={"severity_id": SEVERITY[priority]},
