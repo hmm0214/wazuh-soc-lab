@@ -44,7 +44,7 @@ assets:
     collection: Wazuh agent 001, groups windows + windows-dc (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: DC01
     probe: ["10.10.10.10:5985", "10.10.10.10:389"]
-    maintenance: {since: 2026-12-14, reason: "Luân phiên RAM"}
+    maintenance: {since: 2026-12-15, reason: "Tạm dừng sau khi chụp ảnh giao diện"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -85,7 +85,7 @@ assets:
     collection: Wazuh agent 003, groups linux + linux-dmz
     wazuh_agent: WEB01
     probe: ["10.10.20.10:22", "10.10.20.10:80"]
-    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM"}
+    maintenance: {since: 2026-12-15, reason: "Tạm dừng sau khi chụp ảnh giao diện"}
     expected_logs:
       - {source: /var/log/nginx/access.log, max_silence_min: null}
       - {source: /var/log/audit/audit.log, max_silence_min: 15}

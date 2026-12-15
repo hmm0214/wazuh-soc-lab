@@ -1,29 +1,38 @@
 # Home SOC Lab: Wazuh SIEM · Active Directory · Suricata IDS · Adversary Emulation
 
-A self-built Security Operations Center lab. It models a small company network (firewall with four security zones, an Active Directory domain, a workstation, a public-facing web server), centralizes logs from every layer into a SIEM, attacks the network with real tooling mapped to MITRE ATT&CK, and measures what the SOC detects and what it misses.
+**TL;DR.** A small company network built from scripts (OPNsense firewall with four zones, Active Directory, a Windows 11 workstation, a public web server), monitored by Wazuh, Suricata and Velociraptor, with alerts triaged automatically through Shuffle into DFIR-IRIS cases. The network was attacked with real tooling mapped to MITRE ATT&CK; the default rules missed 4 of 10 AD techniques, and each gap was closed with a tested custom detection. Along the way the lab caught its own SIEM agent silently dropping ~95,000 events under attack, and that became an incident write-up.
 
-Everything is built from scripts and documented: zero-touch OS installs, firewall config generated from code, SIEM rules and agent configuration in version control, repeatable attack scenarios, and change and incident records kept the way an MSSP keeps them.
+**7 VMs · 4 network zones · 10 AD attack techniques + 6 Atomic Red Team tests · 40 custom Wazuh rules · 55 rule test cases · 13 scripted attack scenarios · 4 threat hunts · 1 memory forensics case · 50+ automation scripts**
 
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
 ## At a glance
 
-| Area | What was built or found |
+| Area | Summary |
 |---|---|
-| **Scale** | 7 VMs, 4 isolated network zones (CORP, DMZ, SOC, ATTACK) behind an OPNsense firewall; AD domain with 54 users across 6 departments, OUs, groups, GPOs |
-| **Telemetry** | Windows Security (Advanced Audit Policy via GPO), Sysmon, PowerShell 4103/4104, Defender, Task Scheduler; Linux auditd, auth.log, nginx; OPNsense firewall log; Suricata EVE alerts |
-| **Network detection** | Suricata 8 in IDS mode on 3 zones, 13 ET Open rulesets, alerts shipped over syslog/TCP with a custom Wazuh decoder and severity-mapped rules |
-| **Adversary emulation** | 10 ATT&CK techniques from a Kali attacker: recon, user enumeration, AS-REP roasting, password spraying, BloodHound, Kerberoasting, DCSync, remote execution, lateral movement; plus 6 Atomic Red Team endpoint tests on WS01 ([report](reports/atomic-red-team-ws01.md)) |
-| **Detection results** | 3 techniques detected well, 3 partially, **4 detection gaps** (log present, no alert), documented in an [attack → log → alert matrix](reports/attack-matrix.md) |
-| **Detection engineering** | Wrote and tested detections that close the gaps (AS-REP roasting, Kerberoasting, DCSync, spraying-that-succeeded, service execution, privileged group changes): [40 Wazuh rules](configs/wazuh/manager/rules/) (AD/endpoint, firewall, Linux, Suricata correlation, web SQLi, log loss) + [Suricata rules](configs/opnsense/suricata/soclab-local.rules) for Kerberos user enumeration and WinRM from outside the management zone (no host log names the source) + [Sigma](detections/sigma/) + generated Splunk queries, a [55-case test harness](scripts/wazuh-ruletest.py); every new rule is retro-hunted over the index before deployment; every rule has fired on real events except 100529 (the stock rule 92057 claims the one live case first), 100532 (its trigger has not recurred) and 100533/100534 (added after the exercise that needed them; 100533 matches that exercise in the retro-hunt), which are covered by tests |
-| **Deception** | A decoy service account (SPN, no pre-auth, read-audit SACL, unusable password) turns AD enumeration and BloodHound, which leave no default log, into alerts; also catches roasting aimed at it ([decoy follow-up](reports/attack-matrix.md#decoy-account-follow-up-2026-12-12)) |
-| **SOAR & case management** | Wazuh alerts (level ≥ 10) → Shuffle → enrichment (AbuseIPDB for external IPs, VirusTotal for file hashes) → priority → one DFIR-IRIS case per rule/host/source, duplicates folded in even across parallel runs. Stack, workflow and SIEM integration deployed by script; the AD attack chain produced 53 alerts → 10 cases ([soar/](soar/)) |
-| **Threat hunting & DFIR** | Four hypothesis-driven [hunts](reports/hunts/) (persistence in the alert index, credential access and LOLBins, persistence on the hosts themselves with Velociraptor, and the Splunk [BOTSv3](reports/hunts/H4-splunk-botsv3.md) dataset where the lab's SPL ran on real Splunk data and six uncovered techniques became the rule backlog) that found one more detection gap (encoded PowerShell, now rules 100529/100531); Velociraptor server and clients on every endpoint; a [memory forensics](reports/forensics/WS01-memory-2026-12-15.md) case on a 4 GiB workstation image with Volatility 3 that recovered every planted artefact (masquerading binary, orphaned implant, decoded command line, listener, an already-exited process) and showed that the decoded payload reached Script Block Logging but no alert |
-| **Tuning** | False-positive review over 7 days ([report](reports/false-positive-review-2026-12-12.md)): five benign sources tuned with narrow child rules, each with a negative test; vulnerability findings kept out of SOAR |
-| **Operations finding** | Found that the Windows SIEM agent **silently dropped ~95,000 events** (including the antivirus detections) during an attack; root-caused, fixed (≈50 → ≈280 events/s), and wrote it up as an incident ([case study](reports/case-study-agent-log-loss.md)) |
-| **Automation** | 50+ scripts: unattended Windows Server/Windows 11/Kali builds, firewall config generator, OPNsense and Wazuh API tooling, agent deployment, 13 scripted attack scenarios |
-| **Operations** | Scheduled [health check](scripts/soc-healthcheck.py) (agents, silent log sources, indexer health and disk forecast, config drift against git, clock skew, backup age) with chat alerts on new and cleared problems; **log-loss alerting**: an agent offline outside planned maintenance opens a High case, planned maintenance comes from the [asset inventory](ops/assets.yaml); drills measured detection at 16–18 min and exposed a SOAR backfill bug that was fixed; [Uptime Kuma](configs/soar01/uptime-kuma/) checks every service each minute (targets generated from the inventory, paused during planned maintenance, heartbeat from the health check, DOWN in 74 s in a drill); a [game day](ops/incidents/OPS-INC-20261215-01.md) (agent stopped on the web server, detected in 3 min, restored in 7) showed the rule fired in 4 s but paged nobody and 6.5 min of journald logs were lost, fixed the same night (agent stop pages, duplicate alerts escalate an open case, journald catch-up, Docker watchdog); daily config [backup](scripts/soc-backup.py) of firewall, SIEM and SOAR with a [restore drill](ops/reports/restore-drill-2026-12-15.md) that measures RTO per component (SIEM 2 s, SOAR 28 s with every case table matching, firewall 1 s) and RPO; an [inventory report](scripts/soc-inventory.py) of assets, agents and expected log sources; an [HA design](ops/ha-design.md) (not deployed: ~21 GB more RAM); [SOPs](ops/sop/) and a generated [monthly report](ops/reports/monthly-2026-12.md) |
-| **Process** | [Change records](ops/changes/), [incident records](ops/incidents/) with timeline, MTTD/MTTR and root cause |
+| **Environment** | 7 VMs in CORP, DMZ, SOC and ATTACK zones behind OPNsense; AD domain with 54 users, OUs, groups and GPOs. Every host is built unattended from [scripts/](scripts/). |
+| **Telemetry** | Windows Security (audit policy via GPO), Sysmon, PowerShell 4103/4104, Defender, auditd, nginx, firewall log and Suricata EVE, all in Wazuh. [Logging baseline](docs/logging-baseline.md) |
+| **Attack vs. detection** | 10 AD techniques from Kali plus 6 Atomic Red Team tests: 3 detected, 3 partial, 4 gaps. [Attack matrix](reports/attack-matrix.md) · [Atomic report](reports/atomic-red-team-ws01.md) |
+| **Detection engineering** | [40 Wazuh rules](configs/wazuh/manager/rules/), [Suricata rules](configs/opnsense/suricata/soclab-local.rules), [Sigma](detections/sigma/) and generated Splunk queries, a [55-case test harness](scripts/wazuh-ruletest.py) and a retro-hunt before each deployment. A decoy AD account turns enumeration and roasting into alerts. [detections/](detections/) |
+| **SOAR** | Level ≥ 10 alerts → Shuffle → AbuseIPDB / VirusTotal enrichment → one DFIR-IRIS case per rule, host and source, with duplicates folded in. [soar/](soar/) |
+| **Hunting & DFIR** | Four hypothesis-driven [hunts](reports/hunts/), including Splunk [BOTSv3](reports/hunts/H4-splunk-botsv3.md); Velociraptor on every endpoint; a Volatility 3 [memory case](reports/forensics/WS01-memory-2026-12-15.md) that recovered every planted artefact. |
+| **Operations** | [Health check](scripts/soc-healthcheck.py) with chat alerts, Uptime Kuma, log-loss alerting tied to the [asset inventory](ops/assets.yaml), daily [backups](scripts/soc-backup.py) with a measured [restore drill](ops/reports/restore-drill-2026-12-15.md), a [game day](ops/incidents/OPS-INC-20261215-01.md), an [HA design](ops/ha-design.md), [SOPs](ops/sop/) and a [monthly report](ops/reports/monthly-2026-12.md). |
+| **Process** | [Change records](ops/changes/), [incident records](ops/incidents/) with timeline, MTTD/MTTR and root cause, and a [false-positive review](reports/false-positive-review-2026-12-12.md). |
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Wazuh Discover: custom soclab rules at level 10 and above](docs/img/ui-wazuh-alerts.png) | ![Wazuh MITRE ATT&CK dashboard over 14 days](docs/img/ui-wazuh-mitre.png) |
+| Wazuh: custom rule hits (level ≥ 10, 14 days) | Wazuh: MITRE ATT&CK view |
+| ![DFIR-IRIS case list](docs/img/ui-iris-cases.png) | ![DFIR-IRIS case with enrichment and raw alert](docs/img/ui-iris-case.png) |
+| DFIR-IRIS: cases opened by the SOAR workflow | DFIR-IRIS: a triaged case (closed as a false positive and tuned) |
+| ![OPNsense Suricata alerts including custom SOCLAB signatures](docs/img/ui-suricata.png) | ![Velociraptor client list](docs/img/ui-velociraptor.png) |
+| Suricata on OPNsense, including the custom SOCLAB signatures | Velociraptor clients on every endpoint |
+| ![Wazuh agents by status, OS and group](docs/img/ui-wazuh-agents.png) | ![Uptime Kuma service monitors](docs/img/ui-kuma.png) |
+| Wazuh agents and agent groups | Uptime Kuma: per-minute service checks |
+
+Screenshots are taken by [scripts/capture-screenshots.py](scripts/capture-screenshots.py) (headless Chrome over the DevTools protocol). Hosts that are suspended between sessions show as disconnected.
 
 ## Highlights
 
