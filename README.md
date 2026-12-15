@@ -2,7 +2,7 @@
 
 **TL;DR.** A small company network built from scripts (OPNsense firewall with four zones, Active Directory, a Windows 11 workstation, a public web server), monitored by Wazuh, Suricata and Velociraptor, with alerts triaged automatically through Shuffle into DFIR-IRIS cases. The network was attacked with real tooling mapped to MITRE ATT&CK; the default rules missed 4 of 10 AD techniques, and each gap was closed with a tested custom detection. Along the way the lab caught its own SIEM agent silently dropping ~95,000 events under attack, and that became an incident write-up.
 
-**7 VMs · 4 network zones · 10 AD attack techniques + 6 Atomic Red Team tests · 56 custom Wazuh rules · 89 rule test cases · full-chain AD purple-team capstone · 13 scripted attack scenarios · 4 threat hunts · 1 memory forensics case · 50+ automation scripts**
+**7 VMs · 4 network zones · 10 AD attack techniques + 6 Atomic Red Team tests · 56 custom Wazuh rules · 89 rule test cases · full-chain AD purple-team capstone · AWS CloudTrail pipeline run on a real account · 13 scripted attack scenarios · 4 threat hunts · 1 memory forensics case · 50+ automation scripts**
 
 <p align="center"><img src="docs/img/architecture.svg" alt="Lab architecture: OPNsense firewall with Suricata IDS, CORP / DMZ / SOC / ATTACK zones, Wazuh SIEM" width="100%"></p>
 
@@ -14,6 +14,7 @@
 | **Telemetry** | Windows Security (audit policy via GPO), Sysmon, PowerShell 4103/4104, Defender, auditd, nginx, firewall log and Suricata EVE, all in Wazuh. [Logging baseline](docs/logging-baseline.md) |
 | **Attack vs. detection** | 10 AD techniques from Kali plus 6 Atomic Red Team tests: 3 detected, 3 partial, 4 gaps. [Attack matrix](reports/attack-matrix.md) · [Atomic report](reports/atomic-red-team-ws01.md) |
 | **Detection engineering** | [56 Wazuh rules](configs/wazuh/manager/rules/), [Suricata rules](configs/opnsense/suricata/soclab-local.rules), [Sigma](detections/sigma/) and generated Splunk queries, a [89-case test harness](scripts/wazuh-ruletest.py) and a retro-hunt before each deployment. A decoy AD account turns enumeration and roasting into alerts. [detections/](detections/) |
+| **Cloud** | AWS CloudTrail → S3 → Wazuh `aws-s3` module, built and torn down by [one script](scripts/setup-aws-lab.py). An exercise on a real account (new access key, admin policy, public bucket, trail stopped) fired 5 custom rules; the run exposed a wodle region gap for IAM events and alerts the indexer silently rejected, both fixed. [CHG-20261215-09](ops/changes/CHG-20261215-09.md) |
 | **SOAR** | Level ≥ 10 alerts → Shuffle → AbuseIPDB / VirusTotal enrichment → one DFIR-IRIS case per rule, host and source, with duplicates folded in. [soar/](soar/) |
 | **Hunting & DFIR** | Four hypothesis-driven [hunts](reports/hunts/), including Splunk [BOTSv3](reports/hunts/H4-splunk-botsv3.md); Velociraptor on every endpoint; a Volatility 3 [memory case](reports/forensics/WS01-memory-2026-12-15.md) that recovered every planted artefact. |
 | **Operations** | [Health check](scripts/soc-healthcheck.py) with chat alerts, Uptime Kuma, log-loss alerting tied to the [asset inventory](ops/assets.yaml), daily [backups](scripts/soc-backup.py) with a measured [restore drill](ops/reports/restore-drill-2026-12-15.md), a [game day](ops/incidents/OPS-INC-20261215-01.md), an [HA design](ops/ha-design.md), [SOPs](ops/sop/) and a [monthly report](ops/reports/monthly-2026-12.md). |
@@ -76,6 +77,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | Identity | Active Directory, Group Policy, Kerberos auditing |
 | SOAR / case management | Shuffle, DFIR-IRIS, AbuseIPDB and VirusTotal APIs, Docker |
 | Hunting / DFIR | Velociraptor (VQL), Volatility 3, YARA |
+| Cloud | AWS CloudTrail, S3, IAM, Wazuh AWS module (boto3), OpenSearch index templates |
 | Adversary emulation | Kali Linux, Impacket, NetExec, BloodHound, John the Ripper, Nmap, Hydra |
 | Automation | Python (OPNsense/Wazuh REST APIs, WinRM via pypsrp, SSH via paramiko), PowerShell, Bash, unattended installs |
 | Framework | MITRE ATT&CK |
@@ -97,6 +99,7 @@ Full addressing and design notes: [docs/ip-plan.md](docs/ip-plan.md) · logging 
 | [scripts/attack-scenarios/](scripts/attack-scenarios/) | 13 repeatable attack scenarios: the AD chain, Kerberos user enumeration, WinRM from the attack zone and SQL injection on the web server from the Kali VM, Atomic Red Team on WS01; plus cleanup |
 | [scripts/setup-soar01.py](scripts/setup-soar01.py) · [setup-soar01-workflow.py](scripts/setup-soar01-workflow.py) · [setup-soar01-integration.py](scripts/setup-soar01-integration.py) | SOAR host bring-up (Shuffle + DFIR-IRIS), triage workflow built through the Shuffle API, Wazuh integration with config test and automatic rollback |
 | [scripts/setup-velociraptor.py](scripts/setup-velociraptor.py) · [velociraptor-collect.py](scripts/velociraptor-collect.py) | Velociraptor server and clients (release hash pinned), artifact collection to JSONL, ad-hoc VQL |
+| [scripts/setup-aws-lab.py](scripts/setup-aws-lab.py) | AWS lab: checks the account guard rails, builds trail + bucket + read-only reader + `aws-s3` wodle and the index-template fix, runs the CloudTrail attack exercise, tears everything down |
 | [scripts/forensics/](scripts/forensics/) | Memory forensics scenario and cleanup for WS01, Volatility 3 triage with a generated YARA rule and output hashes |
 
 ## Repository layout
