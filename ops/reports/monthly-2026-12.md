@@ -1,14 +1,14 @@
 # Báo cáo vận hành tháng 2026-12 — khách hàng SOCLAB
 
-Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-15 01:02 (+07) (tháng đang chạy, số liệu tới 2026-12-15 01:02). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
+Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-16 00:14 (+07) (tháng đang chạy, số liệu tới 2026-12-16 00:14). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
 
 ## 1. Tóm tắt cho quản lý
 - Giám sát 6 tài sản (3 có agent Wazuh, 1 gửi syslog); 2 tài sản ngoài phạm vi.
-- 103,529 alert trong 8 ngày có dữ liệu; 463 alert mức 12–15, 3,747 mức 10–11.
-- 24 case mở trên DFIR-IRIS (15 High), 0 đã đóng.
+- 129,789 alert trong 9 ngày có dữ liệu; 699 alert mức 12–15, 4,208 mức 10–11.
+- 75 case được mở trên DFIR-IRIS trong tháng (51 High): 75 đã đóng, 0 còn mở.
 - 4 sự cố vận hành (2 SEV1), tất cả đã đóng.
-- 27 thay đổi có bản ghi, 2 rollback; 2 chưa kiểm chứng xong (mục 7).
-- Dung lượng: đĩa SIEM01 dùng 45%, alert tăng ~13 MiB/ngày, còn ~1621 ngày tới ngưỡng 85 %.
+- 34 thay đổi có bản ghi, 2 rollback; 1 chưa kiểm chứng xong (mục 7).
+- Dung lượng: đĩa SIEM01 dùng 45%, alert tăng ~9 MiB/ngày, còn ~2183 ngày tới ngưỡng 85 %.
 
 ## 2. Phạm vi giám sát
 | Chỉ số | Tháng này |
@@ -24,20 +24,22 @@ Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-0
 |---|---|---|---|
 | DC01 DNS soclab.internal | tạm dừng (bảo trì) | — | — |
 | DC01 LDAP 389 | tạm dừng (bảo trì) | — | — |
-| FW01 web GUI | UP | 100.00 % | 100.00 % |
+| FW01 web GUI | UP | 98.17 % | 98.17 % |
 | Health check heartbeat | UP | 100.00 % | 100.00 % |
-| SIEM01 Wazuh dashboard | UP | 90.51 % | 90.51 % |
-| SIEM01 agent enrollment 1515 | UP | 100.00 % | 100.00 % |
-| SIEM01 agent events 1514 | UP | 97.60 % | 97.60 % |
-| SIEM01 syslog 514 | UP | 97.60 % | 97.60 % |
+| SIEM01 Wazuh dashboard | UP | 97.89 % | 97.89 % |
+| SIEM01 agent enrollment 1515 | UP | 98.17 % | 98.17 % |
+| SIEM01 agent events 1514 | UP | 97.96 % | 97.96 % |
+| SIEM01 syslog 514 | UP | 97.96 % | 97.96 % |
 | SOAR01 DFIR-IRIS | UP | 100.00 % | 100.00 % |
 | SOAR01 Shuffle | UP | 100.00 % | 100.00 % |
-| WEB01 Juice Shop | UP | 52.99 % | 52.99 % |
+| SOAR01 Velociraptor frontend 8000 | UP | 100.00 % | 100.00 % |
+| WEB01 Juice Shop | UP | 48.74 % | 48.74 % |
 
 Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
 
 Health check trong tháng:
 - healthcheck-2026-12-14.md: 🟢 22 · 🟡 14 · 🔴 0.
+- healthcheck-2026-12-15.md: 🟢 23 · 🟡 13 · 🔴 0.
 
 ## 4. Sự cố vận hành
 | ID | Mức | Tiêu đề | MTTD | MTTR | Log mất | Trạng thái |
@@ -54,11 +56,11 @@ Health check trong tháng:
 | CHG-20261208-02 | FW01 gửi syslog về SIEM01 | Verified | Ghi bù |
 | CHG-20261208-03 | Wazuh: syslog, decoder Suricata, level theo severity | Verified | Ghi bù |
 | CHG-20261208-04 | Rule 100310/100311 (DMZ → CORP/SOC bị chặn) | Verified | Ghi bù |
-| CHG-20261208-05 | Luật FW: laptop → KALI01:22 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn |
+| CHG-20261208-05 | Luật FW: laptop → KALI01:22 | Verified | Ghi bù. Kiểm chiều chặn 10/10 và xuất config ngày 2026-12-15 |
 | CHG-20261208-06 | Tắt buffer agent Wazuh Windows | Verified | Ghi bù. **Emergency** (OPS-INC-20261208-02). 2 lần thử thất bại, 1 lần phải rollback |
 | CHG-20261208-07 | KALI01 boot không GUI | Verified | Ghi bù |
 | CHG-20261208-08 | Suspend WEB01 (khoảng trống giám sát có kế hoạch) | Closed | Ghi bù. Đóng 2026-12-14: WEB01 resume cho CHG-20261213-03; suspend sau đó theo dõi bằng `m |
-| CHG-20261208-09 | Snapshot DC01, WS01 trước Phase 4 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 |
+| CHG-20261208-09 | Snapshot DC01, WS01 trước Phase 4 | Verified | Ghi bù. Giữ làm điểm khôi phục, xem lại sau Phase 9 |
 | CHG-20261210-01 | Rule phát hiện tấn công AD 100500–100520 | Verified | 18/18 test qua; 100500–100504 bắn trên tấn công thật |
 | CHG-20261210-02 | SIEM01: đổi mật khẩu OS, thêm swap 2 GB | Verified | Phòng ngừa OPS-INC-20261210-01 |
 | CHG-20261211-01 | SOAR01 (Shuffle + DFIR-IRIS), integration Wazuh → Shuffle | Verified | `wazuh-manager` dừng ~1 phút ở lần chèn integration đầu (rollback từ backup) |
@@ -77,41 +79,47 @@ Health check trong tháng:
 | CHG-20261214-04 | Tác vụ định kỳ trên laptop: health check 15 phút, backup hằng ngày (`--scheduled`, bỏ qua khi lab tắt); FW01 r | Verified | Lượt đầu bắt FW01 lệch -5,2 giờ → sửa → tin "đã hết" |
 | CHG-20261215-01 | Uptime Kuma trên SOAR01: 11 monitor từ `assets.yaml`, chat khi DOWN, heartbeat của health check, uptime % cho  | Verified | Dừng dashboard → DOWN sau 74 s, chat; health check cũng báo |
 | CHG-20261215-02 | Sau game day GD-20261215-01: 100551 lên L12 (gọi người trực), case trùng mức High nâng case Medium, journald W | Verified | Case #45 nâng [High]; 5/5 đăng nhập trong lúc agent dừng được gửi bù; watchdog tự sửa dock |
+| CHG-20261215-03 | Velociraptor v0.77.4: server SOAR01 (systemd), client DC01/WS01/WEB01, firewall CORP/DMZ → SOAR01:8000; tinh c | Verified | 3 client đăng ký; thu thập thử WS01 xong; từ WS01 chỉ 8000 mở |
+| CHG-20261215-04 | Đề xuất Phase 8: rule 4104 mở socket (100533/100534), lệnh agent cổng nghe + 100535/100536, retro-hunt, hook r | Verified | Chạy lại kịch bản forensics: 100533 ×2 và 100536 trong 10 s; WEB01 client có lại 2 s sau r |
+| CHG-20261215-05 | Splunk + dataset BOTSv3 trên KALI01 (hunt H4), RAM Kali tạm 4 GB | Verified | SPL của lab chạy trên Splunk thật: bắt đúng khi có trường Windows |
+| CHG-20261215-06 | Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100537 L3) | Implemented | Retro-hunt 78/80; test 58/58; chờ lần boot WS01 kế tiếp để thấy trên sự kiện thật |
+| CHG-20261215-07 | Rule backlog H4 (100538, 100539, 100560–100565), lệnh agent Linux, audit `history_tamper`, rule CloudTrail 100 | Verified | Test 89/89; mọi rule Linux bắn trên sự kiện thật WEB01; 0 case mới từ test |
+| CHG-20261215-08 | Capstone IR-20261215-01: chuỗi tấn công AD, containment block FW01 (gỡ sau), sửa race chống trùng SOAR (case D | Verified | Mọi bước có alert; DCSync L14; cửa hậu bị Defender chặn, lateral bị firewall chặn; fix: 1  |
+| CHG-20261215-09 | Phase 7 chạy thật: CloudTrail → wodle aws-s3 → Wazuh; sửa 2 lỗi (wodle bỏ sót vùng us-east-1 của IAM global; i | Verified | 5/5 rule bắn trong analysisd; 100570/571/573/574 lên dashboard; 100572 xác minh qua logtes |
 
-Tổng: 27 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
+Tổng: 34 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
 
 ## 6. Phát hiện và dung lượng
 | Mức | Số alert |
 |---|---|
-| 0-6 | 97,584 |
-| 7-9 | 1,735 |
-| 10-11 | 3,747 |
-| 12-15 | 463 |
+| 0-6 | 122,986 |
+| 7-9 | 1,896 |
+| 10-11 | 4,208 |
+| 12-15 | 699 |
 
-Trung bình 12,941 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
+Trung bình 14,421 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
 
 Rule mức ≥ 10 nhiều nhất:
 | Rule | Mức | Số | Mô tả |
 |---|---|---|---|
-| 60204 | 10 | 2,261 | Multiple Windows Logon Failures |
+| 60204 | 10 | 2,702 | Multiple Windows Logon Failures |
 | 23505 | 10 | 1,406 | CVE-2026-70565 affects Microsoft Windows Server 2022 Standard Evaluation |
-| 92151 | 12 | 160 | Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by s |
-| 23506 | 13 | 89 | CVE-2026-83888 affects Microsoft Windows Server 2022 Standard Evaluation |
+| 92151 | 12 | 237 | Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by s |
+| 23506 | 13 | 89 | CVE-2026-70096 affects Microsoft Windows Server 2022 Standard Evaluation |
+| 61618 | 12 | 80 | Sysmon - Suspicious Process - svchost.exe |
 | 92213 | 15 | 63 | Executable file dropped in folder commonly used by malware |
-| 100300 | 10 | 38 | Suricata (high): ET SCAN Nikto Web App Scan in Progress [10.10.30.1 -> 10.10.20.10:80] |
-| 61618 | 12 | 33 | Sysmon - Suspicious Process - svchost.exe |
-| 100503 | 13 | 26 | Successful logon for temp.contractor from 10.10.40.10 after multiple logon failures from t |
-| 100509 | 12 | 17 | Decoy account object read by SOCLAB\temp.contractor: directory enumeration (LDAP/BloodHoun |
+| 100503 | 13 | 61 | Successful logon for it.helpdesk from 10.10.40.10 after multiple logon failures from the s |
+| 100300 | 10 | 40 | Suricata (high): ET SCAN Nikto Web App Scan in Progress [10.10.30.1 -> 10.10.20.10:80] |
+| 100509 | 12 | 37 | Decoy account object read by SOCLAB\temp.contractor: directory enumeration (LDAP/BloodHoun |
+| 92206 | 12 | 20 | DLL file created by printer spool service, possible malware binary drop from PrintNightmar |
 | 2502 | 10 | 16 | syslog: User missed the password more than one time |
-| 62123 | 12 | 10 | Windows Defender: Antimalware platform detected  potentially unwanted software () |
-| 92058 | 12 | 10 | Application Compatibility Database launched |
+| 87702 | 10 | 14 | Multiple pfSense firewall blocks events from same source. |
 
-Index alert: 8, tổng 89 MiB; trung bình 7 ngày gần nhất 13 MiB/ngày; đĩa 45% của 49.9 GiB.
+Index alert: 9, tổng 116 MiB; trung bình 7 ngày gần nhất 9 MiB/ngày; đĩa 45% của 49.9 GiB.
 
-Case IRIS mở trong tháng: 24 (15 High), đã đóng 0.
+Case IRIS được mở trong tháng: 75 (51 High); đã đóng 75, còn mở 0.
 
 ## 7. Kết quả, blocker, PIC, bước tiếp theo
 | Việc | Kết quả | Blocker | PIC | Bước tiếp theo |
 |---|---|---|---|---|
-| CHG-20261208-05: Luật FW: laptop → KALI01:22 | Implemented | Ghi bù. Thiếu config sau change + 2 kiểm thử chiều chặn | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
-| CHG-20261208-09: Snapshot DC01, WS01 trước Phase 4 | Implemented | Ghi bù. Quyết định giữ/xóa sau Phase 4 | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
+| CHG-20261215-06: Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100 | Implemented | Retro-hunt 78/80; test 58/58; chờ lần boot WS01 kế tiếp để thấy trên sự kiện thậ | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |

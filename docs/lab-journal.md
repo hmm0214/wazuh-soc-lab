@@ -105,3 +105,38 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
   - Execution policy của WS01 chặn module → `Set-ExecutionPolicy -Scope Process Bypass` chỉ cho phiên chạy.
   - Bản master của Atomic Red Team không còn `T1070.001.yaml` (404) → bỏ qua.
   - Defender chặn 3 bài theo dòng lệnh ("Access is denied" khi khởi tạo tiến trình) nhưng cả 3 vẫn lên SIEM.
+
+### 2026-12-13 — Phase 5: rule dự phòng cho credential dumping, tấn công web
+- **Đã làm:** 100525 (tên mối đe doạ, mức, hành động của Defender trong mô tả), 100526–100528 (comsvcs MiniDump, rundll32 mshtml, Sysmon 10 đọc lsass), test 44/44 (CHG-20261213-01). SOAR tự gửi bù alert phát sinh khi SOAR01 tắt, qua SSH forced-command tới SIEM01 (CHG-20261213-02). Tấn công Juice Shop từ KALI01: UNION SQLi lấy 24 credential → 100541 L12 (CHG-20261213-03).
+- **Lỗi gặp & cách xử lý:**
+  - Defender (Tamper Protection bật) chặn cả hai kỹ thuật dump trước khi có event Sysmon → 100526–100528 là tầng dự phòng khi Defender bị tắt hoặc can thiệp.
+  - SQLi login-bypass không để lại dấu vết khác request bình thường trong log nginx → ghi là điểm mù.
+
+### 2026-12-14 — OPS: health check, cảnh báo mất log, backup
+- **Đã làm:** `soc-healthcheck.py` 12 nhóm kiểm (CHG-20261214-01); rule 100550–100552 cảnh báo agent im lặng ngoài bảo trì, danh sách bảo trì sinh từ `ops/assets.yaml` (CHG-20261214-02); `soc-backup.py` + khôi phục SIEM01 vào vùng tạm (CHG-20261214-03); tác vụ định kỳ: health check 15 phút, backup hằng ngày (CHG-20261214-04).
+- **Lỗi gặp & cách xử lý:**
+  - Indexer một node nhưng index hệ thống có replica → cluster yellow; đặt replica 0 (2 index hệ thống chỉ đổi được bằng chứng chỉ admin).
+  - Lượt health check định kỳ đầu tiên bắt FW01 lệch -5,2 giờ → khởi động lại ntpd.
+  - Diễn tập: Sysmon im lặng phát hiện sau 16m44s; agent DC01 mất kết nối → 100550 sau 17m30s → case High.
+
+### 2026-12-15 — OPS: Uptime Kuma, game day đầu tiên
+- **Đã làm:** Uptime Kuma 11 monitor sinh từ `assets.yaml` (CHG-20261215-01). Game day GD-20261215-01 (agent WEB01 dừng ngoài bảo trì): MTTD 2m54s, MTTR 7m03s (OPS-INC-20261215-01), hành động phòng ngừa ở CHG-20261215-02.
+- **Lỗi gặp & cách xử lý:** đăng nhập SSH trong lúc agent dừng không lên SIEM → journald WEB01 đọc tiếp từ vị trí cũ khi agent chạy lại, 5/5 được gửi bù.
+
+### 2026-12-15 — Phase 8: hunting và DFIR
+- **Đã làm:** hunt H1–H3 trên dữ liệu Wazuh và Velociraptor (server SOAR01, client DC01/WS01/WEB01, CHG-20261215-03); memory forensics WS01 bằng Volatility 3; hunt H4 trên Splunk BOTSv3 (CHG-20261215-05); rule đề xuất từ các hunt (CHG-20261215-04, CHG-20261215-07); tinh chỉnh 61618 lúc boot (CHG-20261215-06).
+- **Lỗi gặp & cách xử lý:**
+  - Client Velociraptor kẹt sau resume vì FW01 đã hết state kết nối → khởi động lại client, thêm hook sau resume.
+  - `windows.netscan` rỗng trên Windows 11 build 26100 → dùng `netstat` của Volatility.
+  - Dòng lệnh dài hơn ~1.000 ký tự → Wazuh không thay biến trong mô tả rule; bỏ `commandLine` khỏi mô tả 100529/100531.
+
+### 2026-12-15 — Phase 9: capstone chiếm miền
+- **Đã làm:** chuỗi tấn công AD 01→09 từ KALI01 tới DCSync; cửa hậu bị Defender chặn, lateral sang WS01 bị firewall chặn, mọi bước có alert. Containment (chặn 10.10.40.10 tại FW01) áp dụng rồi gỡ. Báo cáo `reports/incidents/IR-20261215-01.md` và playbook `soar/playbooks/ad-domain-compromise.md` (CHG-20261215-08).
+- **Lỗi gặp & cách xử lý:** case DCSync không được tạo: 6 alert tới song song, mỗi lần chạy thấy case khác cũ hơn nên tự xoá case của mình → không còn case nào. Sửa: sau khi xoá, kiểm lại; nếu không còn case thì tạo lại. Phát lại 6 alert → đúng 1 case.
+
+### 2026-12-15 — Phase 7: CloudTrail trên tài khoản AWS thật
+- **Đã làm:** `setup-aws-lab.py` dựng trail + bucket + user đọc log + wodle `aws-s3`, chạy bài diễn tập (access key mới, AdministratorAccess, bucket công khai, tắt trail), rồi teardown; access key của lab đã xoá (CHG-20261215-09).
+- **Lỗi gặp & cách xử lý:**
+  - Tài khoản Free Plan bị SCP chỉ cho tạo tài nguyên ở ap-southeast-2 và chặn GuardDuty → đổi vùng, GuardDuty thành tuỳ chọn.
+  - Sự kiện IAM (global) nằm dưới prefix `us-east-1` của bucket, wodle chỉ quét vùng lab → thêm `us-east-1`.
+  - 100572 bắn trong analysisd nhưng không lên dashboard: indexer từ chối alert vì `data.aws.responseElements` map `keyword` còn CloudTrail gửi object (`mapper_parsing_exception` trong log Filebeat) → index template map các trường này thành `flat_object`.

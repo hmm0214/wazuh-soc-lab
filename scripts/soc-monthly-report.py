@@ -202,7 +202,7 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
         L.append(f"- {det['total']:,} alert trong {det['active_days']} ngày có dữ liệu; "
                  f"{det['levels'].get('12-15', 0):,} alert mức 12–15, {det['levels'].get('10-11', 0):,} mức 10–11.")
     if cs:
-        L.append(f"- {cs['opened']} case mở trên DFIR-IRIS ({cs['high']} High), {cs['closed']} đã đóng.")
+        L.append(f"- {cs['opened']} case được mở trên DFIR-IRIS trong tháng ({cs['high']} High): {cs['closed']} đã đóng, {cs['opened'] - cs['closed']} còn mở.")
     L.append(f"- {len(inc)} sự cố vận hành ({len(sev1)} SEV1), tất cả "
              f"{'đã đóng' if all(i['status'].startswith('Closed') for i in inc) else 'chưa đóng hết'}.")
     L.append(f"- {len(chg)} thay đổi có bản ghi, {len(rollback)} rollback; {len(open_chg)} chưa kiểm chứng xong (mục 7).")
@@ -251,7 +251,7 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
     if cs is None:
         L.append("\nCase IRIS: SOAR01 không chạy lúc sinh báo cáo, chưa đếm.")
     else:
-        L.append(f"\nCase IRIS mở trong tháng: {cs['opened']} ({cs['high']} High), đã đóng {cs['closed']}.")
+        L.append(f"\nCase IRIS được mở trong tháng: {cs['opened']} ({cs['high']} High); đã đóng {cs['closed']}, còn mở {cs['opened'] - cs['closed']}.")
 
     L += ["", "## 7. Kết quả, blocker, PIC, bước tiếp theo",
           "| Việc | Kết quả | Blocker | PIC | Bước tiếp theo |", "|---|---|---|---|---|"]
