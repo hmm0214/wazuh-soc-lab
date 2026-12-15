@@ -1,14 +1,14 @@
 # Báo cáo vận hành tháng 2026-12 — khách hàng SOCLAB
 
-Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-16 00:14 (+07) (tháng đang chạy, số liệu tới 2026-12-16 00:14). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
+Sinh bằng `scripts/soc-monthly-report.py` lúc 2026-12-16 00:28 (+07) (tháng đang chạy, số liệu tới 2026-12-16 00:28). Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.
 
 ## 1. Tóm tắt cho quản lý
 - Giám sát 6 tài sản (3 có agent Wazuh, 1 gửi syslog); 2 tài sản ngoài phạm vi.
-- 129,789 alert trong 9 ngày có dữ liệu; 699 alert mức 12–15, 4,208 mức 10–11.
+- 130,142 alert trong 9 ngày có dữ liệu; 699 alert mức 12–15, 4,208 mức 10–11.
 - 75 case được mở trên DFIR-IRIS trong tháng (51 High): 75 đã đóng, 0 còn mở.
 - 4 sự cố vận hành (2 SEV1), tất cả đã đóng.
-- 34 thay đổi có bản ghi, 2 rollback; 1 chưa kiểm chứng xong (mục 7).
-- Dung lượng: đĩa SIEM01 dùng 45%, alert tăng ~9 MiB/ngày, còn ~2183 ngày tới ngưỡng 85 %.
+- 35 thay đổi có bản ghi, 2 rollback; 0 chưa kiểm chứng xong (mục 7).
+- Dung lượng: đĩa SIEM01 dùng 44%, alert tăng ~9 MiB/ngày, còn ~2197 ngày tới ngưỡng 85 %.
 
 ## 2. Phạm vi giám sát
 | Chỉ số | Tháng này |
@@ -24,16 +24,16 @@ Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-0
 |---|---|---|---|
 | DC01 DNS soclab.internal | tạm dừng (bảo trì) | — | — |
 | DC01 LDAP 389 | tạm dừng (bảo trì) | — | — |
-| FW01 web GUI | UP | 98.17 % | 98.17 % |
+| FW01 web GUI | UP | 98.17 % | 98.19 % |
 | Health check heartbeat | UP | 100.00 % | 100.00 % |
-| SIEM01 Wazuh dashboard | UP | 97.89 % | 97.89 % |
-| SIEM01 agent enrollment 1515 | UP | 98.17 % | 98.17 % |
-| SIEM01 agent events 1514 | UP | 97.96 % | 97.96 % |
-| SIEM01 syslog 514 | UP | 97.96 % | 97.96 % |
+| SIEM01 Wazuh dashboard | UP | 98.17 % | 97.91 % |
+| SIEM01 agent enrollment 1515 | UP | 98.11 % | 98.12 % |
+| SIEM01 agent events 1514 | UP | 97.90 % | 97.91 % |
+| SIEM01 syslog 514 | UP | 97.90 % | 97.91 % |
 | SOAR01 DFIR-IRIS | UP | 100.00 % | 100.00 % |
 | SOAR01 Shuffle | UP | 100.00 % | 100.00 % |
 | SOAR01 Velociraptor frontend 8000 | UP | 100.00 % | 100.00 % |
-| WEB01 Juice Shop | UP | 48.74 % | 48.74 % |
+| WEB01 Juice Shop | UP | 49.52 % | 49.22 % |
 
 Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng `maintenance` trong `assets.yaml` (CHG-20261214-01).
 
@@ -82,22 +82,23 @@ Health check trong tháng:
 | CHG-20261215-03 | Velociraptor v0.77.4: server SOAR01 (systemd), client DC01/WS01/WEB01, firewall CORP/DMZ → SOAR01:8000; tinh c | Verified | 3 client đăng ký; thu thập thử WS01 xong; từ WS01 chỉ 8000 mở |
 | CHG-20261215-04 | Đề xuất Phase 8: rule 4104 mở socket (100533/100534), lệnh agent cổng nghe + 100535/100536, retro-hunt, hook r | Verified | Chạy lại kịch bản forensics: 100533 ×2 và 100536 trong 10 s; WEB01 client có lại 2 s sau r |
 | CHG-20261215-05 | Splunk + dataset BOTSv3 trên KALI01 (hunt H4), RAM Kali tạm 4 GB | Verified | SPL của lab chạy trên Splunk thật: bắt đúng khi có trường Windows |
-| CHG-20261215-06 | Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100537 L3) | Implemented | Retro-hunt 78/80; test 58/58; chờ lần boot WS01 kế tiếp để thấy trên sự kiện thật |
+| CHG-20261215-06 | Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100537 L3) | Verified | Retro-hunt 78/80; test 58/58; boot WS01 thật: 7× 100537 L3, 0× 61618, không case |
 | CHG-20261215-07 | Rule backlog H4 (100538, 100539, 100560–100565), lệnh agent Linux, audit `history_tamper`, rule CloudTrail 100 | Verified | Test 89/89; mọi rule Linux bắn trên sự kiện thật WEB01; 0 case mới từ test |
 | CHG-20261215-08 | Capstone IR-20261215-01: chuỗi tấn công AD, containment block FW01 (gỡ sau), sửa race chống trùng SOAR (case D | Verified | Mọi bước có alert; DCSync L14; cửa hậu bị Defender chặn, lateral bị firewall chặn; fix: 1  |
 | CHG-20261215-09 | Phase 7 chạy thật: CloudTrail → wodle aws-s3 → Wazuh; sửa 2 lỗi (wodle bỏ sót vùng us-east-1 của IAM global; i | Verified | 5/5 rule bắn trong analysisd; 100570/571/573/574 lên dashboard; 100572 xác minh qua logtes |
+| CHG-20261216-01 | SIEM01: rule 100313 hạ mức gói FW01 chặn từ WEB01 tới bridge Docker 172.17.0.0/16 (docker0 mất địa chỉ sau res | Verified | Test 93/93; đối chứng: 20 gói chặn thường vẫn ra 87702 |
 
-Tổng: 34 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
+Tổng: 35 change, 2 có rollback (toàn phần hoặc một bước): CHG-20261208-06, CHG-20261211-01.
 
 ## 6. Phát hiện và dung lượng
 | Mức | Số alert |
 |---|---|
-| 0-6 | 122,986 |
-| 7-9 | 1,896 |
+| 0-6 | 123,337 |
+| 7-9 | 1,898 |
 | 10-11 | 4,208 |
 | 12-15 | 699 |
 
-Trung bình 14,421 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
+Trung bình 14,460 alert/ngày có dữ liệu, cao nhất 85,336 (ngày tấn công thử).
 
 Rule mức ≥ 10 nhiều nhất:
 | Rule | Mức | Số | Mô tả |
@@ -115,11 +116,11 @@ Rule mức ≥ 10 nhiều nhất:
 | 2502 | 10 | 16 | syslog: User missed the password more than one time |
 | 87702 | 10 | 14 | Multiple pfSense firewall blocks events from same source. |
 
-Index alert: 9, tổng 116 MiB; trung bình 7 ngày gần nhất 9 MiB/ngày; đĩa 45% của 49.9 GiB.
+Index alert: 9, tổng 116 MiB; trung bình 7 ngày gần nhất 9 MiB/ngày; đĩa 44% của 49.9 GiB.
 
 Case IRIS được mở trong tháng: 75 (51 High); đã đóng 75, còn mở 0.
 
 ## 7. Kết quả, blocker, PIC, bước tiếp theo
 | Việc | Kết quả | Blocker | PIC | Bước tiếp theo |
 |---|---|---|---|---|
-| CHG-20261215-06: Tinh chỉnh 61618: svchost dịch vụ khởi động trước Sysmon lúc boot (100 | Implemented | Retro-hunt 78/80; test 58/58; chờ lần boot WS01 kế tiếp để thấy trên sự kiện thậ | SOC Ops | Hoàn tất kiểm chứng, đóng CHG |
+| — | Mọi change đã kiểm chứng | | | |
