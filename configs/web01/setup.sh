@@ -58,6 +58,10 @@ fi
 F=/var/ossec/etc/ossec.conf
 grep -q '<only-future-events>no</only-future-events>' $F || \
   sed -i 's#^\(\s*\)<location>journald</location>#&\n\1<only-future-events>no</only-future-events>#' $F
+# Commands from the centralized config (group linux: UID 0 accounts, listening ports) only run
+# with remote_commands enabled.
+L=/var/ossec/etc/local_internal_options.conf
+grep -q '^logcollector.remote_commands=1' $L || printf '\n# centralized config may run commands\nlogcollector.remote_commands=1\n' >> $L
 systemctl daemon-reload
 systemctl enable --now wazuh-agent >/dev/null 2>&1
 systemctl restart wazuh-agent

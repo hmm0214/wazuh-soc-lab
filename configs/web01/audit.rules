@@ -483,6 +483,15 @@
 ### this catch-all additionally tags all 32-bit activity under a single key.
 -a always,exit -F arch=b32 -S all -k 32bit_abi
 
+# Lab additions (soclab, 2026-12-15) -------------------------------------------
+
+## Shell history tampering (T1070.003): delete, rename or truncate only, not the append at logout.
+## Wazuh rule 100563.
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F path=/root/.bash_history -k history_tamper
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F path=/home/labadmin/.bash_history -k history_tamper
+-a always,exit -F arch=b64 -S open,openat,creat -F a2&0x200 -F path=/root/.bash_history -k history_tamper
+-a always,exit -F arch=b64 -S open,openat,creat -F a2&0x200 -F path=/home/labadmin/.bash_history -k history_tamper
+
 # Make The Configuration Immutable --------------------------------------------
 
 ##-e 2

@@ -1,0 +1,1 @@
+source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 ParentImage="*\\WmiPrvSE.exe" (OriginalFileName IN ("Cmd.Exe", "PowerShell.EXE", "pwsh.dll", "RUNDLL32.EXE", "MSHTA.EXE", "wscript.exe", "cscript.exe", "REGSVR32.EXE"))

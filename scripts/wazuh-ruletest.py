@@ -16,7 +16,10 @@ alerts are easy to find and clearly marked as tests in the dashboard. Test IPs c
 documentation range 192.0.2.0/24 so they never correlate with real lab traffic.
 
 Cases (tests/wazuh/*.json): events are written as the Windows event (System + EventData with the
-original field names, single backslashes). `expect`: this rule ID must alert for the case.
+original field names, single backslashes), or as {"log": "<raw line>"} for any other source (syslog,
+auditd records joined on one line the way the agent groups them, command output). Raw lines are
+queued as a local log whose location is the case's RULETEST name, so their alerts are found by
+location; the decoders do not depend on it. `expect`: this rule ID must alert for the case.
 `not_expect`: this rule ID must not alert for the case. Level 0 rules raise no alert, so a
 negative case passes when the rule is simply absent.
 """
@@ -70,7 +73,8 @@ q.connect(QUEUE)
 for i, c in enumerate(cases):
     c["computer"] = "RULETEST-%s-%02d" % (RUN, i)
     for ev in c["events"]:
-        q.send(to_wire(ev, c["computer"]).encode())
+        wire = ("1:%s:%s" % (c["computer"], ev["log"])) if "log" in ev else to_wire(ev, c["computer"])
+        q.send(wire.encode())
         time.sleep(0.05)
     time.sleep(0.3)
 q.close()
@@ -85,6 +89,8 @@ with open(ALERTS, "rb") as fh:
         except ValueError:
             continue
         comp = a.get("data", {}).get("win", {}).get("system", {}).get("computer", "")
+        if not comp.startswith("RULETEST-"):
+            comp = a.get("location", "")
         if comp.startswith("RULETEST-" + RUN):
             seen.setdefault(comp, []).append((a["rule"]["id"], a["rule"]["level"], a["rule"]["description"]))
 

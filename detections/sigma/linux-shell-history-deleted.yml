@@ -1,0 +1,27 @@
+title: Shell History File Deleted
+id: 18456310-0df1-4f95-be28-5310bcbb9745
+status: test
+description: auditd records the deletion of a shell history file (.bash_history, .zsh_history), a common way to remove the trace of the commands an intruder ran. Seen in the Splunk BOTSv3 dataset (lab hunt H4).
+references:
+    - https://attack.mitre.org/techniques/T1070/003/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.stealth
+    - attack.t1070.003
+logsource:
+    product: linux
+    service: auditd
+    definition: 'Requirements: auditd rules on unlink/rename/truncate of the history files (lab key history_tamper)'
+detection:
+    selection:
+        type: 'PATH'
+        nametype: 'DELETE'
+        name|endswith:
+            - '.bash_history'
+            - '.zsh_history'
+    condition: selection
+falsepositives:
+    - Administrators clearing history on purpose
+level: high
+# Wazuh equivalent: rule 100563 (auditd key history_tamper, which also covers rename and truncation)

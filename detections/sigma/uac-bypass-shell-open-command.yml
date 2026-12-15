@@ -1,0 +1,24 @@
+title: UAC Bypass Staged Through The ms-settings Or Folder Shell Open Command
+id: 8d806d4f-a4c5-4484-872b-7be1ca6ee25b
+status: test
+description: A process sets the shell\open\command handler of ms-settings or Folder under the user's classes. Auto-elevated binaries such as fodhelper.exe and ComputerDefaults.exe read this handler and run the command with high integrity, bypassing the UAC prompt. Seen in the Splunk BOTSv3 dataset (lab hunt H4).
+references:
+    - https://attack.mitre.org/techniques/T1548/002/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.privilege-escalation
+    - attack.t1548.002
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains:
+            - '\ms-settings\shell\open\command'
+            - '\Folder\shell\open\command'
+    condition: selection
+falsepositives:
+    - Software that registers its own Folder verb (rare under shell\open\command)
+level: high
+# Wazuh equivalent: rule 100538 (Sysmon 13; stock 92305/92306 when cmd or PowerShell is involved)

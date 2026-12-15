@@ -1,5 +1,6 @@
 <!--
-  Linux host tuning (false-positive review 2026-12-12). IDs 100530-100539.
+  Linux hosts. 100530: tuning (false-positive review 2026-12-12).
+  100560-100569: detections from the Splunk BOTSv3 hunt backlog (reports/hunts/H4-splunk-botsv3.md, 2026-12-15).
 -->
 <group name="linux,soclab,">
 
@@ -12,6 +13,85 @@
     <match type="pcre2">\bdev=(veth[0-9a-f]+|docker0|br-[0-9a-f]+)\s</match>
     <description>Docker interface entered promiscuous mode (container start, known benign, tuned from 80710)</description>
     <group>tuning,</group>
+  </rule>
+
+  <!-- Second root account (T1136.001 / T1098). Stock 5902 (useradd "new user") is level 8 for any
+       account; an account created with UID 0 is a full root login under another name. -->
+  <rule id="100560" level="12">
+    <if_sid>5902</if_sid>
+    <match type="pcre2">\bUID=0,</match>
+    <description>Account created with UID 0 (second root account) on $(hostname)</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <!-- Same technique without useradd: usermod -o -u 0, or /etc/passwd edited by hand. The agent
+       command 'soclab uid0 accounts' (group linux) lists every UID 0 account; any change alerts. -->
+  <rule id="100561" level="12">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'soclab uid0 accounts'</match>
+    <check_diff />
+    <description>The list of UID 0 accounts changed (root-equivalent account added or removed)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,</group>
+  </rule>
+
+  <!-- Web service account runs a shell or network tool (T1059.004, T1505.003): a web shell or
+       command injection. auditd logs every execve (key process_creation). Accounts: www-data (33,
+       nginx) and 65532 (the Juice Shop container user, seen from the host). Baseline 2026-12-15:
+       neither account executed anything but /nodejs/bin/node. -->
+  <rule id="100562" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^process_creation$</field>
+    <field name="audit.euid">^33$|^65532$</field>
+    <field name="audit.exe" type="pcre2">/(ba|da|z|k|tc|c)?sh$|/((nc|ncat|netcat)(\.[a-z]+)?|socat|telnet|curl|wget|python[0-9.]*|perl|php[0-9.]*|ruby|busybox)$</field>
+    <description>Web service account (uid $(audit.euid)) executed $(audit.exe) on $(hostname): possible web shell or command injection</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- Shell history deleted, truncated or renamed (T1070.003). audit.rules key history_tamper
+       only covers unlink/rename/truncate and open with O_TRUNC on the history files, so a normal
+       append at logout does not match. -->
+  <rule id="100563" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">^history_tamper$</field>
+    <description>Shell history file deleted, truncated or replaced on $(hostname) by $(audit.exe) (auid $(audit.auid))</description>
+    <mitre>
+      <id>T1070.003</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- Listening TCP ports on Linux (T1571), the counterpart of 100535/100536 on Windows. The agent
+       command 'soclab linux listening ports' (group linux) prints "LISTEN address process" without
+       PIDs, so only a new or closed port changes the output. 100565 (child) names shells and
+       scripting tools as owners: a bind shell. -->
+  <rule id="100564" level="7">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'soclab linux listening ports'</match>
+    <check_diff />
+    <description>Listening TCP ports changed on a Linux host (new port opened or closed)</description>
+    <group>command_and_control,</group>
+  </rule>
+
+  <rule id="100565" level="12">
+    <if_sid>100564</if_sid>
+    <regex type="pcre2">\(\("(nc|ncat|netcat|socat|bash|sh|dash|zsh|python[0-9.]*|perl|php[0-9.]*|ruby|busybox)"</regex>
+    <description>Shell or scripting tool listening on a TCP port on a Linux host (bind shell)</description>
+    <mitre>
+      <id>T1571</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>command_and_control,</group>
   </rule>
 
 </group>

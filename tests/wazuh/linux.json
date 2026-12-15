@@ -1,0 +1,115 @@
+{
+ "description": "Raw-log cases for configs/wazuh/manager/rules/soclab-linux.xml (syslog lines, auditd records joined on one line as the agent groups them, agent command output). scripts/wazuh-ruletest.py queues each line with the case's RULETEST name as its location. check_diff cases send a baseline first, then the changed output.",
+ "cases": [
+  {
+   "name": "useradd creates an account with UID 0 (BOTSv3 second root)",
+   "events": [
+    {
+     "log": "Dec 15 20:00:00 web01 useradd[4242]: new user: name=sysbackup, UID=0, GID=0, home=/root, shell=/bin/bash, from=/dev/pts/0"
+    }
+   ],
+   "expect": "100560"
+  },
+  {
+   "name": "useradd creates a normal account (stock 5902 only)",
+   "events": [
+    {
+     "log": "Dec 15 20:00:00 web01 useradd[4243]: new user: name=deploy, UID=1001, GID=1001, home=/home/deploy, shell=/bin/bash, from=/dev/pts/0"
+    }
+   ],
+   "expect": "5902",
+   "not_expect": "100560"
+  },
+  {
+   "name": "UID 0 account list changes (usermod -o -u 0 or passwd edit)",
+   "events": [
+    {
+     "log": "ossec: output: 'soclab uid0 accounts':\nroot"
+    },
+    {
+     "log": "ossec: output: 'soclab uid0 accounts':\nroot\nsysbackup"
+    }
+   ],
+   "expect": "100561"
+  },
+  {
+   "name": "www-data executes /bin/sh (web shell)",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.001:900001): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4001 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"sh\" exe=\"/usr/bin/dash\" subj=unconfined key=\"process_creation\""
+    }
+   ],
+   "expect": "100562"
+  },
+  {
+   "name": "Juice Shop container user executes nc (nc.openbsd)",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.002:900002): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4002 auid=4294967295 uid=65532 gid=65532 euid=65532 suid=65532 fsuid=65532 egid=65532 sgid=65532 fsgid=65532 tty=(none) ses=4294967295 comm=\"nc\" exe=\"/usr/bin/nc.openbsd\" subj=unconfined key=\"process_creation\""
+    }
+   ],
+   "expect": "100562"
+  },
+  {
+   "name": "Juice Shop container user executes /bin/sh",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.003:900003): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4003 auid=4294967295 uid=65532 gid=65532 euid=65532 suid=65532 fsuid=65532 egid=65532 sgid=65532 fsgid=65532 tty=(none) ses=4294967295 comm=\"sh\" exe=\"/bin/sh\" subj=unconfined key=\"process_creation\""
+    }
+   ],
+   "expect": "100562"
+  },
+  {
+   "name": "Juice Shop container user runs node (normal)",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.004:900004): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4004 auid=4294967295 uid=65532 gid=65532 euid=65532 suid=65532 fsuid=65532 egid=65532 sgid=65532 fsgid=65532 tty=(none) ses=4294967295 comm=\"node\" exe=\"/nodejs/bin/node\" subj=unconfined key=\"process_creation\""
+    }
+   ],
+   "not_expect": "100562"
+  },
+  {
+   "name": "Admin (uid 1000) runs bash (not a web account)",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.005:900005): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4005 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=4294967295 comm=\"bash\" exe=\"/usr/bin/bash\" subj=unconfined key=\"process_creation\""
+    }
+   ],
+   "not_expect": "100562"
+  },
+  {
+   "name": ".bash_history removed (audit key history_tamper)",
+   "events": [
+    {
+     "log": "type=SYSCALL msg=audit(1797340000.006:900006): arch=c000003e syscall=263 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=4000 pid=4006 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm=\"rm\" exe=\"/usr/bin/rm\" subj=unconfined key=\"history_tamper\""
+    }
+   ],
+   "expect": "100563"
+  },
+  {
+   "name": "New listening port owned by nc (bind shell)",
+   "events": [
+    {
+     "log": "ossec: output: 'soclab linux listening ports':\nLISTEN 0.0.0.0:22 users:((\"sshd\"))\nLISTEN 0.0.0.0:80 users:((\"nginx\"),(\"nginx\"))\nLISTEN 127.0.0.1:3000 users:((\"docker-proxy\"))"
+    },
+    {
+     "log": "ossec: output: 'soclab linux listening ports':\nLISTEN 0.0.0.0:22 users:((\"sshd\"))\nLISTEN 0.0.0.0:80 users:((\"nginx\"),(\"nginx\"))\nLISTEN 127.0.0.1:3000 users:((\"docker-proxy\"))\nLISTEN 0.0.0.0:1337 users:((\"nc\"))"
+    }
+   ],
+   "expect": "100565"
+  },
+  {
+   "name": "New listening port owned by a service (change only)",
+   "events": [
+    {
+     "log": "ossec: output: 'soclab linux listening ports':\nLISTEN 0.0.0.0:22 users:((\"sshd\"))\nLISTEN 0.0.0.0:80 users:((\"nginx\"),(\"nginx\"))\nLISTEN 127.0.0.1:3000 users:((\"docker-proxy\"))"
+    },
+    {
+     "log": "ossec: output: 'soclab linux listening ports':\nLISTEN 0.0.0.0:22 users:((\"sshd\"))\nLISTEN 0.0.0.0:80 users:((\"nginx\"),(\"nginx\"))\nLISTEN 127.0.0.1:3000 users:((\"docker-proxy\"))\nLISTEN 0.0.0.0:8080 users:((\"nginx\"))"
+    }
+   ],
+   "expect": "100564",
+   "not_expect": "100565"
+  }
+ ]
+}

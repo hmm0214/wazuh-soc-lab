@@ -1,0 +1,24 @@
+title: Linux Account Created With UID 0
+id: ae81992c-3afd-49d8-b5d5-ea0da37bb9c1
+status: test
+description: useradd logs a new account with UID 0. Such an account is root under another name. Seen in the Splunk BOTSv3 dataset (lab hunt H4).
+references:
+    - https://attack.mitre.org/techniques/T1136/001/
+author: hmm0214
+date: 2026-12-15
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+logsource:
+    product: linux
+detection:
+    keywords:
+        '|all':
+            - 'new user'
+            - 'UID=0,'
+    condition: keywords
+falsepositives:
+    - None expected
+level: high
+# Wazuh equivalent: rule 100560 (child of 5902); 100561 catches usermod and manual edits through the agent command 'soclab uid0 accounts'

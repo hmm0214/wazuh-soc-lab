@@ -393,6 +393,35 @@
     <group>tuning,</group>
   </rule>
 
+  <!-- Splunk BOTSv3 hunt backlog (2026-12-15). UAC bypass through auto-elevated binaries
+       (fodhelper, ComputerDefaults) is staged by writing the ms-settings (or Folder) shell\open\command
+       handler under HKCU. Stock 92305/92306 raise level 12 only when cmd/PowerShell writes the key or
+       is the payload; written by reg.exe or any other binary with another payload it stays 92304
+       (level 6, below the SOAR threshold). The launch itself is 92046/92055 (level 12). -->
+  <rule id="100538" level="12">
+    <if_sid>92304</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+(ms-settings|Folder)\\+shell\\+open\\+command</field>
+    <description>UAC bypass staged on $(win.system.computer): $(win.eventdata.image) set $(win.eventdata.targetObject)</description>
+    <mitre>
+      <id>T1548.002</id>
+      <id>T1112</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- WMI execution (T1047): the WMI provider host starting a shell or script host. Stock 92069 is
+       level 0 and 92070 (PowerShell only) level 6. Child of both so it applies whether or not
+       92070 matched first. -->
+  <rule id="100539" level="12">
+    <if_sid>92069, 92070</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(cmd|powershell|pwsh|rundll32|mshta|wscript|cscript|regsvr32)\.exe$</field>
+    <description>WMI provider host started $(win.eventdata.originalFileName) on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
   <!-- Tuning from the false-positive review of 2026-12-12 (scripts/wazuh-fp-review.py).
        PowerShell writes and deletes __PSScriptPolicyTest_<8>.<3>.ps1 in a temp folder every time
        it starts, to test AppLocker/WDAC policy. On these hosts the 32-bit PowerShell run by the

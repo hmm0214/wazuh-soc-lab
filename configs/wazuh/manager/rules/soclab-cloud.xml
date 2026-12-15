@@ -1,0 +1,92 @@
+<!--
+  AWS CloudTrail detections (Phase 7). IDs 100570-100589.
+  Events arrive through the Wazuh AWS module (wodle aws-s3, CloudTrail bucket). Stock 80202 turns
+  every event name in etc/lists/amazon/aws-eventnames into a level 3 alert; several names used
+  below (DeleteTrail, PutPublicAccessBlock, DeleteDetector ...) are not in that list. Each rule is
+  therefore a child of both 80200 (any AWS event) and 80202, so it applies whether or not the
+  list matched first.
+-->
+<group name="amazon,aws,aws_cloudtrail,soclab,">
+
+  <!-- Logging disabled or weakened: CloudTrail stopped, deleted or changed, GuardDuty detector
+       removed. First thing an intruder does after getting admin rights (T1562.008). -->
+  <rule id="100570" level="12">
+    <if_sid>80200, 80202</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^StopLogging$|^DeleteTrail$|^UpdateTrail$|^PutEventSelectors$|^DeleteDetector$|^UpdateDetector$|^DeleteFlowLogs$</field>
+    <description>AWS: logging changed by $(aws.userIdentity.arn): $(aws.eventName) on $(aws.eventSource)</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+  </rule>
+
+  <!-- Administrator rights granted to a user, group or role (T1098.003). -->
+  <rule id="100571" level="12">
+    <if_sid>80200, 80202</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^AttachUserPolicy$|^AttachRolePolicy$|^AttachGroupPolicy$</field>
+    <field name="aws.requestParameters.policyArn" type="pcre2">:policy/(AdministratorAccess|IAMFullAccess|PowerUserAccess)$</field>
+    <description>AWS: $(aws.userIdentity.arn) attached $(aws.requestParameters.policyArn) ($(aws.eventName))</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+  </rule>
+
+  <!-- New long-term credentials: an access key for a user, or a console password set for a user
+       that had none (T1098.001). -->
+  <rule id="100572" level="10">
+    <if_sid>80200, 80202</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^CreateAccessKey$|^CreateLoginProfile$|^UpdateLoginProfile$</field>
+    <description>AWS: $(aws.userIdentity.arn) created credentials ($(aws.eventName)) for $(aws.requestParameters.userName)</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+  </rule>
+
+  <!-- S3 data exposed to everyone: a bucket policy with Principal "*", an ACL grant to AllUsers or
+       AuthenticatedUsers, or the bucket's public access block removed (T1530, T1098). -->
+  <rule id="100573" level="12">
+    <if_sid>80200, 80202</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^PutBucketPolicy$|^PutBucketAcl$|^PutObjectAcl$</field>
+    <match type="pcre2">acs\.amazonaws\.com/groups/global/(AllUsers|AuthenticatedUsers)|"Principal"\s*:\s*("\*"|\{\s*"AWS"\s*:\s*"\*"\s*\})</match>
+    <description>AWS: S3 bucket $(aws.requestParameters.bucketName) opened to everyone by $(aws.userIdentity.arn) ($(aws.eventName))</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <rule id="100574" level="12">
+    <if_sid>80200, 80202</if_sid>
+    <field name="aws.source">^cloudtrail$</field>
+    <field name="aws.eventName">^DeleteBucketPublicAccessBlock$|^DeletePublicAccessBlock$</field>
+    <description>AWS: public access block removed from S3 by $(aws.userIdentity.arn) ($(aws.eventName) $(aws.requestParameters.bucketName))</description>
+    <mitre>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+
+  <!-- Root account used to sign in to the console. The lab uses root only to set up billing and
+       MFA; any later root login is an incident (T1078.004). Child of stock 80253 (success). -->
+  <rule id="100575" level="12">
+    <if_sid>80253</if_sid>
+    <field name="aws.userIdentity.type">^Root$</field>
+    <description>AWS: root account console login from $(aws.sourceIPAddress)</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+
+  <!-- Console login without MFA by an IAM user (T1078.004). -->
+  <rule id="100576" level="10">
+    <if_sid>80253</if_sid>
+    <field name="aws.userIdentity.type">^IAMUser$</field>
+    <field name="aws.additionalEventData.MFAUsed">^No$</field>
+    <description>AWS: console login without MFA by $(aws.userIdentity.arn) from $(aws.sourceIPAddress)</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+
+</group>

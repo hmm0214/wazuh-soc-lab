@@ -1,0 +1,113 @@
+{
+ "description": "CloudTrail records for configs/wazuh/manager/rules/soclab-cloud.xml, wrapped the way the Wazuh AWS module sends them ({\"integration\": \"aws\", \"aws\": {record + source + log_info}}). Account 111122223333 and IP 192.0.2.50 are documentation values.",
+ "cases": [
+  {
+   "name": "CloudTrail logging stopped (StopLogging)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"cloudtrail.amazonaws.com\", \"eventName\": \"StopLogging\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"name\": \"soclab-trail\"}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100570"
+  },
+  {
+   "name": "CloudTrail trail deleted (not in the stock event list)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"cloudtrail.amazonaws.com\", \"eventName\": \"DeleteTrail\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"name\": \"soclab-trail\"}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100570"
+  },
+  {
+   "name": "AdministratorAccess attached to a user",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"iam.amazonaws.com\", \"eventName\": \"AttachUserPolicy\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"userName\": \"backup-svc\", \"policyArn\": \"arn:aws:iam::aws:policy/AdministratorAccess\"}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100571"
+  },
+  {
+   "name": "Read-only policy attached (not alerted as admin)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"iam.amazonaws.com\", \"eventName\": \"AttachUserPolicy\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"userName\": \"auditor\", \"policyArn\": \"arn:aws:iam::aws:policy/ReadOnlyAccess\"}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "not_expect": "100571"
+  },
+  {
+   "name": "Access key created for another user",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"iam.amazonaws.com\", \"eventName\": \"CreateAccessKey\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"userName\": \"backup-svc\"}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100572"
+  },
+  {
+   "name": "Bucket policy with Principal * (public read)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"s3.amazonaws.com\", \"eventName\": \"PutBucketPolicy\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"bucketName\": \"soclab-finance\", \"bucketPolicy\": {\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::soclab-finance/*\"}]}, \"policy\": [\"\"]}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100573"
+  },
+  {
+   "name": "Bucket ACL grant to AllUsers",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"s3.amazonaws.com\", \"eventName\": \"PutBucketAcl\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"bucketName\": \"soclab-finance\", \"AccessControlPolicy\": {\"AccessControlList\": {\"Grant\": [{\"Grantee\": {\"xsi:type\": \"Group\", \"URI\": \"http://acs.amazonaws.com/groups/global/AllUsers\"}, \"Permission\": \"READ\"}]}}}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100573"
+  },
+  {
+   "name": "Bucket policy limited to one account (not public)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"s3.amazonaws.com\", \"eventName\": \"PutBucketPolicy\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"bucketName\": \"soclab-trail\", \"bucketPolicy\": {\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"cloudtrail.amazonaws.com\"}, \"Action\": \"s3:PutObject\", \"Resource\": \"arn:aws:s3:::soclab-trail/*\"}]}}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "not_expect": "100573"
+  },
+  {
+   "name": "Public access block removed from a bucket",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"s3.amazonaws.com\", \"eventName\": \"DeleteBucketPublicAccessBlock\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": {\"bucketName\": \"soclab-finance\", \"publicAccessBlock\": [\"\"]}, \"responseElements\": null, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}}}"
+    }
+   ],
+   "expect": "100574"
+  },
+  {
+   "name": "Root console login",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"Root\", \"principalId\": \"111122223333\", \"arn\": \"arn:aws:iam::111122223333:root\", \"accountId\": \"111122223333\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"signin.amazonaws.com\", \"eventName\": \"ConsoleLogin\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": null, \"responseElements\": {\"ConsoleLogin\": \"Success\"}, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}, \"additionalEventData\": {\"MFAUsed\": \"Yes\", \"LoginTo\": \"https://console.aws.amazon.com/\"}}}"
+    }
+   ],
+   "expect": "100575"
+  },
+  {
+   "name": "IAM user console login without MFA",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"signin.amazonaws.com\", \"eventName\": \"ConsoleLogin\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": null, \"responseElements\": {\"ConsoleLogin\": \"Success\"}, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}, \"additionalEventData\": {\"MFAUsed\": \"No\"}}}"
+    }
+   ],
+   "expect": "100576"
+  },
+  {
+   "name": "IAM user console login with MFA (not alerted)",
+   "events": [
+    {
+     "log": "{\"integration\": \"aws\", \"aws\": {\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"IAMUser\", \"principalId\": \"AIDAEXAMPLE\", \"arn\": \"arn:aws:iam::111122223333:user/lab-operator\", \"accountId\": \"111122223333\", \"userName\": \"lab-operator\"}, \"eventTime\": \"2026-12-16T02:00:00Z\", \"eventSource\": \"signin.amazonaws.com\", \"eventName\": \"ConsoleLogin\", \"awsRegion\": \"ap-southeast-1\", \"sourceIPAddress\": \"192.0.2.50\", \"userAgent\": \"aws-cli/2.17.0\", \"requestParameters\": null, \"responseElements\": {\"ConsoleLogin\": \"Success\"}, \"eventID\": \"0e6c6d3c-0000-4000-8000-000000000001\", \"eventType\": \"AwsApiCall\", \"recipientAccountId\": \"111122223333\", \"source\": \"cloudtrail\", \"log_info\": {\"aws_account_alias\": \"\", \"log_file\": \"AWSLogs/111122223333/CloudTrail/ap-southeast-1/2026/12/16/x.json.gz\", \"s3bucket\": \"soclab-trail\"}, \"additionalEventData\": {\"MFAUsed\": \"Yes\"}}}"
+    }
+   ],
+   "not_expect": "100576"
+  }
+ ]
+}

@@ -81,15 +81,16 @@ The deployment requirement is recorded in [detections/README.md](../../detection
 | Encoded PowerShell (T1059.001) | Yes: 100529 (Sysmon 1), 100531 (4688) |
 | Account added to Administrators (T1098) | Yes: 100506 |
 | Local account created (T1136.001) | Yes: stock Wazuh 60109 (Windows), 5902 (Linux, seen on WEB01 in Phase 2) |
-| Second Linux account with **UID 0** | No dedicated rule: 5902 does not single out UID 0. Proposed: child of 5902 matching `UID=0`, level 12 |
-| UAC bypass through `fodhelper.exe` (T1548.002) | No. Proposed: Sysmon 1 with `ParentImage` `fodhelper.exe`/`computerdefaults.exe` spawning a shell, plus Sysmon 13 on `ms-settings\shell\open\command` |
-| Execution through WMI (`WmiPrvSE` → PowerShell, T1047) | Partly: Phase 4 saw wmiexec blocked by the firewall; no parent/child rule for WmiPrvSE spawning a shell |
-| Reverse shell from a web service account (T1059.004) | Not on Linux: 100534 covers PowerShell scripts only. Proposed: auditd `execve` of `nc`/`sh` by the web service account on WEB01 |
-| Bind shell on a new port (T1571) | On WS01 (100535/100536); WEB01 has no listening-port command yet |
-| `.bash_history` removed (T1070.003) | No: auditd watch on service home directories |
-| Public S3 bucket (T1530) | Out of scope (no cloud phase yet) |
+| Second Linux account with **UID 0** | Was: 5902 only (level 8). Now 100560 (useradd with `UID=0`) and 100561 (any change to the list of UID 0 accounts) |
+| UAC bypass through `fodhelper.exe` (T1548.002) | Launch: stock 92046/92055 (level 12, confirmed by test). Staging: stock 92305/92306 only when cmd/PowerShell is involved; now 100538 for any other writer of `ms-settings\shell\open\command` |
+| Execution through WMI (`WmiPrvSE` → PowerShell, T1047) | Was: stock 92070 level 6 (PowerShell only). Now 100539 (level 12, any shell or script host) |
+| Reverse shell from a web service account (T1059.004) | Now 100562: auditd execve of a shell or network tool by www-data or the Juice Shop container user |
+| Bind shell on a new port (T1571) | WS01: 100535/100536. Linux: now 100564/100565 (agent command `soclab linux listening ports`) |
+| `.bash_history` removed (T1070.003) | Now 100563: auditd key `history_tamper` (delete, rename, truncate) |
+| Public S3 bucket (T1530) | Phase 7 (cloud) |
 
 ## 6. Conclusion
 - First run of the lab's SPL on real Splunk data: the logic is right (it finds every launcher and the privileged group change) but depends on the Windows add-on. That requirement is now documented.
 - Comparing listening ports with the start of the day (the idea of 100535) finds the 1337 bind shell in one query without knowing the port.
 - The six techniques the lab does not detect (section 5) are the backlog for new rules; UID 0 accounts and reverse shells from the web service come first, since WEB01 plays the same role as `hoth`.
+- Follow-up (2026-12-15, CHG-20261215-07): the six gaps now have rules 100538, 100539 and 100560–100565, with Sigma and Splunk versions and 18 test cases; the S3 case moves to Phase 7.
