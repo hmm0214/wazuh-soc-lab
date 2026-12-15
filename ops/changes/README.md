@@ -31,6 +31,7 @@
 | [CHG-20261215-02](CHG-20261215-02.md) | 2026-12-15 | Sau game day GD-20261215-01: 100551 lên L12 (gọi người trực), case trùng mức High nâng case Medium, journald WEB01 đọc tiếp sau khi agent dừng, watchdog Docker WEB01 | SIEM01, SOAR01, WEB01 | Verified | Case #45 nâng [High]; 5/5 đăng nhập trong lúc agent dừng được gửi bù; watchdog tự sửa docker0 sau ~2 phút |
 | [CHG-20261215-03](CHG-20261215-03.md) | 2026-12-15 | Velociraptor v0.77.4: server SOAR01 (systemd), client DC01/WS01/WEB01, firewall CORP/DMZ → SOAR01:8000; tinh chỉnh 92151 cho mscorsvw (100532) | SOAR01, FW01, DC01, WS01, WEB01, SIEM01 | Verified | 3 client đăng ký; thu thập thử WS01 xong; từ WS01 chỉ 8000 mở |
 | [CHG-20261215-04](CHG-20261215-04.md) | 2026-12-15 | Đề xuất Phase 8: rule 4104 mở socket (100533/100534), lệnh agent cổng nghe + 100535/100536, retro-hunt, hook resume Velociraptor, DOCKER-USER chặn INVALID trên SOAR01, WS01 không tự reboot cập nhật | SIEM01, SOAR01, WS01, DC01, WEB01 | Verified | Chạy lại kịch bản forensics: 100533 ×2 và 100536 trong 10 s; WEB01 client có lại 2 s sau resume |
+| [CHG-20261215-05](CHG-20261215-05.md) | 2026-12-15 | Splunk + dataset BOTSv3 trên KALI01 (hunt H4), RAM Kali tạm 4 GB | KALI01 | Verified | SPL của lab chạy trên Splunk thật: bắt đúng khi có trường Windows |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).

@@ -9,7 +9,7 @@ Each detection has three forms:
 | Wazuh rule (deployed) | [configs/wazuh/manager/rules/soclab-ad-attacks.xml](../configs/wazuh/manager/rules/soclab-ad-attacks.xml) (100510: [soclab-suricata.xml](../configs/wazuh/manager/rules/soclab-suricata.xml)) | Alerting in this lab |
 | Suricata rule (network) | [configs/opnsense/suricata/soclab-local.rules](../configs/opnsense/suricata/soclab-local.rules) | Techniques with no host log (100510); no Sigma form, Sigma has no network-signature rules |
 | Sigma rule (portable) | [sigma/](sigma/) | Same logic for any SIEM; checked with `sigma check` |
-| Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation) |
+| Splunk query (generated) | [splunk/](splunk/) | `sigma convert -t splunk -p splunk_windows` (plus `-p sysmon` for process creation). Needs the Splunk Add-on for Microsoft Windows field names (`EventCode`, `Image`, `CommandLine`, `TargetUserName`); on BOTSv3 without the add-on they return 0 until the fields are extracted ([H4](../reports/hunts/H4-splunk-botsv3.md#4-the-labs-spl-on-real-data)). Check each query with `| stats count` over a known event before enabling it |
 
 Tests: [tests/wazuh/ad-attacks.json](../tests/wazuh/ad-attacks.json) holds one Windows event sequence per case, positive and negative (55 cases). [scripts/wazuh-ruletest.py](../scripts/wazuh-ruletest.py) injects them into the manager's analysis queue exactly as the Windows agent sends them, then reads the alerts they raised. `wazuh-logtest` cannot be used for Windows events: their decoder is built into `wazuh-analysisd` and only runs for messages from the event channel queue. Test events carry the computer name `RULETEST-*` and documentation IPs (192.0.2.0/24).
 

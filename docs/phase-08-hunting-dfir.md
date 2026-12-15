@@ -1,7 +1,7 @@
 # Phase 8 — Threat hunting & DFIR
 
 **Mục tiêu:** chủ động tìm dấu vết tấn công mà không chờ alert, và điều tra trực tiếp trên endpoint (trạng thái máy, bộ nhớ).
-**Kết quả chính:** 3 hunting report ([reports/hunts/](../reports/hunts/)), 1 báo cáo memory forensics ([reports/forensics/](../reports/forensics/)), Velociraptor (server SOAR01, client DC01/WS01/WEB01), Volatility 3 trên KALI01, 7 rule mới (100529, 100531–100536), retro-hunt và baseline diff.
+**Kết quả chính:** 4 hunting report ([reports/hunts/](../reports/hunts/)), 1 báo cáo memory forensics ([reports/forensics/](../reports/forensics/)), Velociraptor (server SOAR01, client DC01/WS01/WEB01), Volatility 3 trên KALI01, 7 rule mới (100529, 100531–100536), retro-hunt và baseline diff.
 
 ## 📍 Trạng thái (2026-12-15)
 | Hạng mục | Trạng thái | Ghi chú |
@@ -14,7 +14,7 @@
 | Case IRIS phát sinh trong phase | ✅ | Đóng qua API kèm kết luận (gồm #62–#70 của bài forensics và kiểm thử rule mới); IRIS 0 case mở |
 | Artefact trên đĩa (Prefetch, Amcache, ShellBags, EVTX) | ✅ | Thu bằng Velociraptor thay KAPE; mục 4 và [báo cáo forensics](../reports/forensics/WS01-memory-2026-12-15.md) |
 | Việc đề xuất của H1–H3 và forensics | ✅ | Mục 6, [CHG-20261215-04](../ops/changes/CHG-20261215-04.md) |
-| Splunk + dataset BOTS | ⏭ | Không làm trong phase này: mục 6 |
+| H4 Splunk + dataset BOTSv3 | ✅ | [H4](../reports/hunts/H4-splunk-botsv3.md): chuỗi Frothly đầy đủ; SPL của lab bắt đúng khi có trường Windows; 6 kỹ thuật chưa có rule. [CHG-20261215-05](../ops/changes/CHG-20261215-05.md) |
 
 ---
 
@@ -43,6 +43,7 @@ Event do bộ test rule bơm vào (`RULETEST-*`, agent `wazuh-server`) bị lo�
 | H1 | Có persistence trên máy Windows (service, task, Run key, tài khoản mới/đặc quyền) | 13 artefact độc hại, đều thuộc bài tập; 4 service smbexec ngày 12-07 khi đó chỉ có alert L5, nay sẽ ra 100504 (L13) | Không cần rule mới |
 | H2 | Có thu thập credential (Kerberoast, AS-REP, DCSync, LSASS) hoặc chạy mã qua LOLBin | Mọi dấu vết khớp bài tập. `powershell -EncodedCommand` trên WS01 chỉ có 67027 L3 | **100529** (Sysmon 1) và **100531** (4688), L10; Sigma + SPL |
 | H3 | Có persistence không gây alert, và artefact H1 chưa được gỡ | Không có gì lạ trên DC01, WS01, WEB01; artefact H1 đã gỡ; LastWrite Run key Administrator WS01 (12-11 21:21:42) xác định thời điểm dọn Atomic Red Team | **100532**: tinh chỉnh 92151 cho `mscorsvw.exe` (NGEN) |
+| H4 | Trên BOTSv3 (Splunk): PowerShell mã hoá, nhóm đặc quyền, cổng nghe mới, C2 từ máy chủ, bucket S3 công khai | Phishing → Empire trên 3 máy → vượt UAC → `svcvnc` admin; Struts → reverse shell `tomcat8` → tài khoản UID 0 → bind shell 1337; bucket `frothlywebcode` công khai 56 phút | Không đổi rule; SPL cần add-on Windows (ghi trong detections/README); backlog 6 kỹ thuật (H4 mục 5) |
 
 ## 3. Velociraptor
 
@@ -123,7 +124,8 @@ Trên event thật (index, 2026-12-15): 100531 đã bắn một lần (WS01, bà
 | 6 | SOAR01: chặn gói INVALID trong `DOCKER-USER` (87702) | H3 | ✅ `soclab-docker-user.service` |
 | 7 | WS01 không tự reboot vì Windows Update | H3 | ✅ `AUOptions=3`, cài trong cửa sổ bảo trì |
 | 8 | Artefact trên đĩa (Prefetch, Amcache, ShellBags, EVTX) | Kế hoạch ban đầu | ✅ bằng Velociraptor (KAPE cần đăng ký tải, các artifact Velociraptor đọc cùng nguồn) |
-| 9 | Splunk + dataset BOTS | Kế hoạch ban đầu | ⏭ không làm: Splunk cần tài khoản để tải, dataset BOTS nhiều GB, và Splunk cần thêm ~4 GB RAM trong khi lab đang dùng gần hết ngân sách RAM. Sigma được kiểm bằng `sigma check`; SPL sinh bằng `sigma convert` nhưng chưa chạy trên Splunk thật |
+| 9 | Splunk + dataset BOTS | Kế hoạch ban đầu | ✅ H4: image Docker `splunk/splunk` và BOTSv3 (320 MB) không cần tài khoản; chạy trên KALI01 (RAM tạm 4 GB), dừng sau khi hunt. SPL của lab chạy trên dữ liệu thật |
+| 10 | Rule cho 6 kỹ thuật BOTSv3 lab chưa bắt (UID 0, vượt UAC fodhelper, WmiPrvSE → shell, reverse shell từ dịch vụ web, xoá `.bash_history`, cổng nghe trên WEB01) | H4 | ⬜ backlog |
 
 Thay đổi hệ thống: [CHG-20261215-04](../ops/changes/CHG-20261215-04.md).
 
