@@ -59,11 +59,13 @@
   </rule>
 
   <!-- Shell history deleted, truncated or renamed (T1070.003). audit.rules key history_tamper
-       only covers unlink/rename/truncate and open with O_TRUNC on the history files, so a normal
-       append at logout does not match. -->
+       records unlink/rename/truncate and openat with O_TRUNC under /root and /home (a path filter on
+       the file itself did not record mv); this rule keeps the events whose PATH record names a
+       shell history file. The append bash does at logout opens without O_TRUNC and never matches. -->
   <rule id="100563" level="12">
     <if_sid>80700</if_sid>
     <field name="audit.key">^history_tamper$</field>
+    <match type="pcre2">name="?[^" ]*\.(bash_|zsh_|sh_|python_|mysql_|psql_)?history"?(\s|$)</match>
     <description>Shell history file deleted, truncated or replaced on $(hostname) by $(audit.exe) (auid $(audit.auid))</description>
     <mitre>
       <id>T1070.003</id>

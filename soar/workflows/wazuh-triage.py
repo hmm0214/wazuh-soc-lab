@@ -42,6 +42,8 @@ data = a.get("data", {})
 ed = data.get("win", {}).get("eventdata", {})
 
 computer = data.get("win", {}).get("system", {}).get("computer", "")
+if not computer.startswith("RULETEST-") and a.get("location", "").startswith("RULETEST-"):
+    computer = a["location"]              # raw-log test cases carry the test name as their location
 if computer.startswith("RULETEST-"):
     # Events injected by scripts/wazuh-ruletest.py: test data, never a case.
     print(json.dumps({"result": "skipped", "reason": "rule test event", "computer": computer}))

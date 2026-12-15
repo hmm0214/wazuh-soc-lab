@@ -93,4 +93,4 @@ The deployment requirement is recorded in [detections/README.md](../../detection
 - First run of the lab's SPL on real Splunk data: the logic is right (it finds every launcher and the privileged group change) but depends on the Windows add-on. That requirement is now documented.
 - Comparing listening ports with the start of the day (the idea of 100535) finds the 1337 bind shell in one query without knowing the port.
 - The six techniques the lab does not detect (section 5) are the backlog for new rules; UID 0 accounts and reverse shells from the web service come first, since WEB01 plays the same role as `hoth`.
-- Follow-up (2026-12-15, CHG-20261215-07): the six gaps now have rules 100538, 100539 and 100560–100565, with Sigma and Splunk versions and 18 test cases; the S3 case moves to Phase 7.
+- Follow-up (2026-12-15, CHG-20261215-07): the six gaps now have rules 100538, 100539 and 100560–100565, with Sigma and Splunk versions and 19 test cases, each Linux rule confirmed on live events on WEB01; the S3 case is covered by the Phase 7 CloudTrail rules (100573, 100574).

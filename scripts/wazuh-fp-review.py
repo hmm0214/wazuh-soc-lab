@@ -36,7 +36,8 @@ ATTACK_WINDOWS = [
 
 def query(a) -> dict:
     must_not = [{"wildcard": {"data.win.system.computer": "RULETEST-*"}},
-                {"wildcard": {"agent.name": "RULETEST-*"}}]
+                {"wildcard": {"agent.name": "RULETEST-*"}},
+                {"wildcard": {"location": "RULETEST-*"}}]
     for ip in a.attacker:
         must_not.append({"multi_match": {"query": ip, "type": "phrase", "lenient": True,
                                          "fields": ["data.srcip", "data.src_ip", "data.dest_ip",

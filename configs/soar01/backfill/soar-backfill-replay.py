@@ -51,7 +51,7 @@ def main() -> int:
                 continue
             if int(a.get("rule", {}).get("level", 0)) < min_level:
                 continue
-            if a.get("agent", {}).get("name", "").startswith("RULETEST"):
+            if a.get("agent", {}).get("name", "").startswith("RULETEST") or a.get("location", "").startswith("RULETEST"):
                 continue
             picked.append(a)
 

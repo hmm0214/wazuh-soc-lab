@@ -104,7 +104,8 @@ class Siem:
 
 
 def detection(siem, start, end):
-    not_test = [{"wildcard": {"data.win.system.computer": "RULETEST-*"}}, {"wildcard": {"agent.name": "RULETEST-*"}}]
+    not_test = [{"wildcard": {"data.win.system.computer": "RULETEST-*"}}, {"wildcard": {"agent.name": "RULETEST-*"}},
+                {"wildcard": {"location": "RULETEST-*"}}]
     rng = {"range": {"timestamp": {"gte": start.isoformat(), "lt": end.isoformat()}}}
     q = {"size": 0, "track_total_hits": True, "query": {"bool": {"must": [rng], "must_not": not_test}},
          "aggs": {"lv": {"range": {"field": "rule.level", "ranges": [

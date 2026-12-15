@@ -6,7 +6,7 @@ Reads each rule from configs/wazuh/manager/rules/*.xml, takes its <field> condit
 (pcre2 or plain regex) and its <match>/<regex> if any, and tests them against every alert in
 wazuh-alerts-* that has those fields. Reports how many past events the rule would have matched,
 which rule claimed each of them at the time, on which agents, and when. Events injected by the
-rule test harness (computer RULETEST-*) are skipped.
+rule test harness (computer or location RULETEST-*) are skipped.
 
 Limit: the index holds alerts only (logall off). An event that matched no rule at level >= 3
 cannot be retro-hunted here; say so in the result.
@@ -75,7 +75,8 @@ def fetch(fields, since, prefilter):
         must.append({"query_string": {"query": prefilter}})
     body = {"size": 1000, "sort": [{"timestamp": "asc"}, {"_id": "asc"}],
             "query": {"bool": {"must": must,
-                               "must_not": [{"prefix": {"data.win.system.computer": "RULETEST"}}]}}}
+                               "must_not": [{"prefix": {"data.win.system.computer": "RULETEST"}},
+                                            {"prefix": {"location": "RULETEST"}}]}}}
     box = wq.wps.Box()
     while True:
         res = wq.search(body, box)

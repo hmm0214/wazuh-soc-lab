@@ -98,6 +98,19 @@
 
 # Rules -----------------------------------------------------------------------
 
+# Lab additions (soclab, 2026-12-15) -------------------------------------------
+
+## Shell history tampering (T1070.003): delete, rename or truncate under /root and /home, not the
+## append bash does at logout. Wazuh rule 100563 keeps only the history files (name ends in _history).
+## Placed before every other syscall rule: audit uses the first matching
+## exit rule, and the generic deletion rule (key delete, auid>=1000) would otherwise take the event.
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F dir=/root -k history_tamper
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F dir=/home -k history_tamper
+## openat(dirfd, path, flags): a2 holds the flags, 0x200 = O_TRUNC ("> ~/.bash_history", history -w)
+-a always,exit -F arch=b64 -S openat -F a2&0x200 -F dir=/root -k history_tamper
+-a always,exit -F arch=b64 -S openat -F a2&0x200 -F dir=/home -k history_tamper
+
+
 ## Kernel parameters
 -w /etc/sysctl.conf -p wa -k sysctl
 -w /etc/sysctl.d -p wa -k sysctl
@@ -482,15 +495,6 @@
 ### NOTE: Explicit b32 rules above provide specific keys for SIEM correlation;
 ### this catch-all additionally tags all 32-bit activity under a single key.
 -a always,exit -F arch=b32 -S all -k 32bit_abi
-
-# Lab additions (soclab, 2026-12-15) -------------------------------------------
-
-## Shell history tampering (T1070.003): delete, rename or truncate only, not the append at logout.
-## Wazuh rule 100563.
--a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F path=/root/.bash_history -k history_tamper
--a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2,truncate -F path=/home/labadmin/.bash_history -k history_tamper
--a always,exit -F arch=b64 -S open,openat,creat -F a2&0x200 -F path=/root/.bash_history -k history_tamper
--a always,exit -F arch=b64 -S open,openat,creat -F a2&0x200 -F path=/home/labadmin/.bash_history -k history_tamper
 
 # Make The Configuration Immutable --------------------------------------------
 

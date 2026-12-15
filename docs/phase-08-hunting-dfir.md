@@ -125,7 +125,7 @@ Trên event thật (index, 2026-12-15): 100531 đã bắn một lần (WS01, bà
 | 7 | WS01 không tự reboot vì Windows Update | H3 | ✅ `AUOptions=3`, cài trong cửa sổ bảo trì |
 | 8 | Artefact trên đĩa (Prefetch, Amcache, ShellBags, EVTX) | Kế hoạch ban đầu | ✅ bằng Velociraptor (KAPE cần đăng ký tải, các artifact Velociraptor đọc cùng nguồn) |
 | 9 | Splunk + dataset BOTS | Kế hoạch ban đầu | ✅ H4: image Docker `splunk/splunk` và BOTSv3 (320 MB) không cần tài khoản; chạy trên KALI01 (RAM tạm 4 GB), dừng sau khi hunt. SPL của lab chạy trên dữ liệu thật |
-| 10 | Rule cho 6 kỹ thuật BOTSv3 lab chưa bắt (UID 0, vượt UAC fodhelper, WmiPrvSE → shell, reverse shell từ dịch vụ web, xoá `.bash_history`, cổng nghe trên WEB01) | H4 | ⬜ backlog |
+| 10 | Rule cho 6 kỹ thuật BOTSv3 lab chưa bắt (UID 0, vượt UAC fodhelper, WmiPrvSE → shell, reverse shell từ dịch vụ web, xoá `.bash_history`, cổng nghe trên WEB01) | H4 | ✅ 2026-12-15: 100538, 100539, 100560–100565, kiểm chứng thật trên WEB01 (CHG-20261215-07) |
 
 Thay đổi hệ thống: [CHG-20261215-04](../ops/changes/CHG-20261215-04.md).
 
