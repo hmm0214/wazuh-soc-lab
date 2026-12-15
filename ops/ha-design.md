@@ -52,7 +52,7 @@ FW01  ──514 ───▶ │   514  → mọi manager                       
 ### FW01: cặp CARP
 - OPNsense HA: 2 firewall, CARP VIP cho gateway mỗi vùng (.254), pfsync đồng bộ trạng thái kết nối, XMLRPC đồng bộ cấu hình từ node chính.
 - Cần một interface riêng cho pfsync. Suricata chạy trên cả hai node, cùng ruleset.
-- Đồng bộ trạng thái giữ được kết nối đang mở khi chuyển node (rút kinh nghiệm CHG-20261215-04: mất state làm client Velociraptor kẹt sau resume).
+- Đồng bộ trạng thái giữ được kết nối đang mở khi chuyển node (CHG-20261215-04: mất state làm client Velociraptor kẹt sau resume).
 
 ### SOAR01
 - IRIS: PostgreSQL streaming replication sang node dự phòng; ứng dụng chuyển node thủ công (RTO phút). Backup `pg_dump` vẫn giữ (đã khôi phục thử 28 s).
