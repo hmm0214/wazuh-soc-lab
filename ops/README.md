@@ -1,4 +1,4 @@
-# ops/ — vận hành lab như một MSSP
+# ops/ — vận hành lab theo quy trình của một MSSP
 
 
 Khách hàng giả: **SOCLAB** (`soclab.internal` + DMZ). Bên cung cấp dịch vụ (MSSP): đội SOC của lab.
