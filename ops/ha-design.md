@@ -10,7 +10,7 @@
 | Wazuh manager (SIEM01) | 1 node | Agent đệm sự kiện cục bộ; syslog FW01 có đệm syslog-ng (~60 s đã kiểm); không có alert mới | Backup `/var/ossec/etc` + `client.keys` (agent không cần đăng ký lại), health check 15 phút, Uptime Kuma |
 | Wazuh indexer | 1 node, 0 replica | Mất alert trong index nếu hỏng đĩa; dashboard ngừng | ISM giữ 14 ngày; alert cũ không có backup (chấp nhận ở lab) |
 | Wazuh dashboard | 1 node, cùng SIEM01 | Mất giao diện; manager vẫn nhận log | Uptime Kuma báo DOWN sau ~74 s |
-| SOAR01 (Shuffle, IRIS, Velociraptor, Uptime Kuma) | 1 máy, Docker | Không tạo case tự động, không chat; alert vẫn ở indexer | Watchdog + backfill (gửi bù alert ≥ L7 sau khi sửa), backup DB IRIS và workflow (khôi phục đo 28 s) |
+| SOAR01 (Shuffle, IRIS, Velociraptor, Uptime Kuma) | 1 máy, Docker | Không tạo case tự động, không chat; alert vẫn ở indexer | Watchdog + backfill (gửi bù alert ≥ L10 sau khi sửa), backup DB IRIS và workflow (khôi phục đo 28 s) |
 | Laptop quản trị | Chạy health check và backup theo lịch | Không có health check định kỳ, không có backup mới | Heartbeat health check vào Uptime Kuma: mất heartbeat thì Kuma báo |
 
 ## 2. Kiến trúc mục tiêu

@@ -144,3 +144,7 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
 ### 2026-12-16 — Phase 5: tinh chỉnh 87702, xác nhận 100537
 - **Đã làm:** đọc `previous_output` của 14 alert 87702 trong 30 ngày: 4 lần từ WEB01 đều là 12 SYN tới `172.17.0.2:3000` (container của chính WEB01) → rule 100313 L3, bộ test `tests/wazuh/firewall.json`, 93/93 (CHG-20261216-01). Khởi động lại WS01: 7 alert 100537 L3, 0 alert 61618, không case mới → CHG-20261215-06 Verified.
 - **Lỗi gặp & cách xử lý:** 87701 là `no_log` nên gói bị chặn lẻ không có trong index alert; danh sách gói được đếm lấy từ trường `previous_output` của chính alert 87702. Case đối chứng tạm: 20 gói chặn tới một địa chỉ khác vẫn ra 87702, nên case "không có 87702" thật sự kiểm được tinh chỉnh chứ không đúng vì rule tần suất không chạy.
+
+### 2026-12-26 — Phase 6: gửi bù alert khi SOAR gián đoạn lâu
+- **Đã làm:** script gửi bù chia lô, đọc file alert lưu theo ngày, gửi lại alert lỗi một lần, cùng mức L10 với integration (CHG-20261226-02). Báo cáo IR-20261215-01 đổi trạng thái thành Contained vì eradication không chạy trên domain lab.
+- **Lỗi gặp & cách xử lý:** tối 2026-12-15 cửa sổ có 605 alert, vượt trần 200, nên bị từ chối mỗi phút và log không ghi lý do. File alert lưu theo ngày có thể chứa vài ngày nếu máy suspend qua nửa đêm, nên chọn file theo thời điểm sửa cuối thay vì theo tên.

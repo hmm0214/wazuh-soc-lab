@@ -57,7 +57,7 @@ Playbook đầy đủ (gồm bước của analyst): [brute force / password spr
 | Stack Shuffle + IRIS | `python scripts/setup-soar01.py` |
 | Workflow + webhook (+ alert mẫu) | `python scripts/setup-soar01-workflow.py --test` |
 | Integration trên SIEM01 | `python scripts/setup-soar01-integration.py` |
-| Gửi bù alert phát sinh khi SOAR01 tắt | `python scripts/soar-backfill.py --since <UTC> [--until <UTC>] [--agent X] [--dry-run]` |
+| Gửi bù tay alert phát sinh khi SOAR01 tắt (watchdog tự gửi bù sau khi sửa) | `python scripts/soar-backfill.py --since <UTC> [--until <UTC>] [--agent X] [--dry-run]` |
 
 Vấn đề gặp khi dựng và cách xử lý (đã đưa vào script):
 

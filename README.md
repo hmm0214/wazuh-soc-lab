@@ -110,7 +110,7 @@ configs/    Sysmon, Wazuh (decoders, rules, agent groups), OPNsense, GPO, unatte
 scripts/    Build, deployment and API automation; attack-scenarios/
 reports/    Attack matrix, case studies, hunts, forensics (English)
 detections/ Custom Wazuh rules, Sigma rules, generated Splunk queries, per-rule docs
-tests/      Event-injection test cases for the detection rules
+tests/      Event-injection test cases for the detection rules, offline tests for the SOAR backfill
 soar/       Triage workflow (Shuffle), playbooks, SOAR host notes
 ops/        Change records, incident records, templates, asset inventory
 ```

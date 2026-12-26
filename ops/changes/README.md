@@ -38,6 +38,7 @@
 | [CHG-20261215-09](CHG-20261215-09.md) | 2026-12-15 | Phase 7 chạy thật: CloudTrail → wodle aws-s3 → Wazuh; sửa 2 lỗi (wodle bỏ sót vùng us-east-1 của IAM global; index template map AWS object thành flat_object để alert không bị rớt); AWS teardown | AWS (tạm), SIEM01, setup-aws-lab.py | Verified | 5/5 rule bắn trong analysisd; 100570/571/573/574 lên dashboard; 100572 xác minh qua logtest + bơm trực tiếp; billing về 0 |
 | [CHG-20261216-01](CHG-20261216-01.md) | 2026-12-16 | SIEM01: rule 100313 hạ mức gói FW01 chặn từ WEB01 tới bridge Docker 172.17.0.0/16 (docker0 mất địa chỉ sau resume), không còn bị 87702 đếm; bộ test firewall | SIEM01 | Verified | Test 93/93; đối chứng: 20 gói chặn thường vẫn ra 87702 |
 | [CHG-20261226-01](CHG-20261226-01.md) | 2026-12-26 | Sau khi dọn ổ đĩa host: snapshot FW01/DC01/WS01/KALI01 đã gộp; ngắt ISO cài đặt không còn trên host khỏi FW01, DC01, SOAR01 | FW01, DC01, SOAR01, WS01, KALI01 | Verified | 7/7 VM resume được, đĩa nhất quán; dcdiag sạch; 100313 bắn thật 42 lần, 0 lần 87702 |
+| [CHG-20261226-02](CHG-20261226-02.md) | 2026-12-26 | Gửi bù SOAR theo lô, đọc file alert qua nửa đêm, chỉ mã 2xx mới tính là đã gửi, đợi API Shuffle sẵn sàng, cùng mức L10 với integration | SIEM01, SOAR01 | Verified | 66/66 alert có lần chạy workflow; tắt backend thì cửa sổ được giữ rồi gửi đủ 25/25 |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).

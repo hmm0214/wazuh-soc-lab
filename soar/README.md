@@ -143,6 +143,13 @@ worker was not back yet; the watchdog now waits for a `shuffle-workers` containe
 and keeps an unsent window in `/var/lib/soar-watchdog/backfill-pending` for the next healthy check
 (CHG-20261214-02).
 
+Large windows are sent in batches of about 40 alerts, one batch per check: the replay returns the time
+of the next unsent alert, the watchdog stores it and continues there, also after an interruption.
+Only an HTTP 2xx from Shuffle counts as sent: the Wazuh integration script itself exits 0 on a 502.
+A failed alert is retried once; three failures in a row stop the replay and keep the rest of the window.
+The daily archive files are read as well, so a window across midnight is complete
+(CHG-20261226-02; offline tests in [`tests/soar/`](../tests/soar/test_backfill_replay.py)).
+
 **Vulnerability findings** (group `vulnerability-detector`, one alert per CVE per host, 1,659 in
 one minute for a DC01 scan) are skipped by the workflow: they belong to vulnerability management,
 and each would be a Shuffle run ([false-positive review](../reports/false-positive-review-2026-12-12.md)).
