@@ -44,7 +44,7 @@ assets:
     collection: Wazuh agent 001, groups windows + windows-dc (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: DC01
     probe: ["10.10.10.10:5985", "10.10.10.10:389"]
-    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM (có snapshot sạch sau capstone CHG-08)"}
+    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM (snapshot đã gộp 2026-12-26, CHG-20261226-01)"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}
@@ -67,7 +67,7 @@ assets:
     collection: Wazuh agent 002, groups windows + windows-ws (client_buffer tắt, CHG-20261208-06)
     wazuh_agent: WS01
     probe: ["10.10.10.21:5985"]
-    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM (có snapshot sạch sau capstone CHG-08)"}
+    maintenance: {since: 2026-12-15, reason: "Luân phiên RAM (snapshot đã gộp 2026-12-26, CHG-20261226-01)"}
     expected_logs:
       - {source: Security, max_silence_min: 15}
       - {source: Microsoft-Windows-Sysmon/Operational, max_silence_min: 15}

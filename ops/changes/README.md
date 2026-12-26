@@ -37,11 +37,12 @@
 | [CHG-20261215-08](CHG-20261215-08.md) | 2026-12-15 | Capstone IR-20261215-01: chuỗi tấn công AD, containment block FW01 (gỡ sau), sửa race chống trùng SOAR (case DCSync bị mất) | FW01, SOAR01, IRIS, DC01/WS01/KALI01 | Verified | Mọi bước có alert; DCSync L14; cửa hậu bị Defender chặn, lateral bị firewall chặn; fix: 1 case DCSync sống sót |
 | [CHG-20261215-09](CHG-20261215-09.md) | 2026-12-15 | Phase 7 chạy thật: CloudTrail → wodle aws-s3 → Wazuh; sửa 2 lỗi (wodle bỏ sót vùng us-east-1 của IAM global; index template map AWS object thành flat_object để alert không bị rớt); AWS teardown | AWS (tạm), SIEM01, setup-aws-lab.py | Verified | 5/5 rule bắn trong analysisd; 100570/571/573/574 lên dashboard; 100572 xác minh qua logtest + bơm trực tiếp; billing về 0 |
 | [CHG-20261216-01](CHG-20261216-01.md) | 2026-12-16 | SIEM01: rule 100313 hạ mức gói FW01 chặn từ WEB01 tới bridge Docker 172.17.0.0/16 (docker0 mất địa chỉ sau resume), không còn bị 87702 đếm; bộ test firewall | SIEM01 | Verified | Test 93/93; đối chứng: 20 gói chặn thường vẫn ra 87702 |
+| [CHG-20261226-01](CHG-20261226-01.md) | 2026-12-26 | Sau khi dọn ổ đĩa host: snapshot FW01/DC01/WS01/KALI01 đã gộp; ngắt ISO cài đặt không còn trên host khỏi FW01, DC01, SOAR01 | FW01, DC01, SOAR01, WS01, KALI01 | Implemented | Đĩa 7/7 VM nhất quán; FW01, DC01 resume được; 5 VM còn lại chưa thử |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).
 - [x] Xuất cấu hình FW01 đã che bí mật: `configs/opnsense/config-2026-12-15.xml` (thay cho bản phase 4; gồm mọi change tới nay) (2026-12-15).
 - [x] Kiểm chứng KALI01 → SOC và SIEM01 → KALI01:22 bị chặn (CHG-05): 10/10 kết quả đúng thiết kế, ghi ở `docs/ip-plan.md` (2026-12-15).
 - [x] Resume WEB01, đóng CHG-08 (2026-12-14).
-- [x] Snapshot DC01, WS01 (CHG-09): giữ cả hai mỗi máy làm điểm khôi phục sạch cho Phase 8–9; xem lại sau Phase 9. Ổ C còn 125 GB (2026-12-15).
+- [x] Snapshot DC01, WS01 (CHG-09): giữ cả hai mỗi máy làm điểm khôi phục sạch cho Phase 8–9; xem lại sau Phase 9. Ổ C còn 125 GB (2026-12-15). Đã gộp 2026-12-26 (CHG-20261226-01).
 - [x] Cập nhật `docs/ip-plan.md` với luật laptop → KALI01:22 (2026-12-15).
