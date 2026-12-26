@@ -75,5 +75,5 @@ hashes may be in the attacker's hands; the domain cannot be trusted until `krbtg
   ATTACK zone) — defence in depth stopped post-exploitation even though the domain was
   compromised by DCSync.
 - The planted weak accounts are intentional and kept for future exercises; the `krbtgt`
-  double-reset and account resets above are the real-world actions and are not run against the
+  double-reset and account resets above are required in production and are not run against the
   live lab domain each exercise.
