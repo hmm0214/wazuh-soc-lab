@@ -119,6 +119,6 @@ Build guides are written in Vietnamese; this README, the attack matrix and the c
 
 ## Disclaimer
 
-All attacks were run only against systems I own, inside an isolated lab network. Credentials are lab-only and are kept out of the repository.
+All attacks were run only against systems I own, inside an isolated lab network. Administrator, service and API credentials are kept out of the repository. The weak passwords in [scripts/ad-populate.ps1](scripts/ad-populate.ps1) are deliberate: they belong to simulated accounts that the attack scenarios are meant to crack.
 
 Sysmon configuration is based on [sysmon-modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong (MIT).
