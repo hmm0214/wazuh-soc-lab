@@ -148,3 +148,10 @@ Mỗi buổi ghi ngắn. Ghi: đã làm gì, lỗi gặp, cách sửa.
 ### 2026-12-26 — Phase 6: gửi bù alert khi SOAR gián đoạn lâu
 - **Đã làm:** script gửi bù chia lô, đọc file alert lưu theo ngày, gửi lại alert lỗi một lần, cùng mức L10 với integration (CHG-20261226-02). Báo cáo IR-20261215-01 đổi trạng thái thành Contained vì eradication không chạy trên domain lab.
 - **Lỗi gặp & cách xử lý:** tối 2026-12-15 cửa sổ có 605 alert, vượt trần 200, nên bị từ chối mỗi phút và log không ghi lý do. File alert lưu theo ngày có thể chứa vài ngày nếu máy suspend qua nửa đêm, nên chọn file theo thời điểm sửa cuối thay vì theo tên.
+
+### 2027-01-02 — Vận hành: watchdog SOAR, đĩa SOAR01, báo cáo tháng
+- **Đã làm:** watchdog kiểm cả API Shuffle và tự khởi động lại backend; tự dọn container swarm cũ; báo cáo tháng đếm từ file alert lưu theo ngày; mô tả rule 100506 kèm SID; cập nhật ruleset ET Open (CHG-20270102-01).
+- **Lỗi gặp & cách xử lý:**
+  - Đĩa SOAR01 lên 85 %: 76 container ở trạng thái Dead giữ image cũ, `docker rm` trả lời "No such container" dù `docker ps -a` vẫn liệt kê → xoá hồ sơ của chúng trong `/var/lib/docker/containers` lúc dockerd dừng, rồi xoá image không dùng.
+  - Báo cáo tháng lấy số alert từ indexer, nơi chỉ giữ 14 ngày: chạy vào đầu tháng sau thì thiếu hơn nửa tháng → đọc file lưu theo ngày trên SIEM01.
+  - Uptime 30 ngày của Uptime Kuma tính cả khoảng VM suspend vào lần kiểm đầu sau resume (FW01 còn 62 %) → báo cáo dùng tỉ lệ lần kiểm đạt trong tháng.

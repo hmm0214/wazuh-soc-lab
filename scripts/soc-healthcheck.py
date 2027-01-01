@@ -17,7 +17,7 @@ Runs from the laptop (SOC zone), reads ops/assets.yaml and checks the live lab:
   FW01        pf enabled, Suricata running, age of the ruleset, syslog session to SIEM01
   certificates days left on the HTTPS certificates (dashboard, FW01, IRIS)
   time        clock offset of each host against the laptop; chrony state on SIEM01
-  backup      newest file under the backup folder (OPS O6)
+  backup      newest soc-backup.py run in the backup folder (OPS O6)
 
 Writes ops/reports/healthcheck-YYYY-MM-DD.md (local date) with the template of
 ops/templates/healthcheck-report.md and the changes since the previous report.
@@ -536,7 +536,9 @@ def check_time(rep, siem, up):
 
 
 def check_backup(rep, now):
-    files = [p for p in glob.glob(os.path.join(BACKUP_DIR, "**", "*"), recursive=True)
+    # only the runs of soc-backup.py (YYYY-MM-DD_HHMM); other folders there are manual copies
+    files = [p for p in glob.glob(os.path.join(BACKUP_DIR, "20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9]*", "**", "*"),
+                                  recursive=True)
              if os.path.isfile(p) and os.path.basename(p) != "manifest.json"]
     if not files:
         rep.add("Backup", "Lần gần nhất", R, "không có backup trong ~/soclab-backups",

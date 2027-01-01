@@ -141,7 +141,7 @@ async def v_iris_cases(p, e, out):
 
 async def v_iris_case(p, e, out):
     await iris_login(p, e)
-    await p.goto("https://10.10.30.20/case?cid=" + e.get("_IRIS_CASE", "50"), 8)
+    await p.goto("https://10.10.30.20/case?cid=" + e.get("_IRIS_CASE", "101"), 8)
     await p.shot(out)
 
 

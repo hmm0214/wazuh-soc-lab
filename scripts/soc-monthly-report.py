@@ -7,13 +7,13 @@ that already exist, so every number can be traced back:
   scope        ops/assets.yaml (assets, agents, expected log sources)
   incidents    ops/incidents/OPS-INC-*.md (severity, MTTD/MTTR, log lost, status)
   changes      ops/changes/README.md (rows dated in the month, status, rollbacks)
-  detection    SIEM01 indexer: alerts by level, top rules at level >= 10, alerts per day
+  detection    SIEM01 daily alert archives: alerts by level, top rules at level >= 10, alerts per day
                (rule-test injections RULETEST-* left out)
   cases        DFIR-IRIS API on SOAR01, when it is running
   health       ops/reports/healthcheck-*.md of the month
   capacity     index size per day, disk, from the indexer
   open items   changes of the month not yet Verified/Closed -> section 7
-  availability Uptime Kuma on SOAR01 (O4, setup-uptime-kuma.py): 30-day uptime per monitor,
+  availability Uptime Kuma on SOAR01 (O4, setup-uptime-kuma.py): checks passed per monitor,
                when SOAR01 is running
 A month in progress is labelled as such.
 """
@@ -103,28 +103,61 @@ class Siem:
         return json.loads(o.read().decode(errors="replace"))
 
 
+# Runs on SIEM01. The indexer keeps 14 days, so a month can only be counted from the daily
+# archives. One archive can hold several days (the VM is suspended between sessions), so the
+# neighbouring months are read too and every alert is placed by its own timestamp.
+ARCHIVE_COUNT = r"""
+import collections, datetime as dt, glob, gzip, json, sys
+start, end = (dt.datetime.fromisoformat(a) for a in sys.argv[1:3])
+days, levels, rules = collections.Counter(), collections.Counter(), {}
+files = []
+for m in (start - dt.timedelta(days=1), start + dt.timedelta(days=1), end + dt.timedelta(days=1)):
+    d = m.strftime("/var/ossec/logs/alerts/%Y/%b/")
+    plain = set(glob.glob(d + "ossec-alerts-*.json"))
+    files += [f for f in plain | set(glob.glob(d + "ossec-alerts-*.json.gz")) if f[:-3] not in plain]
+bad = 0
+for f in sorted(set(files)):
+    with (gzip.open if f.endswith(".gz") else open)(f, "rt", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                a = json.loads(line)
+                t = dt.datetime.strptime(a["timestamp"], "%Y-%m-%dT%H:%M:%S.%f%z")
+            except (ValueError, KeyError):
+                bad += 1
+                continue
+            if not start <= t < end:
+                continue
+            win = ((a.get("data") or {}).get("win") or {})
+            names = (((win.get("system") or {}).get("computer")), (a.get("agent") or {}).get("name"), a.get("location"))
+            if any(str(n or "").startswith("RULETEST-") for n in names):
+                continue
+            lv, rid = a["rule"]["level"], a["rule"]["id"]
+            days[t.astimezone(start.tzinfo).date().isoformat()] += 1
+            levels["0-6" if lv < 7 else "7-9" if lv < 10 else "10-11" if lv < 12 else "12-15"] += 1
+            if lv >= 10:
+                r = rules.setdefault(rid, [lv, 0, a["rule"].get("description", "")])
+                r[0], r[1] = max(r[0], lv), r[1] + 1
+top = sorted(([k] + v for k, v in rules.items()), key=lambda r: -r[2])[:12]
+print(json.dumps({"days": days, "levels": levels, "top": top, "bad": bad}))
+"""
+
+
 def detection(siem, start, end):
-    not_test = [{"wildcard": {"data.win.system.computer": "RULETEST-*"}}, {"wildcard": {"agent.name": "RULETEST-*"}},
-                {"wildcard": {"location": "RULETEST-*"}}]
-    rng = {"range": {"timestamp": {"gte": start.isoformat(), "lt": end.isoformat()}}}
-    q = {"size": 0, "track_total_hits": True, "query": {"bool": {"must": [rng], "must_not": not_test}},
-         "aggs": {"lv": {"range": {"field": "rule.level", "ranges": [
-                      {"key": "0-6", "to": 7}, {"key": "7-9", "from": 7, "to": 10},
-                      {"key": "10-11", "from": 10, "to": 12}, {"key": "12-15", "from": 12}]}},
-                  "day": {"date_histogram": {"field": "timestamp", "calendar_interval": "day"}},
-                  "top": {"filter": {"range": {"rule.level": {"gte": 10}}},
-                          "aggs": {"r": {"terms": {"field": "rule.id", "size": 12},
-                                         "aggs": {"lv": {"max": {"field": "rule.level"}},
-                                                  "d": {"top_hits": {"size": 1, "_source": ["rule.description"]}}}}}}}}
-    r = siem.es("wazuh-alerts-*/_search", q)
-    days = [b["doc_count"] for b in r["aggregations"]["day"]["buckets"] if b["doc_count"]]
-    top = [(b["key"], int(b["lv"]["value"]), b["doc_count"],
-            b["d"]["hits"]["hits"][0]["_source"]["rule"]["description"])
-           for b in r["aggregations"]["top"]["r"]["buckets"]]
-    return {"total": r["hits"]["total"]["value"],
-            "levels": {b["key"]: b["doc_count"] for b in r["aggregations"]["lv"]["buckets"]},
+    cmd = f"sudo -n python3 - {start.isoformat()} {end.isoformat()}"
+    i, o, err = siem.b.c.exec_command(cmd)
+    i.write(ARCHIVE_COUNT)
+    i.channel.shutdown_write()
+    out = o.read().decode(errors="replace")
+    if not out.strip():
+        raise RuntimeError("archive count failed: " + err.read().decode(errors="replace")[-300:])
+    r = json.loads(out)
+    if r["bad"]:
+        print(f"{r['bad']} unreadable archive lines skipped", file=sys.stderr)
+    days = list(r["days"].values())
+    return {"total": sum(days),
+            "levels": {k: r["levels"].get(k, 0) for k in ("0-6", "7-9", "10-11", "12-15")},
             "active_days": len(days), "per_day": sum(days) / len(days) if days else 0,
-            "max_day": max(days) if days else 0, "top": top}
+            "max_day": max(days) if days else 0, "top": [tuple(x) for x in r["top"]]}
 
 
 def capacity(siem):
@@ -165,15 +198,34 @@ def health_reports(month):
     return out
 
 
-def availability():
-    """Uptime Kuma snapshot, or None when SOAR01 / Kuma is not reachable."""
+# Runs on SOAR01 against the Kuma database (read-only). Kuma's own 24 h / 30 day figures are not
+# used: they end when the report runs, not when the month ends, and the first beat after a
+# suspended VM carries the whole gap as its duration. Counting checks avoids both.
+KUMA_COUNT = r"""
+import json, sqlite3, subprocess, sys
+src = subprocess.check_output(["docker", "volume", "inspect", "uptime-kuma_kuma-data", "-f", "{{.Mountpoint}}"])
+db = sqlite3.connect("file:" + src.decode().strip() + "/kuma.db?mode=ro", uri=True)
+q = ("select m.name, sum(h.status = 1), sum(h.status = 0), sum(h.status = 2) from heartbeat h "
+     "join monitor m on m.id = h.monitor_id where h.time >= ? and h.time < ? and h.status in (0, 1, 2) "
+     "group by m.name order by m.name")
+print(json.dumps(db.execute(q, sys.argv[1:3]).fetchall()))
+"""
+
+
+def availability(start, end):
+    """Checks per monitor in the month [(name, up, down, pending)], or None when Kuma is not reachable."""
     if not up("10.10.30.20", 3005):
         return None
-    import asyncio
-    try:
-        return asyncio.run(_load("kuma", "setup-uptime-kuma.py").snapshot())
-    except Exception:
+    utc = [t.astimezone(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S") for t in (start, end)]
+    c, pw = _load("labssh", "labssh.py").connect("soar01")
+    i, o, err = c.exec_command(f"sudo -k -S -p '' python3 - '{utc[0]}' '{utc[1]}'")
+    i.write(pw + "\n" + KUMA_COUNT)
+    i.channel.shutdown_write()
+    out = o.read().decode(errors="replace")
+    if not out.strip():
+        print("Kuma count failed:", err.read().decode(errors="replace")[-300:], file=sys.stderr)
         return None
+    return json.loads(out)
 
 
 def gib(b):
@@ -194,7 +246,7 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
 
     L = [f"# Báo cáo vận hành tháng {month} — khách hàng SOCLAB", "",
          f"Sinh bằng `scripts/soc-monthly-report.py` lúc {now:%Y-%m-%d %H:%M} (+07){partial}. "
-         "Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ indexer SIEM01.", "",
+         "Mỗi con số lấy từ bản ghi trong `ops/` hoặc từ SIEM01 (số alert: file lưu theo ngày; dung lượng: indexer).", "",
          "## 1. Tóm tắt cho quản lý"]
     L.append(f"- Giám sát {len(assets)} tài sản ({len(agents)} có agent Wazuh, {len(syslog)} gửi syslog); "
              f"{len(inv.get('out_of_scope', []))} tài sản ngoài phạm vi.")
@@ -208,7 +260,7 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
     L.append(f"- {len(chg)} thay đổi có bản ghi, {len(rollback)} rollback; {len(open_chg)} chưa kiểm chứng xong (mục 7).")
     if cap:
         L.append(f"- Dung lượng: đĩa SIEM01 dùng {cap['used_pct']:.0%}, alert tăng ~{gib(cap['daily'])}/ngày, "
-                 f"còn ~{cap['days_left']:.0f} ngày tới ngưỡng 85 %." if cap["days_left"] else "")
+                 + ("còn hơn một năm" if cap["days_left"] > 365 else f"còn ~{cap['days_left']:.0f} ngày") + " tới ngưỡng 85 % (đo lúc sinh báo cáo)." if cap["days_left"] else "")
 
     L += ["", "## 2. Phạm vi giám sát", "| Chỉ số | Tháng này |", "|---|---|",
           f"| Tài sản trong phạm vi / có agent hoặc syslog | {len(assets)} / {len(agents) + len(syslog)} |",
@@ -219,12 +271,11 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
     if av is None:
         L.append("Uptime Kuma (SOAR01) không chạy lúc sinh báo cáo: chưa có số uptime.")
     else:
-        pct = lambda v: f"{v * 100:.2f} %" if v is not None else "—"  # noqa: E731
-        L += ["Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-01). Uptime 30 ngày chỉ tính lúc Kuma "
-              "chạy và monitor không tạm dừng; máy trong bảo trì có kế hoạch được tạm dừng, không tính là down.",
-              "", "| Dịch vụ | Trạng thái | Uptime 24 h | Uptime 30 ngày |", "|---|---|---|---|"]
-        L += [f"| {m['name']} | {m['state']} | {pct(m['up24'])} | {pct(m['up720'])} |" if m["active"]
-              else f"| {m['name']} | tạm dừng (bảo trì) | — | — |" for m in av]
+        L += ["Uptime Kuma trên SOAR01, kiểm mỗi 60 s, đo từ 2026-12-15 (CHG-20261215-01). Tỉ lệ = số lần kiểm đạt trên "
+              "tổng số lần kiểm trong tháng, chỉ gồm lúc SOAR01 chạy; monitor của máy trong bảo trì có kế hoạch được tạm "
+              "dừng. Lần thử lại là lần kiểm lỗi chưa đủ số lần để báo DOWN.",
+              "", "| Dịch vụ | Lần kiểm | Đạt | DOWN | Thử lại | Tỉ lệ đạt |", "|---|---|---|---|---|---|"]
+        L += [f"| {n} | {u + d + w:,} | {u:,} | {d} | {w} | {u / (u + d + w):.2%} |" for n, u, d, w in av]
     L += ["", "Lab bật VM theo nhu cầu do giới hạn RAM; các khoảng tắt có kế hoạch được ghi bằng "
           "`maintenance` trong `assets.yaml` (CHG-20261214-01).", "", "Health check trong tháng:"]
     L += [f"- {n}: {s}" for n, s in hc] or ["- (không có)"]
@@ -246,7 +297,7 @@ def render(month, now, inv, inc, chg, det, cap, cs, hc, av=None):
               "", "Rule mức ≥ 10 nhiều nhất:", "| Rule | Mức | Số | Mô tả |", "|---|---|---|---|"]
         L += [f"| {r} | {lv} | {n:,} | {d[:90]} |" for r, lv, n, d in det["top"]]
     if cap:
-        L += ["", f"Index alert: {cap['indices']}, tổng {gib(cap['store'])}; trung bình 7 ngày gần nhất "
+        L += ["", f"Index alert lúc sinh báo cáo (giữ 14 ngày): {cap['indices']}, tổng {gib(cap['store'])}; trung bình 7 ngày gần nhất "
                   f"{gib(cap['daily'])}/ngày; đĩa {cap['used_pct']:.0%} của {gib(cap['total'])}."]
     if cs is None:
         L.append("\nCase IRIS: SOAR01 không chạy lúc sinh báo cáo, chưa đếm.")
@@ -276,7 +327,7 @@ def main():
         siem = Siem()
         det, cap = detection(siem, start, end), capacity(siem)
     text = render(a.month, now, inv, incidents(a.month), changes(a.month), det, cap,
-                  cases(start, end), health_reports(a.month), availability())
+                  cases(start, end), health_reports(a.month), availability(start, end))
     if a.stdout:
         print(text)
     else:

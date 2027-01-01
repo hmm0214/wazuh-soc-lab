@@ -127,6 +127,14 @@ checks in a row, restarts Docker, removes `shuffle-workers` and restarts orborus
 10 minutes). Test 2026-12-12: suspend/resume → repaired by itself 2.5 minutes after resume.
 Log: `journalctl -t soar-watchdog`.
 
+The page on 3001 can answer while the Shuffle backend behind it is down, and the webhook then gets
+502. The watchdog therefore checks the API as well (`/api/v1/getinfo`): after five failed checks in a
+row it restarts `shuffle-backend` and `shuffle-frontend` (the frontend's nginx keeps the backend's old
+address), and the alerts refused meanwhile are replayed (CHG-20270102-01).
+It also starts `shuffle-orborus` when that is not running: without it Shuffle accepts alerts and leaves
+them queued. Each Docker repair also removes the old swarm tasks it leaves behind; their
+records kept unused image layers and had filled the disk to 85 %.
+
 **Auto-backfill after a repair:** the ~2-3 minutes of alerts Shuffle drops during the outage are
 replayed automatically. The watchdog records the last healthy moment (`/var/lib/soar-watchdog/last-ok`)
 and, right after `repair done`, SSHes to a dedicated `soarbackfill` account on SIEM01 using a private
