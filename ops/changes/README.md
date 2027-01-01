@@ -39,6 +39,7 @@
 | [CHG-20261216-01](CHG-20261216-01.md) | 2026-12-16 | SIEM01: rule 100313 hạ mức gói FW01 chặn từ WEB01 tới bridge Docker 172.17.0.0/16 (docker0 mất địa chỉ sau resume), không còn bị 87702 đếm; bộ test firewall | SIEM01 | Verified | Test 93/93; đối chứng: 20 gói chặn thường vẫn ra 87702 |
 | [CHG-20261226-01](CHG-20261226-01.md) | 2026-12-26 | Sau khi dọn ổ đĩa host: snapshot FW01/DC01/WS01/KALI01 đã gộp; ngắt ISO cài đặt không còn trên host khỏi FW01, DC01, SOAR01 | FW01, DC01, SOAR01, WS01, KALI01 | Verified | 7/7 VM resume được, đĩa nhất quán; dcdiag sạch; 100313 bắn thật 42 lần, 0 lần 87702 |
 | [CHG-20261226-02](CHG-20261226-02.md) | 2026-12-26 | Gửi bù SOAR theo lô, đọc file alert qua nửa đêm, chỉ mã 2xx mới tính là đã gửi, đợi API Shuffle sẵn sàng, cùng mức L10 với integration | SIEM01, SOAR01 | Verified | 66/66 alert có lần chạy workflow; tắt backend thì cửa sổ được giữ rồi gửi đủ 25/25 |
+| [CHG-20270102-01](CHG-20270102-01.md) | 2027-01-02 | Watchdog SOAR kiểm API Shuffle + tự sửa backend/frontend/orborus, dọn container swarm cũ; báo cáo tháng đếm từ file lưu theo ngày; 100506 kèm SID; cập nhật ruleset ET Open; rút gọn README | SOAR01, SIEM01, FW01 | Verified | test rule 93/93; tấn công thật 02/05/07 bắn đủ; đĩa SOAR01 85%→74%; kịch bản backend/orborus chết tự phục hồi |
 
 Việc tồn đọng từ các change ghi bù:
 - [x] Thư mục backup cấu hình cố định: `~/soclab-backups/` bằng `scripts/soc-backup.py` (CHG-20261214-03).
